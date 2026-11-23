@@ -74,6 +74,12 @@ class Doctor extends Model
         return $this->hasMany(DoctorSchedule::class)->orderByDesc('effective_from');
     }
 
+    /** @return HasMany<Appointment, $this> */
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
     /** The routine version in force on a date (null if none). */
     public function scheduleOn(CarbonInterface $date): ?DoctorSchedule
     {

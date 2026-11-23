@@ -13,7 +13,8 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 - Calendar views: day/week, by doctor or by chair.
 - Reschedule (drag or form), cancel with reason, mark no-show.
 - Waitlist.
-- Status flow: Requested → Confirmed → Arrived → In treatment → Completed; Cancelled, No-show, Waitlist.
+- Status flow: Requested → Confirmed → Arrived → In treatment → Completed; Cancelled, No-show. Allowed moves live in `AppointmentStatus::next()`: Requested → Confirmed/Cancelled; Confirmed → Arrived/Cancelled/No-show; Arrived → In treatment/Cancelled, or back to Confirmed (check-in undone); In treatment → Completed; No-show → Confirmed (marked by mistake / came late); Completed and Cancelled are final. Cancelled and No-show free the slot.
+- Waitlist is a separate list (`waitlist_entries`, M04-09), not an appointment status: a waitlisted patient has no time yet.
 - Reception queue (today): arrived patients in order with queue no, waiting time, doctor; doctor's "My queue" view.
 - Walk-in: create appointment + check-in in one step.
 - Reminders: *later* (channel decision pending).

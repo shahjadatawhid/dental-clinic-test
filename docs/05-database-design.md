@@ -48,8 +48,8 @@ Legend: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** ind
 
 | Table | Key columns |
 |-------|-------------|
-| `appointment_types` | name, default_minutes, color, is_active |
-| `appointments` | patient_id FK nullable (walk-in/request), requested_name/phone (if no patient yet), doctor_id FK, chair_id FK nullable, appointment_type_id, starts_at, ends_at, status, source (phone/walk-in/portal), reason, cancelled_reason, booked_by, checked_in_at, started_at, completed_at, queue_no |
+| `appointment_types` | name UQ, default_minutes, color, is_active, sort_order (defaults seeded in every environment, never overwritten) |
+| `appointments` | patient_id FK nullable (request before registration), requested_name/phone (if no patient yet), doctor_id FK, chair_id FK nullable, appointment_type_id FK, starts_at, ends_at (exclusive), status (`AppointmentStatus`), source (phone/in_person/walk_in/portal), reason, checked_in_at, queue_no, started_at, completed_at, cancelled_at, cancelled_reason, created_by (= booked by) — never deleted; IDX (doctor_id, starts_at), (chair_id, starts_at), (patient_id, starts_at), (starts_at, status) |
 | `waitlist_entries` | patient_id, doctor_id nullable, preferred_from/to dates, notes, status |
 
 Double-booking guard (MySQL): index `(doctor_id, starts_at)` and `(chair_id, starts_at)`. In `BookAppointment`, inside `DB::transaction()`:

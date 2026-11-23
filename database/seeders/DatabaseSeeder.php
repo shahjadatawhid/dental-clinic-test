@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         // Every environment
         $this->call(RolesAndPermissionsSeeder::class);
+        $this->call(AppointmentTypeSeeder::class);
         Artisan::call('app:sync-sequences');
 
         // Development only

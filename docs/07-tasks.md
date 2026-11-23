@@ -62,7 +62,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M03-07** (S) Seed 2,000+ fictional patients; check search speed · _M03-04_ — `PatientSeeder` (DEMO_PATIENTS, default 2,000; families on one phone, children with guardian, old IDs, age-only, inactive, a few likely duplicates); tests/Performance: 20,000 patients, every search ≈20–30 ms
 
 ### M04 Appointments & queue
-- [ ] **M04-01** (S) appointment_types + appointments migrations, `AppointmentStatus` enum with allowed transitions 🧪 · _M02-01, M03-01_
+- [x] **M04-01** (S) appointment_types + appointments migrations, `AppointmentStatus` enum with allowed transitions 🧪 · _M02-01, M03-01_ — `Appointment`/`AppointmentType` models + factories, `AppointmentSource`, `overlapping`/`holdingSlot`/`onDate` scopes, default types seeded everywhere (`AppointmentTypeSeeder`), audit log restricted to `appointments.view`
 - [ ] **M04-02** (S) MySQL overlap guard: indexes + `lockForUpdate()` on doctor/chair row inside booking transaction · _M04-01_
 - [ ] **M04-03** (L) `AvailabilityService` (hours − leave − holidays − bookings, by duration/chair) 🧪 · _M02-05, M04-01_ — build on `DoctorAvailability::workingPeriods()`; also add the "appointments affected by new leave/holiday" warning (M02 doc)
 - [ ] **M04-04** (M) `BookAppointment` / `RescheduleAppointment` / `CancelAppointment` actions 🧪 double-booking · _M04-03_
