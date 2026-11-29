@@ -25,6 +25,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('patients/{patient}/edit', 'patients.form')->middleware('permission:patients.update')->name('patients.edit');
 });
 
+// M04 Appointments
+Route::middleware(['auth', 'verified'])->group(function () {
+    Volt::route('appointments', 'appointments.calendar')->middleware('permission:appointments.view|appointments.view_own')->name('appointments.calendar');
+});
+
 // M02 Staff & schedules
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('staff', 'staff.index')->middleware('permission:staff.view')->name('staff.index');

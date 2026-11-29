@@ -14,7 +14,10 @@ Book, reschedule, cancel; check patients in; run the day's queue.
   - Showing a slot is not a promise: booking re-checks with `SlotGuard` inside its transaction.
 - Booking flow: choose doctor (or "any") → date → free slot → find/register patient (or quick name+phone for request) → confirm.
 - If preferred doctor has no slot: show other doctors' slots as options.
-- Calendar views: day/week, by doctor or by chair.
+- Calendar views: day/week, by doctor or by chair (`/appointments`, `AppointmentCalendar`).
+  - Day: a column per doctor who works or has bookings that day (or per chair, plus "No chair"); working hours white, the rest shaded; red line = now. Week: Saturday → Friday for one doctor.
+  - Cancelled hidden unless "Show cancelled"; no-shows faded. Click a booking → details, patient profile link, mark no-show / cancel with reason (`appointments.cancel`).
+  - Doctors with only `appointments.view_own` see only their own column (their login must be linked to their staff profile).
 - Reschedule (drag or form), cancel with reason, mark no-show.
   - `BookAppointment`: patient or phone-request name+phone; length = type's minutes unless given; chair = routine's / first free; refuses past times (15 min grace), a patient already booked then, merged records, doctors not taking appointments, inactive types; outside working hours returns an `outside_hours` question ("Book anyway?") and books with `outside_hours_ok`.
   - `RescheduleAppointment`: only Requested/Confirmed; keeps the chair if still free; old/new time + reason in the audit log.
