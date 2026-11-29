@@ -28,6 +28,8 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 - Waitlist is a separate list (`waitlist_entries`, M04-09), not an appointment status: a waitlisted patient has no time yet.
 - Reception queue (today): arrived patients in order with queue no, waiting time, doctor; doctor's "My queue" view.
 - Walk-in: create appointment + check-in in one step.
+- Today's queue (`/queue`, `appointments.view`): Waiting (queue no., minutes waiting, undo check-in), Expected today (late badge, Check in / Register & check in for phone requests / Move / No-show), With the doctor, Finished counts; refreshes every 30 s; Walk-in modal (registered or new patient, asks "book anyway?" outside hours).
+  - `CheckInAppointment`: today only; Requested is confirmed by arriving; a phone request needs a patient first. Queue numbers 1, 2, 3… per day for the whole clinic from `queue_counters` (one upsert, row-locked) + unique (queue_date, queue_no). `UndoCheckIn` never reuses the number. `RegisterWalkIn`: register (optional) + book from now + check in, all or nothing.
 - Reminders: *later* (channel decision pending).
 
 ## Business rules

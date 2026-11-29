@@ -29,7 +29,8 @@ final class Menu
             [
                 'heading' => 'Front desk',
                 'items' => [
-                    new MenuItem('Appointments', 'calendar', 'appointments.calendar', 'appointments.*', ['appointments.view', 'appointments.view_own']),
+                    new MenuItem('Today\'s queue', 'queue-list', 'appointments.queue', 'appointments.queue', ['appointments.view']),
+                    new MenuItem('Appointments', 'calendar', 'appointments.calendar', 'appointments.calendar', ['appointments.view', 'appointments.view_own']),
                     new MenuItem('Patients', 'user-group', 'patients.index', 'patients.*', ['patients.view', 'patients.view_minimal']),
                 ],
             ],

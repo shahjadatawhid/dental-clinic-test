@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $reason
  * @property Carbon|null $checked_in_at
  * @property int|null $queue_no
+ * @property Carbon|null $queue_date
  * @property Carbon|null $started_at
  * @property Carbon|null $completed_at
  * @property Carbon|null $cancelled_at
@@ -68,6 +69,7 @@ class Appointment extends Model
             'source' => AppointmentSource::class,
             'checked_in_at' => 'datetime',
             'queue_no' => 'integer',
+            'queue_date' => 'date',
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',

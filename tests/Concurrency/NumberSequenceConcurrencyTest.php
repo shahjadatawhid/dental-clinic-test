@@ -28,9 +28,7 @@ beforeEach(function () {
 
 afterEach(fn () => cleanSequenceTables());
 
-it('never gives the same number to two simultaneous requests', function (bool $precreated) {
-    $workers = 4;
-    $perWorker = 25;
+it('never gives the same number to two simultaneous requests', function (bool $precreated, int $workers, int $perWorker) {
     $series = SequenceSeries::ReceiptVoucher;
 
     if ($precreated) {
@@ -64,6 +62,9 @@ it('never gives the same number to two simultaneous requests', function (bool $p
         ->and($numbers->duplicates())->toBeEmpty()
         ->and($numbers->sort()->values()->all())->toBe($expected->all());
 })->with([
-    'counters created in advance (normal day)' => [true],
-    'first use of the series (no rows yet)' => [false],
+    'counters created in advance (normal day)' => [true, 4, 25],
+    'first use of the series (no rows yet)' => [false, 4, 25],
+    // Many requests racing for the very first number used to deadlock (shared lock from
+    // insert-ignore, then FOR UPDATE); the counter is now bumped in one upsert statement.
+    'first use, eight at once' => [false, 8, 3],
 ])->group('concurrency');

@@ -68,7 +68,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M04-04** (M) `BookAppointment` / `RescheduleAppointment` / `CancelAppointment` actions 🧪 double-booking · _M04-03_ — + `MarkNoShow`; patient double-booking refused; DB connection switched to READ COMMITTED after the concurrency tests found deadlocks under REPEATABLE READ
 - [x] **M04-05** (L) Calendar view (day/week, by doctor/chair) · _M04-04_ — `/appointments`; details modal with cancel/no-show; `AppointmentSeeder` (two weeks back/ahead) in demo data
 - [x] **M04-06** (M) Booking modal: doctor → date → free slots → patient find/quick-register → confirm; alternative doctors when none free · _M04-04, M03-04_ — also used for moving (reschedule) from the calendar
-- [ ] **M04-07** (M) Today's reception queue: check-in (queue no), walk-in, no-show · _M04-04_
+- [x] **M04-07** (M) Today's reception queue: check-in (queue no), walk-in, no-show · _M04-04_ — `/queue`; tests/Concurrency/QueueNumberTest (6 simultaneous check-ins → 6 different numbers); sequence counters moved to the same single-upsert pattern
 - [ ] **M04-08** (S) Doctor "My queue"; start treatment → status In treatment · _M04-07_
 - [ ] **M04-09** (S) Waitlist list + add/convert to booking · _M04-04_
 - [ ] **M04-10** (S) Appointments tab on patient profile · _M04-04, M03-06_

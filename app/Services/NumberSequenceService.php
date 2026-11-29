@@ -29,26 +29,25 @@ class NumberSequenceService
             $sequence = $this->sequence($series);
             $period = $sequence->periodFor($year);
 
-            // Lock first. Only when the row doesn't exist yet (first number of the series or
-            // of a new year) create it — inserting on every call would take shared locks that
-            // can deadlock with FOR UPDATE under concurrent requests.
-            $counter = $this->lockedCounter($sequence->id, $period);
+            // One statement creates the period's counter or bumps it, taking an exclusive row
+            // lock held until commit. (Insert-ignore followed by SELECT FOR UPDATE deadlocked
+            // on a series' first use: each request held a shared lock from the duplicate key
+            // and waited for the others to release it.)
+            $now = now();
+            DB::statement(
+                'INSERT INTO number_sequence_counters (number_sequence_id, period, last_value, created_at, updated_at)
+                 VALUES (?, ?, 1, ?, ?)
+                 ON DUPLICATE KEY UPDATE last_value = last_value + 1, updated_at = VALUES(updated_at)',
+                [$sequence->id, $period, $now, $now],
+            );
 
-            if ($counter === null) {
-                NumberSequenceCounter::query()->insertOrIgnore([
-                    'number_sequence_id' => $sequence->id,
-                    'period' => $period,
-                    'last_value' => 0,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $counter = $this->lockedCounter($sequence->id, $period) ?? throw new \RuntimeException('Sequence counter missing.');
-            }
+            // We hold the row lock, so this read sees our own increment.
+            $value = (int) NumberSequenceCounter::query()
+                ->where('number_sequence_id', $sequence->id)
+                ->where('period', $period)
+                ->value('last_value');
 
-            $counter->last_value++;
-            $counter->save();
-
-            return $sequence->formatNumber($counter->last_value, $date);
+            return $sequence->formatNumber($value, $date);
         });
     }
 
@@ -67,15 +66,6 @@ class NumberSequenceService
             ->value('last_value');
 
         return $sequence->formatNumber($last + 1, $date);
-    }
-
-    private function lockedCounter(int $sequenceId, int $period): ?NumberSequenceCounter
-    {
-        return NumberSequenceCounter::query()
-            ->where('number_sequence_id', $sequenceId)
-            ->where('period', $period)
-            ->lockForUpdate()
-            ->first();
     }
 
     public function sequence(SequenceSeries $series): NumberSequence

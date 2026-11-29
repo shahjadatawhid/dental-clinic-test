@@ -86,7 +86,7 @@ docs/
 - `number_sequences` holds each series' prefix / format (`{prefix}`, `{year}`, `{yy}`, `{mm}`, `{number}`) / padding / `reset_yearly`; `number_sequence_counters` holds the counter per period (the year if `reset_yearly`, else 0), so back-dated documents use their own year's counter.
 - Take a number **inside the transaction that saves the document**:
   `$no = app(NumberSequenceService::class)->next(SequenceSeries::ReceiptVoucher, $receiptDate);`
-  The counter row is locked (`SELECT ... FOR UPDATE`) until commit. If the save fails the number is released (no gap); a voided document keeps its number.
+  The counter is bumped with one `INSERT … ON DUPLICATE KEY UPDATE last_value = last_value + 1`, which creates or increments it and keeps an exclusive row lock until commit (insert-ignore followed by `SELECT … FOR UPDATE` can deadlock: duplicate-key shared locks wait on each other's upgrade). If the save fails the number is released (no gap); a voided document keeps its number.
 - `preview()` shows the next number for display only — never save it.
 - `php artisan app:sync-sequences` pre-creates series and counters for this year and next; it runs from the seeder and daily at 00:05 (needs the scheduler in production).
 - Concurrency is proven by `tests/Concurrency` (4 PHP processes × 25 numbers → 100 unique, gap-free). That suite doesn't use `RefreshDatabase` and cleans up after itself.
@@ -95,6 +95,7 @@ docs/
 ### Database isolation and locking (bookings, numbers)
 - MySQL connections run in **READ COMMITTED** (`config/database.php`, `DB_ISOLATION_LEVEL`). Every query sees the latest committed data and InnoDB takes no gap locks. Under the default REPEATABLE READ, `tests/Concurrency/DoubleBookingTest` showed two *unrelated* bookings (different doctor, different patient) deadlocking on gap locks, and an early plain SELECT hiding a booking committed while waiting for a lock.
 - Correctness comes from row locks taken in a fixed order inside the saving transaction: doctor → chair → (appointment being moved) → patient. Then check, then insert.
+- Counters (sequence numbers, daily queue numbers) use a single upsert statement to create-or-increment their row; never insert-ignore then `FOR UPDATE`.
 - New code that must not double-book or double-number follows the same pattern: lock the "owner" rows `FOR UPDATE`, check, save — all in one transaction — and gets a test in `tests/Concurrency`.
 
 ## Environments

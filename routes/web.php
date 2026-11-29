@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // M04 Appointments
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('appointments', 'appointments.calendar')->middleware('permission:appointments.view|appointments.view_own')->name('appointments.calendar');
+    Volt::route('queue', 'appointments.queue')->middleware('permission:appointments.view')->name('appointments.queue');
 });
 
 // M02 Staff & schedules
