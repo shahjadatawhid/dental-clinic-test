@@ -90,8 +90,8 @@ it('falls back to the overview for a tab the user may not open', function () {
 
 it('shows a placeholder until a module fills its tab', function () {
     Volt::test('patients.show', ['patient' => $this->mother])
-        ->set('tab', 'appointments')
-        ->assertSee('Appointments will appear here once module M04 is built.');
+        ->set('tab', 'billing')
+        ->assertSee('Billing will appear here once module M07 is built.');
 });
 
 it('is not open to lab staff, who only identify patients by name and code', function () {

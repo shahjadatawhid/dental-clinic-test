@@ -71,7 +71,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M04-07** (M) Today's reception queue: check-in (queue no), walk-in, no-show · _M04-04_ — `/queue`; tests/Concurrency/QueueNumberTest (6 simultaneous check-ins → 6 different numbers); sequence counters moved to the same single-upsert pattern
 - [x] **M04-08** (S) Doctor "My queue"; start treatment → status In treatment · _M04-07_ — `StartTreatment` (one patient at a time) / `CompleteAppointment`
 - [x] **M04-09** (S) Waitlist list + add/convert to booking · _M04-04_ — first matching free slot per entry, one-click book, remove with reason; demo entries in AppointmentSeeder
-- [ ] **M04-10** (S) Appointments tab on patient profile · _M04-04, M03-06_
+- [x] **M04-10** (S) Appointments tab on patient profile · _M04-04, M03-06_
 
 ### M05 Clinical (basic)
 - [ ] **M05-01** (S) procedures + price history migrations; catalog CRUD; seed from P0-04 · _M01-10_

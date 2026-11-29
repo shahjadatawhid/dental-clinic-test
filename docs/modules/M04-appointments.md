@@ -39,6 +39,8 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 - A doctor sees one patient at a time: "Call in" is refused until the current patient is marked Done.
 - My queue (`/my-queue`): Now (current patient, patient link, Done), Waiting by queue number (Call in), Later today; refreshes every 20 s. Doctors see their own; staff with `appointments.view` choose a doctor.
 
+- Patient profile → Appointments tab: counts (completed / no-show / cancelled), waitlist note, Upcoming, History with cancel reasons, "Book appointment" (opens the booking modal with the patient chosen). Doctors with `view_own` see only appointments with them.
+
 ## Screens
 Calendar · Book/edit appointment modal · Today's queue (reception) · My queue (doctor) · Waitlist
 

@@ -1,8 +1,12 @@
 <?php
 
 use App\Actions\Patients\PossibleDuplicates;
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
 use App\Models\Patient;
+use App\Models\WaitlistEntry;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 
@@ -57,7 +61,43 @@ new class extends Component {
             'tabs' => $tabs,
             'family' => PossibleDuplicates::samePhone($phones, $this->patient->id),
             'canEdit' => Gate::allows('patients.update'),
+            ...($this->tab === 'appointments' ? $this->appointmentsTab() : []),
         ];
+    }
+
+    /** M04-10: this patient's appointments (a doctor with view_own sees only their own). */
+    private function appointmentsTab(): array
+    {
+        $all = $this->patient->appointments()
+            ->with(['doctor.staff:id,full_name', 'type:id,name', 'creator:id,name'])
+            ->when(! Gate::allows('appointments.view'), fn ($q) => $q->whereHas(
+                'doctor.staff', fn ($s) => $s->where('user_id', auth()->id()),
+            ))
+            ->orderByDesc('starts_at')
+            ->get();
+
+        $isUpcoming = fn (Appointment $a) => $a->starts_at->isFuture() || $a->starts_at->isToday();
+        $open = [AppointmentStatus::Requested, AppointmentStatus::Confirmed, AppointmentStatus::Arrived, AppointmentStatus::InTreatment];
+
+        return [
+            'upcoming' => $all->filter(fn ($a) => $isUpcoming($a) && in_array($a->status, $open, true))->sortBy('starts_at')->values(),
+            'history' => $all->reject(fn ($a) => $isUpcoming($a) && in_array($a->status, $open, true))->values(),
+            'counts' => $all->countBy(fn ($a) => $a->status->value),
+            'waitlisted' => WaitlistEntry::waiting()->where('patient_id', $this->patient->id)->with('doctor.staff:id,full_name')->get(),
+            'canBook' => Gate::allows('appointments.create') && $this->patient->merged_into_id === null,
+        ];
+    }
+
+    #[On('appointment-saved')]
+    public function appointmentSaved(): void
+    {
+        $this->tab = 'appointments';
+    }
+
+    public function bookForPatient(): void
+    {
+        Gate::authorize('appointments.create');
+        $this->dispatch('open-booking', patientId: $this->patient->id)->to('appointments.book');
     }
 
     public function rendering($view): void
@@ -155,6 +195,82 @@ new class extends Component {
                 </flux:card>
             </div>
         </div>
+    @elseif ($tab === 'appointments')
+        <div class="flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap gap-2">
+                    @foreach ([AppointmentStatus::Completed, AppointmentStatus::NoShow, AppointmentStatus::Cancelled] as $s)
+                        <flux:badge size="sm" :color="$s->color()">{{ $s->label() }}: {{ $counts[$s->value] ?? 0 }}</flux:badge>
+                    @endforeach
+                </div>
+                @if ($canBook)
+                    <flux:button variant="primary" icon="plus" wire:click="bookForPatient">{{ __('Book appointment') }}</flux:button>
+                @endif
+            </div>
+
+            @if ($waitlisted->isNotEmpty())
+                <flux:callout icon="clock">
+                    <flux:callout.heading>{{ __('On the waitlist') }}</flux:callout.heading>
+                    <flux:callout.text>
+                        @foreach ($waitlisted as $w)
+                            <div>{{ $w->preferred_from->format('j M') }} – {{ $w->preferred_to->format('j M') }} · {{ $w->doctor?->staff->full_name ?? __('Any doctor') }}</div>
+                        @endforeach
+                    </flux:callout.text>
+                </flux:callout>
+            @endif
+
+            <section class="flex flex-col gap-2">
+                <flux:heading size="lg">{{ __('Upcoming') }}</flux:heading>
+                <flux:card class="flex flex-col divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+                    @forelse ($upcoming as $a)
+                        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3" wire:key="u{{ $a->id }}">
+                            <div>
+                                <div class="font-medium">{{ $a->starts_at->format('D j M Y, H:i') }}–{{ $a->ends_at->format('H:i') }}</div>
+                                <div class="text-sm text-zinc-500">{{ $a->doctor->staff->full_name }} · {{ $a->type->name }}@if ($a->reason) · {{ $a->reason }}@endif</div>
+                            </div>
+                            <flux:badge size="sm" :color="$a->status->color()">{{ $a->status->label() }}</flux:badge>
+                        </div>
+                    @empty
+                        <div class="px-4 py-3 text-sm text-zinc-500">{{ __('No upcoming appointments.') }}</div>
+                    @endforelse
+                </flux:card>
+            </section>
+
+            <section class="flex flex-col gap-2">
+                <flux:heading size="lg">{{ __('History') }}</flux:heading>
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>{{ __('When') }}</flux:table.column>
+                        <flux:table.column>{{ __('Doctor') }}</flux:table.column>
+                        <flux:table.column>{{ __('Type') }}</flux:table.column>
+                        <flux:table.column>{{ __('Status') }}</flux:table.column>
+                    </flux:table.columns>
+                    <flux:table.rows>
+                        @forelse ($history as $a)
+                            <flux:table.row :key="'h'.$a->id">
+                                <flux:table.cell>{{ $a->starts_at->format('j M Y, H:i') }}</flux:table.cell>
+                                <flux:table.cell>{{ $a->doctor->staff->full_name }}</flux:table.cell>
+                                <flux:table.cell>{{ $a->type->name }}</flux:table.cell>
+                                <flux:table.cell>
+                                    <flux:badge size="sm" :color="$a->status->color()">{{ $a->status->label() }}</flux:badge>
+                                    @if ($a->cancelled_reason)
+                                        <div class="text-xs text-zinc-500">{{ $a->cancelled_reason }}</div>
+                                    @endif
+                                </flux:table.cell>
+                            </flux:table.row>
+                        @empty
+                            <flux:table.row>
+                                <flux:table.cell colspan="4" class="text-center text-zinc-500">{{ __('No past appointments.') }}</flux:table.cell>
+                            </flux:table.row>
+                        @endforelse
+                    </flux:table.rows>
+                </flux:table>
+            </section>
+        </div>
+
+        @if ($canBook)
+            <livewire:appointments.book />
+        @endif
     @else
         <flux:card class="py-10 text-center">
             <flux:text>{{ __(':tab will appear here once module :module is built.', ['tab' => $tabs[$tab]['label'], 'module' => $tabs[$tab]['module']]) }}</flux:text>
