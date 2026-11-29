@@ -11,6 +11,7 @@ use App\Models\Receipt;
 use App\Models\Visit;
 use App\Services\BalanceService;
 use App\Support\Audit;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +39,7 @@ class VoidBilling
             // Lock order as in RecordPayment: patient, then the money rows.
             Patient::query()->whereKey($receipt->patient_id)->lockForUpdate()->first();
             $receipt = Receipt::query()->lockForUpdate()->findOrFail($receipt->id);
+            ClosedPeriodGuard::assertOpen($receipt->receipt_date, 'void_reason');
             if ($receipt->status === ReceiptStatus::Void) {
                 throw ValidationException::withMessages(['void_reason' => __(':no is already void.', ['no' => $receipt->voucher_no])]);
             }

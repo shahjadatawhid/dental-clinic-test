@@ -12,6 +12,7 @@ use App\Models\Receipt;
 use App\Models\ReceiptMethod;
 use App\Services\BalanceService;
 use App\Services\NumberSequenceService;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -58,9 +59,11 @@ class RecordPayment
             throw ValidationException::withMessages(['patient_id' => __('This record was merged into another patient.')]);
         }
 
-        return DB::transaction(function () use ($patient, $data, $amount, $chosen) {
+        $date = Carbon::parse($data['receipt_date'] ?? today());
+        ClosedPeriodGuard::assertOpen($date, 'receipt_date');
+
+        return DB::transaction(function () use ($patient, $data, $amount, $chosen, $date) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();
-            $date = Carbon::parse($data['receipt_date'] ?? today());
 
             $plan = $chosen !== [] ? $this->checkChosen($patient, $chosen) : $this->oldestFirst($patient, $amount);
 

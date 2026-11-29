@@ -60,6 +60,27 @@ new #[Title('Daily closing')] class extends Component {
         }
     }
 
+    public string $reopenReason = '';
+
+    public function reopen(\App\Actions\Closing\ReopenDay $action): void
+    {
+        Gate::authorize('closing.reopen');
+        $this->resetErrorBag();
+        $closing = DailyClosing::whereDate('closing_date', $this->date)->firstOrFail();
+
+        try {
+            $action->handle($closing, $this->reopenReason);
+        } catch (ValidationException $e) {
+            $this->addError('reopenReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->reopenReason = '';
+        $this->modal('reopen-day')->close();
+        $this->resetCounts();
+    }
+
     public function with(DaySummary $summaries): array
     {
         $day = Carbon::parse($this->date);
@@ -87,6 +108,7 @@ new #[Title('Daily closing')] class extends Component {
             'rows' => $rows,
             'countedTotal' => Money::add(...$rows->pluck('counted')->all()),
             'differenceTotal' => Money::add(...$rows->pluck('difference')->all()),
+            'canReopen' => Gate::allows('closing.reopen') && $closing?->isClosed(),
             'canClose' => Gate::allows('closing.create') && ! $closing?->isClosed() && ! $day->isFuture(),
             'history' => DailyClosing::with('closer:id,name')->orderByDesc('closing_date')->limit(14)->get(),
         ];
@@ -111,6 +133,13 @@ new #[Title('Daily closing')] class extends Component {
             :heading="__(':date closed by :name at :time', ['date' => $day->format('j M Y'), 'name' => $closing->closer?->name, 'time' => $closing->closed_at?->format('H:i')])">
             @if ($closing->notes)
                 <flux:callout.text>{{ __('Note') }}: {{ $closing->notes }}</flux:callout.text>
+            @endif
+            @if ($canReopen)
+                <x-slot name="actions">
+                    <flux:modal.trigger name="reopen-day">
+                        <flux:button size="sm" icon="lock-open">{{ __('Reopen day') }}</flux:button>
+                    </flux:modal.trigger>
+                </x-slot>
             @endif
         </flux:callout>
     @elseif ($closing && $closing->reopened_at)
@@ -164,6 +193,18 @@ new #[Title('Daily closing')] class extends Component {
             <flux:button type="submit" variant="primary" icon="lock-closed" class="self-start">{{ __('Close :date', ['date' => $day->format('j M')]) }}</flux:button>
         @endif
     </form>
+
+    @if ($canReopen)
+        <flux:modal name="reopen-day" class="w-full max-w-md">
+            <form wire:submit="reopen" class="flex flex-col gap-4">
+                <flux:heading size="lg">{{ __('Reopen :date?', ['date' => $day->format('j M Y')]) }}</flux:heading>
+                <flux:text>{{ __('Its money can then be corrected. Count and close the day again afterwards.') }}</flux:text>
+                <flux:input wire:model="reopenReason" :label="__('Reason')" :placeholder="__('e.g. receipt entered on the wrong day')" />
+                <flux:error name="reopenReason" />
+                <flux:button type="submit" variant="primary" class="self-start">{{ __('Reopen day') }}</flux:button>
+            </form>
+        </flux:modal>
+    @endif
 
     <section class="flex flex-col gap-2">
         <flux:heading size="lg">{{ __('The day’s receipts') }}</flux:heading>

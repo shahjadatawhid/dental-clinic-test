@@ -98,7 +98,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M09-01** (S) daily_closings migration/model · _M07-01_ — `DailyClosing`, `ClosingStatus`, `isDayClosed()`
 - [x] **M09-02** (M) Day summary calculation (by method, expected cash) 🧪 · _M09-01_ — `DaySummary` (refunds / cash PVs later)
 - [x] **M09-03** (M) Closing screen: enter counted amounts, difference, note, close · _M09-02_ — `/closing`, `CloseDay`
-- [ ] **M09-04** (M) `ClosedPeriodGuard` used in payment/void actions; reopen with reason 🧪 · _M09-03_
+- [x] **M09-04** (M) `ClosedPeriodGuard` used in payment/void actions; reopen with reason 🧪 · _M09-03_
 - [ ] **M09-05** (S) Print day-end summary · _M09-03_
 
 ### M13 Reports (phase 1)
