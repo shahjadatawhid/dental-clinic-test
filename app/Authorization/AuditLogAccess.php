@@ -32,6 +32,10 @@ final class AuditLogAccess
         // M06 prescriptions
         'prescriptions' => 'prescriptions.view',
         'prescription_items' => 'prescriptions.view',
+        // M07 billing (who owes / paid what)
+        'invoices' => 'invoices.view',
+        'invoice_items' => 'invoices.view',
+        'receipts' => 'payments.view',
         // M10 settlements
         'settlements' => 'settlements.view',
         'settlement_plans' => 'settlements.view',

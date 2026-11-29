@@ -84,11 +84,11 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 
 | Table | Key columns |
 |-------|-------------|
-| `invoices` | invoice_no UQ, patient_id, visit_id nullable, doctor_id nullable, invoice_date, subtotal, discount_total, total, paid_total, refunded_total, balance, status (draft/issued/partially_paid/paid/void), void_reason, voided_by |
+| `invoices` | invoice_no UQ nullable (given on issue), patient_id, visit_id nullable, doctor_id nullable, invoice_date, status (draft/issued/partially_paid/paid/void), cached subtotal / discount_total / total / paid_total / balance, notes, issued_at/by, voided_at/by, void_reason (refunded_total comes with refunds, phase 3) |
 | `invoice_items` | invoice_id, procedure_id nullable, treatment_id nullable, doctor_id (for settlement), description, tooth_number, qty, unit_price, discount_amount, discount_reason, discount_approved_by, line_total, status (active/void) |
-| `receipts` (Receipt Voucher RV) | voucher_no UQ, legacy_voucher_no IDX, patient_id, receipt_date, amount, status (issued/void), void_reason, received_by, closing_id nullable |
+| `receipts` (Receipt Voucher RV) | voucher_no UQ, legacy_voucher_no IDX, patient_id, receipt_date, amount, status (issued/void), notes, received_by, closing_id nullable (FK in M09), voided_at/by, void_reason |
 | `receipt_methods` | receipt_id, method (cash/bkash/nagad/card/bank), amount, reference |
-| `payment_allocations` | receipt_id, invoice_id, amount (sum ≤ receipt amount; remainder = patient credit) |
+| `payment_allocations` | receipt_id, invoice_id, amount (sum ≤ receipt amount; remainder = patient credit); UQ (receipt_id, invoice_id) |
 | `refunds` | patient_id, receipt_id, invoice_id nullable, amount, method, reason, approved_by, refund_date, payment_voucher_id nullable |
 | `write_offs` | invoice_id, amount, reason, approved_by, date |
 | `opening_balances` | patient_id UQ, amount, as_of_date, source (import), verified_by |

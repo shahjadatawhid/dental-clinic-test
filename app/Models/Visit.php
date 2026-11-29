@@ -97,6 +97,12 @@ class Visit extends Model
         $query->where('billing_status', BillingStatus::Ready->value);
     }
 
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
     public function isOpen(): bool
     {
         return $this->status === VisitStatus::Open;

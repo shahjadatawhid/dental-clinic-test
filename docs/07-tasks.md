@@ -83,7 +83,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M05-07** (S) Clinical notes edit policy (author/permission; post-close edit audited) 🧪 · _M05-04_ — `VisitAccess`, `visits.amend`, `AmendVisitNotes`
 
 ### M07 Billing (basic)
-- [ ] **M07-01** (M) invoices, invoice_items, receipts, receipt_methods, payment_allocations migrations + enums (PaymentMethod) · _M05-02, M01-11_
+- [x] **M07-01** (M) invoices, invoice_items, receipts, receipt_methods, payment_allocations migrations + enums (PaymentMethod) · _M05-02, M01-11_ — models + factories; `InvoiceStatus`, `InvoiceItemStatus`, `ReceiptStatus`, `PaymentMethod`; billing audit log restricted (invoices.view / payments.view); refunds / write-offs / opening balances in phase 3
 - [ ] **M07-02** (M) `CreateInvoice` from visit (pre-fill treatments) or standalone; issue → number 🧪 · _M07-01_
 - [ ] **M07-03** (M) Invoice create/edit/view screen · _M07-02_
 - [ ] **M07-04** (L) `RecordPayment` action: RV number, split methods, allocation (chosen or oldest-first) 🧪 all acceptance cases · _M07-02_
