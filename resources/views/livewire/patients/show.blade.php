@@ -171,10 +171,21 @@ new class extends Component {
             </flux:subheading>
         </div>
 
-        @if ($canEdit)
-            <flux:button icon="pencil-square" :href="route('patients.edit', $patient)" wire:navigate>{{ __('Edit details') }}</flux:button>
-        @endif
+        <div class="flex gap-2">
+            @if ($canEdit)
+                <flux:button icon="pencil-square" :href="route('patients.edit', $patient)" wire:navigate>{{ __('Edit details') }}</flux:button>
+            @endif
+            @can('patients.merge')
+                <flux:modal.trigger name="merge-patient">
+                    <flux:button variant="ghost" icon="arrows-pointing-in">{{ __('Merge duplicate') }}</flux:button>
+                </flux:modal.trigger>
+            @endcan
+        </div>
     </div>
+
+    @can('patients.merge')
+        <livewire:patients.merge :duplicate="$patient" :key="'merge-'.$patient->id" />
+    @endcan
 
     <livewire:patients.alert-banner :patient-id="$patient->id" :key="'banner-'.$patient->id" />
 

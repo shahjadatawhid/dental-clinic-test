@@ -119,7 +119,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M03-08** (M) patient_alerts + medical_history: CRUD with source, date, author · _M03-06_ — Medical tab on the profile
 - [x] **M03-09** (S) Alerts banner on profile, queue, visit · _M03-08_
 - [ ] **M03-10** (S) Consents (type, date, scanned doc) · _M05-14_
-- [ ] **M03-11** (M) Merge duplicate patients (manager) 🧪 · _M03-03_
+- [x] **M03-11** (M) Merge duplicate patients (manager) 🧪 · _M03-03_
 
 ### M05 Clinical (full)
 - [ ] **M05-08** (L) Patient timeline (visits, treatments, Rx, payments, lab, alerts; author + date) · _M05-05_
