@@ -88,10 +88,11 @@ it('falls back to the overview for a tab the user may not open', function () {
         ->assertSet('tab', 'overview');
 });
 
-it('shows a placeholder until a module fills its tab', function () {
+it('shows an empty billing tab for a patient with no bills yet', function () {
     Volt::test('patients.show', ['patient' => $this->mother])
         ->set('tab', 'billing')
-        ->assertSee('Billing will appear here once module M07 is built.');
+        ->assertSee('No bills yet.')
+        ->assertSee('No payments yet.');
 });
 
 it('is not open to lab staff, who only identify patients by name and code', function () {

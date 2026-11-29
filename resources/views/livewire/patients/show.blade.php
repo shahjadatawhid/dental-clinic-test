@@ -65,7 +65,39 @@ new class extends Component {
             'visits' => $this->tab === 'visits'
                 ? $this->patient->visits()->with('doctor.staff:id,full_name')->orderByDesc('visit_date')->orderByDesc('id')->get()
                 : collect(),
+            ...($this->tab === 'billing' ? $this->billingTab() : []),
         ];
+    }
+
+    /** M07-09: bills, receipts and where the patient stands (doctors with view_own: their own bills only). */
+    private function billingTab(): array
+    {
+        $seesAll = Gate::allows('invoices.view');
+
+        return [
+            'bills' => $this->patient->invoices()
+                ->when(! $seesAll, fn ($q) => $q->whereHas('doctor.staff', fn ($s) => $s->where('user_id', auth()->id()))
+                    ->where('status', '!=', \App\Enums\InvoiceStatus::Draft->value))
+                ->orderByDesc('invoice_date')->orderByDesc('id')->get(),
+            'receipts' => Gate::allows('payments.view')
+                ? $this->patient->receipts()->with('methods')->orderByDesc('receipt_date')->orderByDesc('id')->get()
+                : collect(),
+            'balance' => $seesAll ? app(\App\Services\BalanceService::class)->forPatient($this->patient) : null,
+            'canNewBill' => Gate::allows('invoices.create') && $this->patient->merged_into_id === null,
+            'canTakePayment' => Gate::allows('payments.create') && $this->patient->merged_into_id === null,
+        ];
+    }
+
+    public function newBill(\App\Actions\Billing\InvoiceDrafts $drafts): void
+    {
+        Gate::authorize('invoices.create');
+        $this->redirectRoute('billing.invoice', $drafts->standalone($this->patient), navigate: true);
+    }
+
+    #[On('payment-recorded')]
+    public function paymentRecorded(): void
+    {
+        $this->tab = 'billing';
     }
 
     /** M04-10: this patient's appointments (a doctor with view_own sees only their own). */
@@ -273,6 +305,87 @@ new class extends Component {
 
         @if ($canBook)
             <livewire:appointments.book />
+        @endif
+    @elseif ($tab === 'billing')
+        <div class="flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                @if ($balance)
+                    <div class="flex flex-wrap gap-6">
+                        <div><div class="text-sm text-zinc-500">{{ __('Due') }}</div><div class="text-2xl font-semibold">{{ \App\Support\Money::format($balance['due']) }}</div></div>
+                        @if (\App\Support\Money::toPaisa($balance['credit']) > 0)
+                            <div><div class="text-sm text-zinc-500">{{ __('Advance held') }}</div><div class="text-2xl font-semibold text-green-700">{{ \App\Support\Money::format($balance['credit']) }}</div></div>
+                        @endif
+                    </div>
+                @endif
+                <div class="flex gap-2">
+                    @if ($canNewBill)
+                        <flux:button icon="plus" wire:click="newBill">{{ __('New bill') }}</flux:button>
+                    @endif
+                    @if ($canTakePayment)
+                        <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }} })">{{ __('Take payment') }}</flux:button>
+                    @endif
+                </div>
+            </div>
+
+            <section class="flex flex-col gap-2">
+                <flux:heading size="lg">{{ __('Bills') }}</flux:heading>
+                <flux:table>
+                    <flux:table.columns>
+                        <flux:table.column>{{ __('Bill') }}</flux:table.column>
+                        <flux:table.column>{{ __('Date') }}</flux:table.column>
+                        <flux:table.column align="end">{{ __('Total') }}</flux:table.column>
+                        <flux:table.column align="end">{{ __('Due') }}</flux:table.column>
+                        <flux:table.column>{{ __('Status') }}</flux:table.column>
+                    </flux:table.columns>
+                    <flux:table.rows>
+                        @forelse ($bills as $b)
+                            <flux:table.row :key="'b'.$b->id">
+                                <flux:table.cell>
+                                    @can('invoices.view')
+                                        <flux:link :href="route('billing.invoice', $b)" wire:navigate class="font-mono">{{ $b->invoice_no ?? __('Draft') }}</flux:link>
+                                    @else
+                                        <span class="font-mono">{{ $b->invoice_no }}</span>
+                                    @endcan
+                                </flux:table.cell>
+                                <flux:table.cell>{{ $b->invoice_date->format('j M Y') }}</flux:table.cell>
+                                <flux:table.cell align="end">{{ \App\Support\Money::format($b->total) }}</flux:table.cell>
+                                <flux:table.cell align="end">{{ $b->isDraft() ? '—' : \App\Support\Money::format($b->balance) }}</flux:table.cell>
+                                <flux:table.cell><flux:badge size="sm" :color="$b->status->color()">{{ $b->status->label() }}</flux:badge></flux:table.cell>
+                            </flux:table.row>
+                        @empty
+                            <flux:table.row>
+                                <flux:table.cell colspan="5" class="text-center text-zinc-500">{{ __('No bills yet.') }}</flux:table.cell>
+                            </flux:table.row>
+                        @endforelse
+                    </flux:table.rows>
+                </flux:table>
+            </section>
+
+            @can('payments.view')
+                <section class="flex flex-col gap-2">
+                    <flux:heading size="lg">{{ __('Receipts') }}</flux:heading>
+                    <flux:card class="flex flex-col divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+                        @forelse ($receipts as $r)
+                            <div @class(['flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm', 'text-zinc-400 line-through' => $r->status === \App\Enums\ReceiptStatus::Void]) wire:key="r{{ $r->id }}">
+                                <span>
+                                    <span class="font-mono">{{ $r->voucher_no }}</span> · {{ $r->receipt_date->format('j M Y') }}
+                                    · {{ $r->methods->map(fn ($m) => $m->method->label())->implode(' + ') }}
+                                </span>
+                                <span class="flex items-center gap-2">
+                                    <span class="font-medium">{{ \App\Support\Money::format($r->amount) }}</span>
+                                    <flux:button size="xs" variant="ghost" icon="printer" :href="route('billing.receipt.print', $r)" target="_blank" :aria-label="__('Print receipt')" />
+                                </span>
+                            </div>
+                        @empty
+                            <div class="px-4 py-2 text-sm text-zinc-500">{{ __('No payments yet.') }}</div>
+                        @endforelse
+                    </flux:card>
+                </section>
+            @endcan
+        </div>
+
+        @if ($canTakePayment)
+            <livewire:billing.take-payment />
         @endif
     @elseif ($tab === 'visits')
         <flux:table>
