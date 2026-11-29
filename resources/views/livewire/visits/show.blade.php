@@ -463,6 +463,12 @@ new class extends Component {
         </flux:card>
 
 
+        @can('prescriptions.view')
+            <flux:card>
+                <livewire:prescriptions.panel :visit="$visit" :key="'rx-'.$visit->id" />
+            </flux:card>
+        @endcan
+
         <flux:card>
             <livewire:clinical.files :patient="$patient" :visit-id="$visit->id" :key="'vfiles-'.$visit->id" />
         </flux:card>

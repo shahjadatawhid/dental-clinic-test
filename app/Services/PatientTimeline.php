@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\PrescriptionStatus;
 use App\Enums\TreatmentPlanStatus;
 use App\Enums\TreatmentStatus;
 use App\Models\Patient;
@@ -18,7 +19,8 @@ use Illuminate\Support\Collection;
  *   visits + treatments (visits.view), alerts (patients.view_alerts), medical history
  *   (patients.view_clinical), appointments (appointments.view), bills (invoices.view),
  *   payments (payments.view).
- * Prescriptions (M06) and lab work (M11) join when those modules exist.
+ *   prescriptions issued, cancelled or replaced (prescriptions.view).
+ * Lab work (M11) joins when that module exists.
  *
  * @phpstan-type Event array{at: CarbonInterface, kind: string, icon: string, title: string, detail: string|null, by: string|null, url: string|null, muted: bool}
  */
@@ -56,6 +58,16 @@ class PatientTimeline
                     $events->push($this->event($p->cancelled_at, 'plan', 'x-circle',
                         __('Plan cancelled: :title', ['title' => $p->title]), $p->cancel_reason, null, null, true));
                 }
+            }
+        }
+
+        if ($viewer->can('prescriptions.view')) {
+            foreach ($patient->prescriptions()->inHistory()->with(['items', 'doctor.staff:id,full_name', 'visit:id'])->get() as $rx) {
+                $current = $rx->status === PrescriptionStatus::Issued;
+                $events->push($this->event($rx->issued_at, 'prescription', 'document-check',
+                    __('Prescription :no', ['no' => $rx->prescription_no]).($current ? '' : ' — '.$rx->status->label()),
+                    $rx->items->map->medicineLabel()->implode(', ').($rx->cancel_reason ? ' · '.$rx->cancel_reason : ''),
+                    $rx->doctor->staff->full_name ?? null, $viewer->can('visits.view') ? route('visits.show', $rx->visit_id) : null, ! $current));
             }
         }
 

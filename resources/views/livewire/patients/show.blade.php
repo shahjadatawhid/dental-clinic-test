@@ -37,7 +37,7 @@ new class extends Component {
     {
         $tabs = [
             'overview' => ['label' => __('Overview'), 'module' => null, 'can' => ['patients.view']],
-            'timeline' => ['label' => __('Timeline'), 'module' => null, 'can' => ['visits.view', 'patients.view_alerts', 'appointments.view', 'invoices.view']],
+            'timeline' => ['label' => __('Timeline'), 'module' => null, 'can' => ['visits.view', 'patients.view_alerts', 'appointments.view', 'invoices.view', 'prescriptions.view']],
             'medical' => ['label' => __('Medical'), 'module' => null, 'can' => ['patients.view_alerts', 'patients.view_clinical']],
             'appointments' => ['label' => __('Appointments'), 'module' => 'M04', 'can' => ['appointments.view', 'appointments.view_own']],
             'visits' => ['label' => __('Visits'), 'module' => 'M05', 'can' => ['visits.view']],
