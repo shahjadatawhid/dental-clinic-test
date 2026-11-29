@@ -20,6 +20,7 @@ final class AuditLogAccess
         'patients' => 'patients.view',
         'patient_alerts' => 'patients.view_clinical',
         'patient_medical_history' => 'patients.view_clinical',
+        'patient_consents' => 'patients.view_alerts',
         // M04 appointments (who is coming, when, and why)
         'appointments' => 'appointments.view',
         'waitlist_entries' => 'appointments.view',

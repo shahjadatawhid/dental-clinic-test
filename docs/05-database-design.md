@@ -40,7 +40,7 @@ Legend: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** ind
 | Table | Key columns |
 |-------|-------------|
 | `patients` | patient_code UQ (FD-MM-YY-NNNNNN), legacy_code IDX nullable (not unique), registered_on, full_name IDX, gender, date_of_birth nullable, age_years + age_recorded_on (if DOB unknown), phone IDX (may be shared by a family), alt_phone IDX, email, address, occupation, preferred_language (bn/en), emergency_contact_name/phone, guardian_name + guardian_relation (mother/father/grandparent/sibling/spouse/other; for children), referred_by, notes, is_active, merged_into_id FK nullable — never deleted |
-| `patient_consents` | patient_id, type (treatment/data/sharing), given_at, given_by_name, document media, revoked_at |
+| `patient_consents` | patient_id, type (treatment/procedure/photos/sharing/communication), details, given_on, given_by_name, given_by_relation (null = patient), method (signed/thumbprint/verbal), patient_file_id (scanned form), treatment_plan_id, withdrawn_on/by + withdraw_reason, userstamps |
 | `patient_alerts` | patient_id, type (allergy/condition/medication/pregnancy/other), title, severity (high/medium/low), notes, source (patient/doctor/document/other), recorded_on, created_by (recorded by), resolved_at/by + resolve_reason — never deleted |
 | `patient_medical_history` | patient_id, condition, details, since (as told), is_current, source, recorded_on, created_by, removed_at/by + remove_reason (entered by mistake) — never deleted |
 

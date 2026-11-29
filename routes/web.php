@@ -48,7 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('closing/{date}/print', [PrintController::class, 'day'])->middleware('permission:closing.view')->name('closing.print');
     Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
-    Route::get('files/{file}/{variant?}', FileController::class)->whereIn('variant', ['thumb', 'download'])->middleware('permission:visits.view')->name('files.show');
+    Route::get('files/{file}/{variant?}', FileController::class)->whereIn('variant', ['thumb', 'download'])->middleware('permission:visits.view|patients.view_alerts|patients.view_clinical')->name('files.show');
     Route::get('bills/{invoice}/print', [PrintController::class, 'invoice'])->middleware('permission:invoices.view')->name('billing.invoice.print');
     Route::get('receipts/{receipt}/print', [PrintController::class, 'receipt'])->middleware('permission:payments.view')->name('billing.receipt.print');
 });

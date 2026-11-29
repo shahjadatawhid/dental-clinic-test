@@ -34,6 +34,18 @@ class PatientFiles
         if (! Gate::allows('visits.create')) {
             throw new AuthorizationException(__('Only doctors add files to the patient record.'));
         }
+
+        return $this->store($patient, $file, $input, $visit);
+    }
+
+    /**
+     * Save a file without the doctor-only check — for callers that check their own
+     * permission (a scanned consent form recorded at the front desk, M03-10).
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function store(Patient $patient, UploadedFile $file, array $input, ?Visit $visit = null): PatientFile
+    {
         if ($patient->merged_into_id !== null) {
             throw ValidationException::withMessages(['file' => __('This record was merged into another patient.')]);
         }
