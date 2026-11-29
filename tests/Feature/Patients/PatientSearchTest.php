@@ -95,7 +95,7 @@ describe('patients page', function () {
             ->assertSee('Nusrat Jahan · F · 34y')
             ->assertSee('FD-11-26-000002')
             ->assertSee('01711000000')
-            ->assertDontSee('Rakib');
+            ->assertDontSee('Md. Rakib Hossain'); // full name: a random staff name could contain "Rakib"
     });
 
     it('shows the old code under the new one', function () {

@@ -79,6 +79,53 @@ new class extends Component {
         $this->modal('issue-invoice')->close();
     }
 
+    public string $voidReason = '';
+
+    public ?int $voidingReceiptId = null;
+
+    public function voidInvoice(\App\Actions\Billing\VoidBilling $action): void
+    {
+        Gate::authorize('invoices.void');
+        $this->resetErrorBag();
+
+        try {
+            $this->invoice = $action->invoice($this->invoice, $this->voidReason);
+        } catch (ValidationException $e) {
+            $this->addError('voidReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->modal('void-invoice')->close();
+    }
+
+    public function askVoidReceipt(int $receiptId): void
+    {
+        Gate::authorize('payments.void');
+        $this->voidingReceiptId = $receiptId;
+        $this->voidReason = '';
+        $this->resetErrorBag();
+        $this->modal('void-receipt')->show();
+    }
+
+    public function voidReceipt(\App\Actions\Billing\VoidBilling $action): void
+    {
+        Gate::authorize('payments.void');
+        $this->resetErrorBag();
+        $receipt = \App\Models\Receipt::whereHas('allocations', fn ($q) => $q->where('invoice_id', $this->invoice->id))->findOrFail($this->voidingReceiptId);
+
+        try {
+            $action->receipt($receipt, $this->voidReason);
+        } catch (ValidationException $e) {
+            $this->addError('voidReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->modal('void-receipt')->close();
+        $this->invoice->refresh();
+    }
+
     #[On('payment-recorded')]
     public function paymentRecorded(): void
     {
@@ -95,6 +142,8 @@ new class extends Component {
             'isDraft' => $invoice->isDraft(),
             'canEdit' => $invoice->isDraft() && Gate::allows('invoices.update'),
             'canIssue' => $invoice->isDraft() && Gate::allows('invoices.create'),
+            'canVoid' => $invoice->status !== \App\Enums\InvoiceStatus::Void && Gate::allows('invoices.void'),
+            'canVoidReceipts' => Gate::allows('payments.void'),
             'canTakePayment' => $invoice->status->isOwed() && \App\Support\Money::toPaisa($invoice->balance) > 0 && Gate::allows('payments.create'),
             'payments' => Gate::allows('payments.view')
                 ? $invoice->allocations()->with('receipt.methods')->get()
@@ -136,6 +185,11 @@ new class extends Component {
             @if ($canTakePayment)
                 <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }}, invoiceId: {{ $invoice->id }} })">{{ __('Take payment') }}</flux:button>
             @endif
+            @if ($canVoid)
+                <flux:modal.trigger name="void-invoice">
+                    <flux:button variant="ghost" icon="no-symbol">{{ __('Void bill') }}</flux:button>
+                </flux:modal.trigger>
+            @endif
             @if ($canIssue)
                 <flux:modal.trigger name="issue-invoice">
                     <flux:button variant="primary" icon="check-badge">{{ __('Issue bill') }}</flux:button>
@@ -144,7 +198,16 @@ new class extends Component {
         </div>
     </div>
 
+    @if ($invoice->status === \App\Enums\InvoiceStatus::Void)
+        <flux:callout variant="danger" icon="no-symbol" :heading="__('Void: :reason', ['reason' => $invoice->void_reason])">
+            <flux:callout.text>{{ __('Voided :when', ['when' => $invoice->voided_at?->format('j M Y H:i')]) }}</flux:callout.text>
+        </flux:callout>
+    @endif
+
     @error('invoice')
+        <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+    @enderror
+    @error('voidReason')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror
 
@@ -233,7 +296,12 @@ new class extends Component {
                         <span class="font-mono">{{ $alloc->receipt->voucher_no }}</span> · {{ $alloc->receipt->receipt_date->format('j M Y') }}
                         · {{ $alloc->receipt->methods->map(fn ($m) => $m->method->label())->implode(' + ') }}
                     </span>
-                    <span class="font-medium">{{ Money::format($alloc->amount) }}</span>
+                    <span class="flex items-center gap-2">
+                        <span class="font-medium">{{ Money::format($alloc->amount) }}</span>
+                        @if ($canVoidReceipts && $alloc->receipt->status !== \App\Enums\ReceiptStatus::Void)
+                            <flux:button size="xs" variant="ghost" wire:click="askVoidReceipt({{ $alloc->receipt_id }})">{{ __('Void') }}</flux:button>
+                        @endif
+                    </span>
                 </div>
             @endforeach
         </flux:card>
@@ -246,6 +314,28 @@ new class extends Component {
     @can('payments.create')
         <livewire:billing.take-payment />
     @endcan
+
+    @if ($canVoid)
+        <flux:modal name="void-invoice" class="w-full max-w-md">
+            <form wire:submit="voidInvoice" class="flex flex-col gap-4">
+                <flux:heading size="lg">{{ __('Void this bill?') }}</flux:heading>
+                <flux:text>{{ __('The bill number stays used and the bill stays on record, marked void. Its treatments can be billed again.') }}</flux:text>
+                <flux:input wire:model="voidReason" :label="__('Reason')" :placeholder="__('e.g. wrong patient')" />
+                <flux:button type="submit" variant="danger" class="self-start">{{ __('Void bill') }}</flux:button>
+            </form>
+        </flux:modal>
+    @endif
+
+    @if ($canVoidReceipts)
+        <flux:modal name="void-receipt" class="w-full max-w-md">
+            <form wire:submit="voidReceipt" class="flex flex-col gap-4">
+                <flux:heading size="lg">{{ __('Void this receipt?') }}</flux:heading>
+                <flux:text>{{ __('Its money no longer counts: the bills it paid become due again. The RV number stays used.') }}</flux:text>
+                <flux:input wire:model="voidReason" :label="__('Reason')" :placeholder="__('e.g. entered twice')" />
+                <flux:button type="submit" variant="danger" class="self-start">{{ __('Void receipt') }}</flux:button>
+            </form>
+        </flux:modal>
+    @endif
 
     @if ($canIssue)
         <flux:modal name="issue-invoice" class="w-full max-w-md">

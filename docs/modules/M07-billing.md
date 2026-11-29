@@ -15,7 +15,7 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
   - `RecordPayment`: amount = sum of method lines (blank rows ignored); every method except cash needs its reference; chosen bills must be the patient's issued unpaid bills, each paid at most what is due, and the chosen amounts at most what was received; no bills chosen → oldest unpaid first; the rest stays as credit (advance). Patient row and bills locked (patient, then invoices); RV number, methods, allocations and bill totals in one transaction. `tests/Concurrency/PaymentConcurrencyTest`: four desks at once never over-pay a bill.
 - Print/PDF: invoice, money receipt.
 - Patient billing tab: invoices, receipts, running balance.
-- Void receipt / invoice with reason (permission-based); voided number stays.
+- Void receipt / invoice with reason (permission-based); voided number stays. `VoidBilling` (reason ≥ 5 chars, who/when kept, audited): voiding a receipt makes the bills it paid due again (allocation rows kept for history; `payments.void`); a bill can be voided only when nothing is paid on it (`invoices.void`), and its visit goes back to "ready for billing". Lock order: patient, then money rows.
 
 ### Phase 3
 - Item and invoice discounts with reason; above limit needs approval.
