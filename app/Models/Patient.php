@@ -106,6 +106,12 @@ class Patient extends Model
         return $this->hasMany(PatientAlert::class);
     }
 
+    /** @return HasMany<PatientAlert, $this> unresolved alerts (eager-load on lists: patient.activeAlerts) */
+    public function activeAlerts(): HasMany
+    {
+        return $this->hasMany(PatientAlert::class)->whereNull('resolved_at');
+    }
+
     /** @return HasMany<MedicalHistoryEntry, $this> */
     public function medicalHistory(): HasMany
     {

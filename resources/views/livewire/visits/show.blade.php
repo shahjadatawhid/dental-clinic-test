@@ -267,6 +267,8 @@ new class extends Component {
     </flux:modal>
     @endif
 
+    <livewire:patients.alert-banner :patient-id="$patient->id" :key="'banner-'.$patient->id" />
+
     @error('visit')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror

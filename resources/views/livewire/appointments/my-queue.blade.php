@@ -91,7 +91,7 @@ new #[Title('My queue')] class extends Component {
     {
         $doctor = $this->currentDoctor();
         $today = $doctor
-            ? Appointment::with(['patient', 'type:id,name', 'visit:id,appointment_id'])->where('doctor_id', $doctor->id)->onDate(today())->get()
+            ? Appointment::with(['patient.activeAlerts', 'type:id,name', 'visit:id,appointment_id'])->where('doctor_id', $doctor->id)->onDate(today())->get()
             : collect();
 
         return [
@@ -143,7 +143,7 @@ new #[Title('My queue')] class extends Component {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div class="text-lg font-semibold">
-                            @if ($current->queue_no)<span class="me-2 text-zinc-500">#{{ $current->queue_no }}</span>@endif{{ $current->patient?->summary() ?? $current->displayName() }}
+                            @if ($current->queue_no)<span class="me-2 text-zinc-500">#{{ $current->queue_no }}</span>@endif{{ $current->patient?->summary() ?? $current->displayName() }} <x-alert-chips :patient="$current->patient" />
                         </div>
                         <div class="text-sm text-zinc-500">
                             <span class="font-mono">{{ $current->patient?->patient_code }}</span> · {{ $current->type->name }}
@@ -174,7 +174,7 @@ new #[Title('My queue')] class extends Component {
             @forelse ($waiting as $i => $a)
                 <flux:card class="flex flex-wrap items-center justify-between gap-3 p-4" wire:key="w{{ $a->id }}">
                     <div>
-                        <div class="font-medium"><span class="me-2 text-zinc-500">#{{ $a->queue_no }}</span>{{ $a->patient?->summary() ?? $a->displayName() }}</div>
+                        <div class="font-medium"><span class="me-2 text-zinc-500">#{{ $a->queue_no }}</span>{{ $a->patient?->summary() ?? $a->displayName() }} <x-alert-chips :patient="$a->patient" /></div>
                         <div class="text-sm text-zinc-500">
                             {{ $a->starts_at->format('H:i') }} · {{ $a->type->name }}
                             · {{ __('waiting :min min', ['min' => (int) $a->checked_in_at->diffInMinutes(now())]) }}

@@ -17,7 +17,7 @@ Register, find, and maintain patient records; the patient profile is the hub tha
 - Edit demographics (code and registration date never change; age typed earlier keeps growing unless corrected); deactivate; merge duplicates (manager, audited; merged record points to survivor; codes never reused).
 - Patient profile (`patients.view`; lab staff with only `patients.view_minimal` cannot open it): header always shows code, name, gender, age, old ID, phone, guardian. Each tab is visible only with its module's permission (Appointments: appointments.view/_own, Visits: visits.view, Billing: invoices.view/_own). Opening a merged record goes to the patient it was merged into.
 - Patient profile page with tabs: Overview · Timeline · Appointments · Visits · Dental chart · Prescriptions · Billing · Lab · Files.
-- Alerts banner (allergies, conditions) on profile and visit screens, each with date + who recorded + source. *(Phase 2)*
+- Alerts banner (allergies, conditions) on profile and visit screens, each with date + who recorded + source. *(Phase 2)* — `patients.alert-banner` (red strip, high severity first; source/date/author as tooltip; refreshes on `alerts-changed`) on the profile and visit screen; `<x-alert-chips>` (⚠ title) next to the patient in Today's queue and My queue (eager-load `patient.activeAlerts`). Only for `patients.view_alerts`.
 - Medical history and consent records. *(Phase 2)*
   - Profile → Medical tab (`patients.medical`): alerts for `patients.view_alerts` (reception too, for safety), history for `patients.view_clinical`; adding / resolving / editing / removing needs `patients.update_clinical` (doctors). `MedicalRecords` action; alerts resolved and history removed with a reason, never deleted; active alerts sorted high → low.
 

@@ -176,6 +176,8 @@ new class extends Component {
         @endif
     </div>
 
+    <livewire:patients.alert-banner :patient-id="$patient->id" :key="'banner-'.$patient->id" />
+
     <flux:navbar class="-mb-2 border-b border-zinc-200 dark:border-zinc-700">
         @foreach ($tabs as $key => $t)
             <flux:navbar.item wire:click="$set('tab', '{{ $key }}')" :current="$tab === $key" class="cursor-pointer">{{ $t['label'] }}</flux:navbar.item>

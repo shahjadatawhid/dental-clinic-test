@@ -168,7 +168,7 @@ new #[Title('Today\'s queue')] class extends Component {
     public function with(): array
     {
         $today = Appointment::query()
-            ->with(['patient:id,full_name,patient_code,gender,date_of_birth,age_years,age_recorded_on,registered_on', 'doctor:id,staff_id,calendar_color', 'doctor.staff:id,full_name', 'type:id,name'])
+            ->with(['patient:id,full_name,patient_code,gender,date_of_birth,age_years,age_recorded_on,registered_on', 'doctor:id,staff_id,calendar_color', 'doctor.staff:id,full_name', 'type:id,name', 'patient.activeAlerts'])
             ->onDate(today())
             ->get();
 
@@ -233,7 +233,7 @@ new #[Title('Today\'s queue')] class extends Component {
                     <flux:table.row :key="'w'.$a->id">
                         <flux:table.cell><span class="text-lg font-semibold">{{ $a->queue_no }}</span></flux:table.cell>
                         <flux:table.cell>
-                            <div class="font-medium">{{ $a->patient?->summary() ?? $a->displayName() }}</div>
+                            <div class="font-medium">{{ $a->patient?->summary() ?? $a->displayName() }} <x-alert-chips :patient="$a->patient" /></div>
                             <div class="font-mono text-xs text-zinc-500">{{ $a->patient?->patient_code }}</div>
                         </flux:table.cell>
                         <flux:table.cell>{{ $a->doctor->staff->full_name }}</flux:table.cell>
@@ -279,7 +279,7 @@ new #[Title('Today\'s queue')] class extends Component {
                         </flux:table.cell>
                         <flux:table.cell>
                             @if ($a->patient)
-                                <div class="font-medium">{{ $a->patient->summary() }}</div>
+                                <div class="font-medium">{{ $a->patient->summary() }} <x-alert-chips :patient="$a->patient" /></div>
                                 <div class="font-mono text-xs text-zinc-500">{{ $a->patient->patient_code }}</div>
                             @else
                                 <div class="font-medium">{{ $a->requested_name }}</div>
