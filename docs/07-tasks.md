@@ -86,7 +86,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M07-01** (M) invoices, invoice_items, receipts, receipt_methods, payment_allocations migrations + enums (PaymentMethod) · _M05-02, M01-11_ — models + factories; `InvoiceStatus`, `InvoiceItemStatus`, `ReceiptStatus`, `PaymentMethod`; billing audit log restricted (invoices.view / payments.view); refunds / write-offs / opening balances in phase 3
 - [x] **M07-02** (M) `CreateInvoice` from visit (pre-fill treatments) or standalone; issue → number 🧪 · _M07-01_ — `InvoiceDrafts` + first part of `BalanceService`
 - [x] **M07-03** (M) Invoice create/edit/view screen · _M07-02_ — `/bills`, `/bills/{id}`, "Make bill" on Today's queue
-- [ ] **M07-04** (L) `RecordPayment` action: RV number, split methods, allocation (chosen or oldest-first) 🧪 all acceptance cases · _M07-02_
+- [x] **M07-04** (L) `RecordPayment` action: RV number, split methods, allocation (chosen or oldest-first) 🧪 all acceptance cases · _M07-02_
 - [ ] **M07-05** (M) Take-payment modal with live balance · _M07-04_
 - [ ] **M07-06** (S) `BalanceService` (patient balance, invoice cached totals) 🧪 · _M07-04_
 - [ ] **M07-07** (M) Void invoice / void receipt with reason (keeps number) 🧪 · _M07-04_

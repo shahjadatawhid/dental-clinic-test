@@ -66,7 +66,7 @@ class Receipt extends Model
     /** @return HasMany<PaymentAllocation, $this> */
     public function allocations(): HasMany
     {
-        return $this->hasMany(PaymentAllocation::class);
+        return $this->hasMany(PaymentAllocation::class)->orderBy('id');
     }
 
     /** @return BelongsTo<User, $this> */
