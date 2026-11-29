@@ -49,6 +49,7 @@ new class extends Component {
         $this->selected = $tooth;
         $this->voidingId = null;
         $this->resetErrorBag();
+        $this->modal('tooth')->show();
     }
 
     public function record(DentalChart $chart): void
@@ -95,7 +96,8 @@ new class extends Component {
     {
         return [
             'current' => $chart->current($this->patient),
-            'history' => $this->selected ? $chart->history($this->patient, $this->selected) : collect(),
+            'story' => $this->selected ? $chart->story($this->patient, $this->selected) : collect(),
+            'treated' => $chart->treatedTeeth($this->patient),
             'conditions' => ToothCondition::cases(),
             'canWrite' => Gate::allows('visits.create') && $this->patient->merged_into_id === null,
             'rows' => match ($this->dentition) {
@@ -132,7 +134,10 @@ new class extends Component {
                         @endphp
                         <button type="button" wire:key="tooth-{{ $t }}" wire:click="select('{{ $t }}')"
                             title="{{ $t }}{{ $finding ? ' — '.$cond->label().($finding->surfaces ? ' '.$finding->surfaces : '') : '' }}"
-                            @class(['flex h-12 w-10 flex-col items-center justify-between rounded-md border-2 py-0.5 text-[10px] leading-none', $cond->classes(), 'ms-3' => $midline, 'ring-2 ring-indigo-500 ring-offset-1' => $selected === $t])>
+                            @class(['relative flex h-12 w-10 flex-col items-center justify-between rounded-md border-2 py-0.5 text-[10px] leading-none', $cond->classes(), 'ms-3' => $midline, 'ring-2 ring-indigo-500 ring-offset-1' => $selected === $t])>
+                            @if (in_array($t, $treated, true))
+                                <span class="absolute -end-1 -top-1 size-2 rounded-full bg-indigo-500" title="{{ __('Treated here') }}"></span>
+                            @endif
                             <span class="font-mono text-zinc-500">{{ $t }}</span>
                             <span class="text-xs font-bold">{{ $cond->mark() }}</span>
                             <span>{{ $finding?->surfaces }}</span>
@@ -149,32 +154,41 @@ new class extends Component {
                 <span @class(['rounded border px-1.5 py-0.5', $c->classes()])><b>{{ $c->mark() }}</b> {{ $c->label() }}</span>
             @endif
         @endforeach
+        <span class="flex items-center gap-1 px-1.5 py-0.5"><span class="size-2 rounded-full bg-indigo-500"></span> {{ __('Treated here') }}</span>
     </div>
 
-    @if ($selected)
-        <flux:card class="flex flex-col gap-3">
-            <flux:heading>{{ __('Tooth :t', ['t' => $selected]) }}
+    <flux:modal name="tooth" class="w-full max-w-2xl">
+        @if ($selected)
+        <div class="flex flex-col gap-3">
+            <flux:heading size="lg">{{ __('Tooth :t', ['t' => $selected]) }}
                 @if (\App\Support\Tooth::isMilkTooth($selected))
                     <flux:badge size="sm">{{ __('milk tooth') }}</flux:badge>
                 @endif
+                @if (isset($current[$selected]))
+                    <flux:badge size="sm">{{ __('now: :c', ['c' => $current[$selected]->condition->label()]) }}</flux:badge>
+                @endif
             </flux:heading>
 
-            <div class="flex flex-col divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
-                @forelse ($history as $h)
-                    <div @class(['flex flex-wrap items-start justify-between gap-2 py-1.5', 'text-zinc-400 line-through' => $h->voided_at]) wire:key="th{{ $h->id }}">
+            <div class="flex max-h-80 flex-col divide-y divide-zinc-100 overflow-y-auto text-sm dark:divide-zinc-800">
+                @forelse ($story as $i => $e)
+                    <div @class(['flex flex-wrap items-start justify-between gap-2 py-1.5', 'text-zinc-400' => $e['removed'] !== null]) wire:key="ts{{ $e['kind'] }}{{ $e['record']?->id ?? $i }}">
                         <span>
-                            <span class="font-medium">{{ $h->condition->label() }}</span>
-                            {{ $h->surfaces ? '('.$h->surfaces.')' : '' }}
-                            · {{ $h->recorded_on->format('j M Y') }} · {{ $h->creator?->name }}
-                            {{ $h->notes ? '· '.$h->notes : '' }}
-                            {{ $h->voided_at ? '· '.__('removed: :reason', ['reason' => $h->void_reason]) : '' }}
+                            <span class="text-xs text-zinc-500">{{ $e['date']->format('j M Y') }}</span>
+                            <flux:badge size="sm" :color="$e['kind'] === 'finding' ? 'amber' : 'indigo'">{{ $e['kind'] === 'finding' ? __('Finding') : __('Treatment') }}</flux:badge>
+                            <span @class(['font-medium', 'line-through' => $e['removed'] !== null])>{{ $e['title'] }}</span>
+                            {{ $e['by'] ? '· '.$e['by'] : '' }}
+                            {{ $e['detail'] ? '· '.$e['detail'] : '' }}
+                            {{ $e['removed'] !== null ? '· '.__('removed: :reason', ['reason' => $e['removed']]) : '' }}
+                            @if ($e['visit_id'])
+                                · <flux:link :href="route('visits.show', $e['visit_id'])" wire:navigate>{{ __('visit') }}</flux:link>
+                            @endif
                         </span>
-                        @if ($canWrite && ! $h->voided_at)
-                            <flux:button size="xs" variant="ghost" wire:click="askVoid({{ $h->id }})">{{ __('Remove') }}</flux:button>
+                        @if ($canWrite && $e['record'] && $e['removed'] === null)
+                            <flux:button size="xs" variant="ghost" wire:click="askVoid({{ $e['record']->id }})">{{ __('Remove') }}</flux:button>
                         @endif
                     </div>
-                    @if ($voidingId === $h->id)
-                        <form wire:submit="void" class="flex flex-wrap items-end gap-2 py-2" wire:key="tv{{ $h->id }}">
+                    @if ($e['record'] && $voidingId === $e['record']->id)
+                        <form wire:submit="void" class="flex flex-wrap items-end gap-2 py-2" wire:key="tv{{ $e['record']->id }}">
                             <flux:input wire:model="voidReason" size="sm" :label="__('Why remove it?')" class="min-w-56" />
                             <flux:button type="submit" size="sm" variant="danger">{{ __('Remove') }}</flux:button>
                             <flux:error name="voidReason" />
@@ -202,6 +216,7 @@ new class extends Component {
                     </div>
                 </form>
             @endif
-        </flux:card>
-    @endif
+        </div>
+        @endif
+    </flux:modal>
 </div>

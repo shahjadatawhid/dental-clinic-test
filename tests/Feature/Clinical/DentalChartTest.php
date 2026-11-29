@@ -3,8 +3,11 @@
 use App\Actions\Clinical\DentalChart;
 use App\Enums\RoleName;
 use App\Enums\ToothCondition;
+use App\Enums\TreatmentStatus;
 use App\Models\Patient;
+use App\Models\Procedure;
 use App\Models\ToothRecord;
+use App\Models\Treatment;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Carbon;
@@ -174,5 +177,45 @@ describe('the chart screen', function () {
 
         Volt::test('clinical.dental-chart', ['patient' => $this->patient])->assertForbidden();
         expect(array_keys(Volt::test('patients.show', ['patient' => $this->patient])->instance()->tabs()))->not->toContain('chart');
+    });
+});
+
+describe('one tooth\'s story (M05-10)', function () {
+    beforeEach(function () {
+        $this->visit = Visit::factory()->for($this->patient)->create(['visit_date' => '2026-11-20']);
+        $this->rct = Treatment::factory()->for($this->visit)->for(Procedure::factory()->state(['name' => 'Root canal treatment']))
+            ->create(['tooth_number' => '36', 'notes' => 'Two canals', 'created_at' => '2026-11-20 17:30']);
+    });
+
+    it('puts findings and treatments on the tooth together, newest first', function () {
+        $this->chart->record($this->patient, ['tooth_number' => '36', 'condition' => 'caries', 'surfaces' => 'O', 'recorded_on' => '2026-11-10']);
+        $this->chart->record($this->patient, ['tooth_number' => '36', 'condition' => 'root_canal'], $this->visit);
+        Treatment::factory()->for($this->visit)->create(['tooth_number' => '11']);
+
+        $story = $this->chart->story($this->patient, '36');
+
+        expect($story->pluck('title')->all())->toBe(['Root canal', 'Root canal treatment', 'Caries (O)'])
+            ->and($story->pluck('kind')->all())->toBe(['finding', 'treatment', 'finding'])
+            ->and($story[1]['detail'])->toBe('Two canals')
+            ->and($story[1]['visit_id'])->toBe($this->visit->id);
+    });
+
+    it('marks removed treatments and leaves them off the treated teeth', function () {
+        $this->rct->forceFill(['status' => TreatmentStatus::Voided, 'void_reason' => 'Wrong tooth', 'voided_at' => now()])->save();
+        Treatment::factory()->for($this->visit)->create(['tooth_number' => '11']);
+
+        expect($this->chart->story($this->patient, '36')->sole()['removed'])->toBe('Wrong tooth')
+            ->and($this->chart->treatedTeeth($this->patient))->toBe(['11']);
+    });
+
+    it('opens as a popup with the visit link and a dot on treated teeth', function () {
+        Volt::test('clinical.dental-chart', ['patient' => $this->patient])
+            ->assertViewHas('treated', ['36'])
+            ->assertSee('Treated here')
+            ->call('select', '36')
+            ->assertDispatched('modal-show', name: 'tooth')
+            ->assertSee('Root canal treatment')
+            ->assertSee('Two canals')
+            ->assertSee(route('visits.show', $this->visit), false);
     });
 });
