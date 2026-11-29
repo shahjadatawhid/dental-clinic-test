@@ -7,7 +7,7 @@ Make sure recorded money matches money actually received, and lock past records.
 
 ## Features
 ### Daily closing (Phase 1)
-- Day summary: receipts by method, refunds, cash PVs, expected cash in hand, expected per digital method.
+- Day summary: receipts by method, refunds, cash PVs, expected cash in hand, expected per digital method. `DaySummary::for($day)`: issued receipts dated that day, summed per payment method (every method listed, zero if unused), total, receipt count; voided receipts listed and counted separately, not in the money. Refunds and cash PVs join when M07 phase 3 / M08 exist.
 - Cashier enters counted cash and confirmed digital totals → difference shown; note required if difference ≠ 0.
 - Close day → that date's receipts/PVs locked for routine edits.
 - Manager reopens with reason (audited).
