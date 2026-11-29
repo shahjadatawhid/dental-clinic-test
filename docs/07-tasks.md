@@ -103,7 +103,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ### M13 Reports (phase 1)
 - [x] **M13-01** (M) Role-aware dashboard (today's appts, queue, collection) · _M04-07, M07-04_ — `dashboard.home`: front desk counts (appointments.view), doctor's own day (view_own + linked login), collected today (payments.view), ready for billing + owed (invoices.view), "yesterday not closed" reminder (closing.view); others → menu hint
-- [ ] **M13-02** (M) Daily collection report + Excel export · _M07-04_
+- [x] **M13-02** (M) Daily collection report + Excel export · _M07-04_ — `/reports/collection` (reports.daily): range (default this month, max a year), per day × method, totals, filter by who received; export (reports.export) = CSV UTF-8 with BOM (opens in Excel, Bangla names OK), one line per receipt, audited as `exported`; no extra package
 - [ ] **M13-03** (S) Appointments report (by status/doctor) · _M04-04_
 
 ### Phase 1 wrap-up

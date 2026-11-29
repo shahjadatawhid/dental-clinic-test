@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Billing\PrintController;
+use App\Http\Controllers\Reports\CollectionExportController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -48,6 +49,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
     Route::get('bills/{invoice}/print', [PrintController::class, 'invoice'])->middleware('permission:invoices.view')->name('billing.invoice.print');
     Route::get('receipts/{receipt}/print', [PrintController::class, 'receipt'])->middleware('permission:payments.view')->name('billing.receipt.print');
+});
+
+// M13 Reports
+Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->group(function () {
+    Volt::route('collection', 'reports.collection')->middleware('permission:reports.daily')->name('collection');
+    Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 
 // M02 Staff & schedules

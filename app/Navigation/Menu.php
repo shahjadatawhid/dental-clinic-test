@@ -46,6 +46,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Reports',
+                'items' => [
+                    new MenuItem('Collection', 'chart-bar', 'reports.collection', 'reports.collection', ['reports.daily']),
+                ],
+            ],
+
+            [
                 'heading' => 'Clinical',
                 'items' => [
                     new MenuItem('Procedures', 'clipboard-document-check', 'procedures.index', 'procedures.*', ['procedures.view']),
