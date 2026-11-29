@@ -57,6 +57,7 @@ function urlFor(Route $route): string
         'doctor' => fn () => Doctor::factory()->create()->id,
         'patient' => fn () => Patient::factory()->create()->id,
         'visit' => fn () => Visit::factory()->create()->id,
+        'date' => fn () => '2026-11-30',
         'receipt' => fn () => Receipt::factory()->create()->id,
         'invoice' => fn () => Invoice::factory()->create()->id,
     ];

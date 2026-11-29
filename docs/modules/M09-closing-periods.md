@@ -11,7 +11,7 @@ Make sure recorded money matches money actually received, and lock past records.
 - Cashier enters counted cash and confirmed digital totals → difference shown; note required if difference ≠ 0. `/closing` (`closing.view`; closing needs `closing.create`): per-method Recorded / Counted / Difference (live), the day's receipts (void ones crossed out), recent closings. `CloseDay`: amounts as typed, blank = 0; a note is required if any method differs (even when the total matches); not for future days; once per day (re-close after reopen updates the same row); links the day's issued receipts (`closing_id`); audited as `day_closed`.
 - Close day → that date's receipts/PVs locked for routine edits.
 - Manager reopens with reason (audited). `ReopenDay` (`closing.reopen`, reason required; status → reopened; audited as `day_reopened`) — "Reopen day" on the closing screen. Count and close again afterwards (same row).
-- Print day-end summary.
+- Print day-end summary. `/closing/{date}/print` (`closing.view`): per-method recorded / counted / difference, total, note, earlier reopen reason, the day's receipts (void crossed out), signature lines; a day not yet closed is printed with a warning.
 
 ### Accounting periods (Phase 3)
 - Admin defines periods (default monthly; cutoff configurable — Q7).

@@ -104,3 +104,30 @@ describe('the closing screen', function () {
         $this->get(route('closing.index'))->assertForbidden();
     });
 });
+
+describe('day-end print', function () {
+    it('prints the closed day: recorded, counted, difference, note, receipts', function () {
+        $this->close->handle('2026-11-30', ['cash' => '5400', 'bkash' => '1500'], 'Gave 100 change');
+
+        $this->get(route('closing.print', '2026-11-30'))
+            ->assertOk()
+            ->assertSee('Day-end summary')
+            ->assertSee('Mon, 30 Nov 2026')
+            ->assertSee('Closed by Desk Dipa')
+            ->assertSee('৳5,500')->assertSee('৳5,400')->assertSee('-৳100')
+            ->assertSee('Gave 100 change')
+            ->assertSee('RV-2026-000001')->assertSee('Nusrat Jahan');
+    });
+
+    it('warns when printing a day that is not closed yet', function () {
+        $this->get(route('closing.print', '2026-11-30'))->assertOk()->assertSee('This day is not closed');
+    });
+
+    it('rejects a date that is not a date', function () {
+        $this->get('/closing/yesterday/print')->assertNotFound();
+    });
+
+    it('is linked from the closing screen', function () {
+        Volt::test('closing.index')->assertSee(route('closing.print', '2026-11-30'));
+    });
+});

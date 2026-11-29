@@ -121,7 +121,10 @@ new #[Title('Daily closing')] class extends Component {
             <flux:heading size="xl" level="1">{{ __('Daily closing') }}</flux:heading>
             <flux:subheading>{{ __('Count the money, compare with what was recorded, and close the day. A closed day’s money can’t be changed without reopening.') }}</flux:subheading>
         </div>
-        <flux:input type="date" wire:model.live="date" :max="today()->toDateString()" class="max-w-44" />
+        <div class="flex items-center gap-2">
+            <flux:button icon="printer" :href="route('closing.print', $day->toDateString())" target="_blank">{{ __('Print') }}</flux:button>
+            <flux:input type="date" wire:model.live="date" :max="today()->toDateString()" class="max-w-44" />
+        </div>
     </div>
 
     @error('date')
