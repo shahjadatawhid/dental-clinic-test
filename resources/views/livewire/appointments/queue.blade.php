@@ -76,6 +76,22 @@ new #[Title('Today\'s queue')] class extends Component {
         $this->dispatch('open-booking', appointmentId: $this->today($id)->id)->to('appointments.book');
     }
 
+    /** Start (or continue) the bill for a closed visit and open it. */
+    public function makeBill(int $visitId, \App\Actions\Billing\InvoiceDrafts $drafts): void
+    {
+        Gate::authorize('invoices.create');
+
+        try {
+            $invoice = $drafts->fromVisit(\App\Models\Visit::readyForBilling()->findOrFail($visitId));
+        } catch (ValidationException $e) {
+            $this->addError('queue', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->redirectRoute('billing.invoice', $invoice, navigate: true);
+    }
+
     #[On('appointment-saved')]
     public function refreshAfterBooking(): void
     {
@@ -357,7 +373,12 @@ new #[Title('Today\'s queue')] class extends Component {
                             <span class="font-mono text-xs text-zinc-500">{{ $v->patient->patient_code }}</span>
                             · {{ $v->doctor->staff->full_name }} · {{ __('closed :time', ['time' => $v->closed_at?->format('j M H:i')]) }}
                         </span>
-                        <span class="font-medium">{{ \App\Support\Money::format($v->total ?? '0') }}</span>
+                        <span class="flex items-center gap-3">
+                            <span class="font-medium">{{ \App\Support\Money::format($v->total ?? '0') }}</span>
+                            @can('invoices.create')
+                                <flux:button size="xs" variant="primary" wire:click="makeBill({{ $v->id }})">{{ __('Make bill') }}</flux:button>
+                            @endcan
+                        </span>
                     </div>
                 @empty
                     <div class="px-4 py-2 text-sm text-zinc-500">{{ __('No visits waiting for a bill.') }}</div>

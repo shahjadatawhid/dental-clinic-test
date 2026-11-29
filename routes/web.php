@@ -39,6 +39,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('visits/{visit}', 'visits.show')->middleware('permission:visits.view')->name('visits.show');
 });
 
+// M07 Billing
+Route::middleware(['auth', 'verified'])->group(function () {
+    Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
+    Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
+});
+
 // M02 Staff & schedules
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('staff', 'staff.index')->middleware('permission:staff.view')->name('staff.index');

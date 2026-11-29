@@ -31,6 +31,8 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 - Can't record or void payments for a closed day/period without the reopen permission (M09).
 - `invoice_items.doctor_id` kept for settlements.
 
+Screens built: `/bills` (search by bill no. / patient, filter by state) and `/bills/{id}` (draft: add lines from the catalog or free text, take lines out, "Issue bill" with confirmation; issued: fixed lines, totals, paid and due). "Make bill" on Today's queue → Ready for billing starts the bill from the visit. Accountant: read only. Doctors: no access to bills (they have `invoices.view_own`, used later).
+
 ## Screens
 Invoice create/edit · Invoice view/print · Take payment modal · Receipt view/print · Patient billing tab · Dues list · Refund / write-off forms
 

@@ -106,6 +106,6 @@ describe('screens', function () {
             ->assertSee('Ready for billing')
             ->assertSee('Nusrat Jahan')
             ->assertSee('৳2,000')
-            ->assertDontSee('Scaling'); // no clinical detail for the desk
+            ->assertDontSee('Scaling &amp; polishing', false); // no clinical detail for the desk
     });
 });

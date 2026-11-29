@@ -38,6 +38,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Billing',
+                'items' => [
+                    new MenuItem('Bills', 'banknotes', 'billing.invoices', 'billing.*', ['invoices.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Clinical',
                 'items' => [
                     new MenuItem('Procedures', 'clipboard-document-check', 'procedures.index', 'procedures.*', ['procedures.view']),
