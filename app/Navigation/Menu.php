@@ -30,6 +30,7 @@ final class Menu
                 'heading' => 'Front desk',
                 'items' => [
                     new MenuItem('Today\'s queue', 'queue-list', 'appointments.queue', 'appointments.queue', ['appointments.view']),
+                    new MenuItem('My queue', 'user-circle', 'appointments.my-queue', 'appointments.my-queue', ['appointments.view', 'appointments.view_own']),
                     new MenuItem('Appointments', 'calendar', 'appointments.calendar', 'appointments.calendar', ['appointments.view', 'appointments.view_own']),
                     new MenuItem('Patients', 'user-group', 'patients.index', 'patients.*', ['patients.view', 'patients.view_minimal']),
                 ],

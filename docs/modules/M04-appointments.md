@@ -35,7 +35,9 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 ## Business rules
 - No overlap for same doctor or same chair (MySQL: row lock on doctor/chair + overlap query inside the booking transaction).
 - Status transitions validated by enum (e.g. can't go Completed → Arrived).
-- "In treatment" automatically opens a visit (M05).
+- "In treatment" automatically opens a visit (M05) — hook point: `StartTreatment`.
+- A doctor sees one patient at a time: "Call in" is refused until the current patient is marked Done.
+- My queue (`/my-queue`): Now (current patient, patient link, Done), Waiting by queue number (Call in), Later today; refreshes every 20 s. Doctors see their own; staff with `appointments.view` choose a doctor.
 
 ## Screens
 Calendar · Book/edit appointment modal · Today's queue (reception) · My queue (doctor) · Waitlist
