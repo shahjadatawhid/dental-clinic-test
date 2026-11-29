@@ -90,7 +90,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M07-05** (M) Take-payment modal with live balance · _M07-04_
 - [x] **M07-06** (S) `BalanceService` (patient balance, invoice cached totals) 🧪 · _M07-04_
 - [x] **M07-07** (M) Void invoice / void receipt with reason (keeps number) 🧪 · _M07-04_
-- [ ] **M07-08** (M) PDF/print: invoice and money receipt (clinic header) · _M07-03, M01-12_
+- [x] **M07-08** (M) PDF/print: invoice and money receipt (clinic header) · _M07-03, M01-12_ — browser print / Save as PDF; logo waits for M01-12
 - [ ] **M07-09** (S) Billing tab on patient profile (invoices, receipts, balance) · _M07-06, M03-06_
 - [ ] **M07-10** (S) "Ready for billing" list for reception · _M05-06, M07-03_
 

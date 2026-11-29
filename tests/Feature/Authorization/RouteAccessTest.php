@@ -5,6 +5,7 @@ use App\Enums\RoleName;
 use App\Models\Doctor;
 use App\Models\Invoice;
 use App\Models\Patient;
+use App\Models\Receipt;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\Visit;
@@ -56,6 +57,7 @@ function urlFor(Route $route): string
         'doctor' => fn () => Doctor::factory()->create()->id,
         'patient' => fn () => Patient::factory()->create()->id,
         'visit' => fn () => Visit::factory()->create()->id,
+        'receipt' => fn () => Receipt::factory()->create()->id,
         'invoice' => fn () => Invoice::factory()->create()->id,
     ];
 

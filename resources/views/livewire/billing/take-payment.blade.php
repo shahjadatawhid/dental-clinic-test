@@ -30,6 +30,8 @@ new class extends Component {
 
     public ?string $doneMessage = null;
 
+    public ?int $receiptId = null;
+
     #[On('take-payment')]
     public function open(int $patientId, ?int $invoiceId = null): void
     {
@@ -88,6 +90,7 @@ new class extends Component {
             'rv' => $receipt->voucher_no, 'amount' => Money::format($receipt->amount),
             'name' => $patient->full_name, 'due' => Money::format($due),
         ]);
+        $this->receiptId = $receipt->id;
         $this->dispatch('payment-recorded', patientId: $patient->id);
     }
 
@@ -148,7 +151,12 @@ new class extends Component {
 
                 @if ($doneMessage)
                     <flux:callout variant="success" icon="check-circle" :heading="$doneMessage" />
-                    <flux:modal.close><flux:button variant="primary" class="self-start">{{ __('Close') }}</flux:button></flux:modal.close>
+                    <div class="flex gap-2">
+                        @if ($receiptId)
+                            <flux:button variant="primary" icon="printer" :href="route('billing.receipt.print', $receiptId)" target="_blank">{{ __('Print receipt') }}</flux:button>
+                        @endif
+                        <flux:modal.close><flux:button>{{ __('Close') }}</flux:button></flux:modal.close>
+                    </div>
                 @else
                     <form wire:submit="save" class="flex flex-col gap-5">
                         {{-- How the money came in --}}

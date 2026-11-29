@@ -20,6 +20,46 @@ final class Money
         return ($negative ? '-' : '').'৳'.number_format((int) $whole).($fraction === '00' ? '' : '.'.$fraction);
     }
 
+    /**
+     * For receipts: "1500.50" → "One Thousand Five Hundred Taka and Fifty Paisa Only",
+     * counting in lakh and crore as is usual in Bangladesh.
+     */
+    public static function inWords(string $amount): string
+    {
+        $paisa = abs(self::toPaisa($amount));
+        $taka = intdiv($paisa, 100);
+        $rest = $paisa % 100;
+
+        $words = $taka === 0 ? 'Zero' : self::words($taka);
+        $text = $words.' Taka'.($rest > 0 ? ' and '.self::words($rest).' Paisa' : '').' Only';
+
+        return (self::toPaisa($amount) < 0 ? 'Minus ' : '').$text;
+    }
+
+    private static function words(int $n): string
+    {
+        $ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+            'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        $tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+        $under100 = fn (int $x) => $x < 20 ? $ones[$x] : trim($tens[intdiv($x, 10)].' '.$ones[$x % 10]);
+        $under1000 = fn (int $x) => trim(($x >= 100 ? $ones[intdiv($x, 100)].' Hundred ' : '').($x % 100 ? $under100($x % 100) : ''));
+
+        $parts = [];
+        foreach ([[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand']] as [$unit, $name]) {
+            if ($n >= $unit) {
+                $count = intdiv($n, $unit);
+                $parts[] = ($count >= 100 ? self::words($count) : $under100($count)).' '.$name;
+                $n %= $unit;
+            }
+        }
+        if ($n > 0) {
+            $parts[] = $under1000($n);
+        }
+
+        return implode(' ', $parts);
+    }
+
     /** Exact sum of amounts ("1500.00" + "250.50" = "1750.50"), done in whole paisa. */
     public static function add(string ...$amounts): string
     {

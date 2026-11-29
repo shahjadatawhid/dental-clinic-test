@@ -185,6 +185,9 @@ new class extends Component {
             @if ($canTakePayment)
                 <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }}, invoiceId: {{ $invoice->id }} })">{{ __('Take payment') }}</flux:button>
             @endif
+            @unless ($isDraft)
+                <flux:button icon="printer" :href="route('billing.invoice.print', $invoice)" target="_blank">{{ __('Print') }}</flux:button>
+            @endunless
             @if ($canVoid)
                 <flux:modal.trigger name="void-invoice">
                     <flux:button variant="ghost" icon="no-symbol">{{ __('Void bill') }}</flux:button>
@@ -298,6 +301,7 @@ new class extends Component {
                     </span>
                     <span class="flex items-center gap-2">
                         <span class="font-medium">{{ Money::format($alloc->amount) }}</span>
+                        <flux:button size="xs" variant="ghost" icon="printer" :href="route('billing.receipt.print', $alloc->receipt_id)" target="_blank" :aria-label="__('Print receipt')" />
                         @if ($canVoidReceipts && $alloc->receipt->status !== \App\Enums\ReceiptStatus::Void)
                             <flux:button size="xs" variant="ghost" wire:click="askVoidReceipt({{ $alloc->receipt_id }})">{{ __('Void') }}</flux:button>
                         @endif

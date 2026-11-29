@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Billing\PrintController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
@@ -43,6 +44,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
+    Route::get('bills/{invoice}/print', [PrintController::class, 'invoice'])->middleware('permission:invoices.view')->name('billing.invoice.print');
+    Route::get('receipts/{receipt}/print', [PrintController::class, 'receipt'])->middleware('permission:payments.view')->name('billing.receipt.print');
 });
 
 // M02 Staff & schedules
