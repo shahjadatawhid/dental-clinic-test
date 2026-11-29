@@ -6,7 +6,7 @@
 Help the doctor find and record medicines; save every prescription to the patient's history; print or share on request.
 
 ## Features
-- Medicine catalog: generic, brand, strength, form, route, manufacturer, active flag. Maintained by authorised staff. CSV import.
+- Medicine catalog: generic, brand, strength, form, route, manufacturer, active flag. Maintained by authorised staff. CSV import. Built (M06-01): `/medicines` (Clinical menu; `medicines.view` — doctors, manager, accountant; editing `medicines.manage` — manager). `SaveMedicine`; the same generic + brand + strength + form is stored once (`dedupe_key`, case and spaces ignored). Taken out of use, never deleted. Search matches every word in generic/brand/strength ("amox 500"). Reads as on a prescription: "Cap. Amoxicillin 500 mg", with a brand "Cap. Brand 500 mg (Amoxicillin)". CSV import (`ImportMedicines`): header row with generic_name and form required (brand_name, strength, route, manufacturer optional; "Tab", "caps", "PO" understood), comma or semicolon, Excel BOM ok, up to 5,000 rows; preview first (new / already in catalog / problems by line), then only new lines are added, with one audit entry; sample file downloadable. Demo seeder: generic names only.
 - Prescription entry inside visit: search medicine → add line → doctor enters dose, frequency (e.g. 1+0+1), duration, quantity, instructions (Bangla/English free text).
 - Advice & follow-up date.
 - Templates/favourites per doctor (*nice to have*): reuse a saved set of lines, still reviewed.

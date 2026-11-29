@@ -57,6 +57,7 @@ final class Menu
                 'heading' => 'Clinical',
                 'items' => [
                     new MenuItem('Procedures', 'clipboard-document-check', 'procedures.index', 'procedures.*', ['procedures.view']),
+                    new MenuItem('Medicines', 'beaker', 'medicines.index', 'medicines.*', ['medicines.view']),
                 ],
             ],
 
