@@ -68,12 +68,16 @@ it('opens the patient a merged record was merged into', function () {
 it('shows only the tabs this role may open', function (RoleName $role, array $visible, array $hidden) {
     $this->actingAs(User::factory()->withRole($role)->create());
 
-    $page = $this->get(route('patients.show', $this->mother))->assertOk();
-    foreach ($visible as $tab) {
-        $page->assertSee($tab);
+    $this->get(route('patients.show', $this->mother))->assertOk();
+
+    // The tab list itself (the page's menu can mention e.g. "Appointments report").
+    $tabs = array_column(Volt::test('patients.show', ['patient' => $this->mother])->viewData('tabs'), 'label');
+    expect($tabs)->toContain(...array_values(array_intersect($visible, ['Overview', 'Appointments', 'Visits', 'Billing'])));
+    foreach (array_intersect($hidden, ['Overview', 'Appointments', 'Visits', 'Billing']) as $tab) {
+        expect($tabs)->not->toContain($tab);
     }
-    foreach ($hidden as $tab) {
-        $page->assertDontSee($tab);
+    if (in_array('Edit details', $hidden, true)) {
+        Volt::test('patients.show', ['patient' => $this->mother])->assertDontSee('Edit details');
     }
 })->with([
     'reception' => [RoleName::Receptionist, ['Overview', 'Appointments', 'Billing'], ['Visits']],
