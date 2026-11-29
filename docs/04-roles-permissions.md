@@ -20,6 +20,7 @@ Examples: `patients.view`, `patients.view_clinical`, `appointments.create`, `inv
 
 Scoping rules (enforced in Policies, not in permissions table):
 - Doctor: `visits.*` only for patients they treat / appointments assigned to them (clinic may widen — Q9).
+  - Implemented (M05-07): every doctor with `visits.view` can READ all visits; only the visit's own doctor can WRITE (notes, treatments, close, corrections). `visits.amend` lets someone else write too — not in any role template; grant it individually (e.g. a senior doctor).
 - Doctor: `settlements.view_own` only their own statement.
 
 ## Role templates

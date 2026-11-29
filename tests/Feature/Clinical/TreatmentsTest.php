@@ -75,7 +75,7 @@ describe('recording treatments', function () {
 
         Carbon::setTestNow('2026-12-01 10:00');
         app(SaveProcedure::class)->handle($scaling, [...$scaling->toArray(), 'category' => 'preventive', 'default_price' => '2500', 'price_reason' => 'New year']);
-        $visit = Visit::factory()->create(['visit_date' => '2026-11-28']);
+        $visit = Visit::factory()->for($this->visit->doctor)->create(['visit_date' => '2026-11-28']);
         expect($this->record->add($visit, ['procedure_id' => $scaling->id])->price)->toBe('2000.00');
     });
 

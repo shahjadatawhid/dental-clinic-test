@@ -54,6 +54,7 @@ final class Permissions
         'visits.view' => 'View visit notes and treatments',
         'visits.create' => 'Start visits and record treatments',
         'visits.update' => 'Edit visit notes',
+        'visits.amend' => 'Correct other doctors\' visits (own visits need no extra right)',
         'procedures.view' => 'View procedure catalog',
         'procedures.manage' => 'Edit procedure catalog and prices',
 

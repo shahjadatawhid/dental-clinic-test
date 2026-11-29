@@ -2,6 +2,7 @@
 
 namespace App\Actions\Visits;
 
+use App\Authorization\VisitAccess;
 use App\Models\Visit;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ class UpdateVisitNotes
     /** @param  array<string, mixed>  $input */
     public function handle(Visit $visit, array $input): Visit
     {
+        VisitAccess::authorize(auth()->user(), $visit, 'visits.update');
         if (! $visit->isOpen()) {
             throw ValidationException::withMessages(['visit' => __('This visit is closed. Its notes can no longer be changed here.')]);
         }

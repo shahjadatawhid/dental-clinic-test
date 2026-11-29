@@ -2,6 +2,7 @@
 
 namespace App\Actions\Visits;
 
+use App\Authorization\VisitAccess;
 use App\Enums\AppointmentStatus;
 use App\Enums\BillingStatus;
 use App\Enums\VisitStatus;
@@ -20,6 +21,8 @@ class CloseVisit
 {
     public function handle(Visit $visit): Visit
     {
+        VisitAccess::authorize(auth()->user(), $visit, 'visits.update');
+
         return DB::transaction(function () use ($visit) {
             // Lock order as in StartTreatment: appointment, then visit.
             $appointment = $visit->appointment_id !== null

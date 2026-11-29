@@ -1,6 +1,8 @@
 <?php
 
+use App\Actions\Visits\AmendVisitNotes;
 use App\Actions\Visits\CloseVisit;
+use App\Authorization\VisitAccess;
 use App\Actions\Visits\RecordTreatment;
 use App\Actions\Visits\UpdateVisitNotes;
 use App\Enums\TreatmentStatus;
@@ -47,6 +49,40 @@ new class extends Component {
             return;
         }
 
+        $this->savedAt = now()->format('H:i');
+    }
+
+    /** Correcting a closed visit (M05-07) */
+    public bool $amending = false;
+
+    public string $amendReason = '';
+
+    public function startAmend(): void
+    {
+        VisitAccess::authorize(auth()->user(), $this->visit, 'visits.update');
+        foreach (UpdateVisitNotes::FIELDS as $field) {
+            $this->form[$field] = (string) ($this->visit->fresh()->{$field} ?? '');
+        }
+        $this->amendReason = '';
+        $this->amending = true;
+        $this->resetErrorBag();
+    }
+
+    public function amend(AmendVisitNotes $action): void
+    {
+        $this->resetErrorBag();
+
+        try {
+            $this->visit = $action->handle($this->visit, [...$this->form, 'reason' => $this->amendReason]);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError(match ($field) { 'reason' => 'amendReason', 'visit' => 'visit', default => "form.{$field}" }, $messages[0]);
+            }
+
+            return;
+        }
+
+        $this->amending = false;
         $this->savedAt = now()->format('H:i');
     }
 
@@ -133,6 +169,7 @@ new class extends Component {
         $treatments = $visit->treatments()->with(['procedure:id,name,code,is_tooth_specific', 'creator:id,name'])->orderBy('id')->get();
         $chosen = $this->treatment['procedure_id'] ? Procedure::find($this->treatment['procedure_id']) : null;
         $catalogPrice = $chosen?->priceOn($visit->visit_date);
+        $mayWriteNotes = VisitAccess::mayWrite(auth()->user(), $visit, 'visits.update');
 
         return [
             'patient' => $visit->patient,
@@ -142,8 +179,15 @@ new class extends Component {
             'chosen' => $chosen,
             'priceDiffers' => $chosen && Money::normalize((string) $this->treatment['price']) !== null && Money::normalize((string) $this->treatment['price']) !== $catalogPrice,
             'catalogPrice' => $catalogPrice,
-            'canTreat' => Gate::allows('visits.create') && $visit->isOpen(),
-            'canEdit' => Gate::allows('visits.update') && $visit->isOpen(),
+            'canTreat' => VisitAccess::mayWrite(auth()->user(), $visit, 'visits.create') && $visit->isOpen(),
+            'canEdit' => $mayWriteNotes && $visit->isOpen(),
+            'canAmend' => $mayWriteNotes && ! $visit->isOpen(),
+            'othersVisit' => $visit->isOpen() && Gate::allows('visits.update') && ! $mayWriteNotes,
+            'amendments' => \Spatie\Activitylog\Models\Activity::query()
+                ->with('causer')
+                ->where('subject_type', $visit->getMorphClass())->where('subject_id', $visit->id)
+                ->where('event', 'amended')
+                ->latest('id')->get(),
             'canSeePatient' => Gate::allows('patients.view'),
             'earlier' => Visit::query()
                 ->with('doctor.staff:id,full_name')
@@ -228,13 +272,27 @@ new class extends Component {
     @enderror
 
     <div class="grid gap-6 lg:grid-cols-3">
-        <form wire:submit="save" class="flex flex-col gap-5 lg:col-span-2">
+        <form wire:submit="{{ $amending ? 'amend' : 'save' }}" class="flex flex-col gap-5 lg:col-span-2">
             <flux:card class="flex flex-col gap-5">
-                @if ($canEdit)
+                @if ($othersVisit)
+                    <flux:callout icon="lock-closed" :heading="__('Only :doctor can change this visit.', ['doctor' => $visit->doctor->staff->full_name])" />
+                @endif
+
+                @if ($canEdit || $amending)
+                    @if ($amending)
+                        <flux:callout variant="warning" icon="pencil-square" :heading="__('Correcting a closed visit. The old text stays in the history.')" />
+                    @endif
                     <flux:textarea wire:model="form.chief_complaint" rows="2" :label="__('Chief complaint')" :description="__('In the patient’s words.')" />
                     <flux:textarea wire:model="form.examination" rows="4" :label="__('Examination')" />
                     <flux:textarea wire:model="form.diagnosis" rows="2" :label="__('Diagnosis')" />
                     <flux:textarea wire:model="form.notes" rows="3" :label="__('Notes')" />
+                    @if ($amending)
+                        <flux:input wire:model="amendReason" :label="__('Why is it being corrected?')" :placeholder="__('e.g. wrong tooth noted in diagnosis')" />
+                        <div class="flex gap-2">
+                            <flux:button type="submit" variant="primary">{{ __('Save correction') }}</flux:button>
+                            <flux:button variant="ghost" wire:click="$set('amending', false)">{{ __('Cancel') }}</flux:button>
+                        </div>
+                    @endif
                 @else
                     {{-- Read-only: plain text, so it prints and reads well --}}
                     @foreach (['chief_complaint' => __('Chief complaint'), 'examination' => __('Examination'), 'diagnosis' => __('Diagnosis'), 'notes' => __('Notes')] as $field => $label)
@@ -243,6 +301,9 @@ new class extends Component {
                             <p class="mt-1 whitespace-pre-line text-sm">{{ $visit->{$field} ?: '—' }}</p>
                         </div>
                     @endforeach
+                    @if ($canAmend)
+                        <flux:button size="sm" icon="pencil-square" class="self-start" wire:click="startAmend">{{ __('Correct notes') }}</flux:button>
+                    @endif
                 @endif
 
                 @if ($canEdit)
@@ -255,6 +316,24 @@ new class extends Component {
                 @endif
             </flux:card>
 
+            @if ($amendments->isNotEmpty())
+                <flux:card class="flex flex-col gap-3">
+                    <flux:heading size="lg">{{ __('Corrections after closing') }}</flux:heading>
+                    @foreach ($amendments as $a)
+                        <div class="border-b border-zinc-100 pb-3 text-sm last:border-0 dark:border-zinc-800" wire:key="am{{ $a->id }}">
+                            <div class="font-medium">{{ $a->created_at->format('j M Y H:i') }} · {{ $a->causer?->name }}</div>
+                            <div class="text-zinc-500">{{ __('Reason') }}: {{ $a->properties['reason'] ?? '' }}</div>
+                            @foreach ($a->properties['old'] ?? [] as $field => $before)
+                                <div class="mt-1">
+                                    <span class="text-xs uppercase tracking-wide text-zinc-500">{{ __(\Illuminate\Support\Str::headline($field)) }}</span>
+                                    <div class="text-zinc-500 line-through">{{ $before ?: '—' }}</div>
+                                    <div>{{ $a->properties['new'][$field] ?? '—' }}</div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </flux:card>
+            @endif
         </form>
 
         {{-- Treatments done in this visit (outside the notes form: their own submit) --}}

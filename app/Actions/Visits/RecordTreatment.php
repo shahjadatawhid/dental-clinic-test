@@ -2,6 +2,7 @@
 
 namespace App\Actions\Visits;
 
+use App\Authorization\VisitAccess;
 use App\Enums\TreatmentStatus;
 use App\Models\Procedure;
 use App\Models\Treatment;
@@ -27,6 +28,7 @@ class RecordTreatment
     /** @param  array<string, mixed>  $input  procedure_id, tooth_number?, surface?, notes?, price?, price_reason? */
     public function add(Visit $visit, array $input): Treatment
     {
+        VisitAccess::authorize(auth()->user(), $visit, 'visits.create');
         $this->assertOpen($visit);
 
         $input = array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $input);
@@ -97,6 +99,7 @@ class RecordTreatment
 
         return DB::transaction(function () use ($treatment, $reason) {
             $treatment = Treatment::query()->with('visit')->lockForUpdate()->findOrFail($treatment->id);
+            VisitAccess::authorize(auth()->user(), $treatment->visit, 'visits.create');
             $this->assertOpen($treatment->visit);
             if ($treatment->status === TreatmentStatus::Voided) {
                 throw ValidationException::withMessages(['void_reason' => __('This treatment was already removed.')]);

@@ -20,7 +20,7 @@ What the doctor examined, found, planned, and did — with who/when on every ent
 - Attachments: X-rays, photos, documents on patient/visit (image preview, PDF).
 
 ## Business rules
-- Only the visit's doctor (or permitted role) edits clinical notes; edits after close are audited with reason.
+- Only the visit's doctor (or permitted role) edits clinical notes; edits after close are audited with reason. `VisitAccess`: the visit's own doctor (login linked to their staff profile) may write notes / treatments / close; anyone else also needs `visits.amend` (no role has it by default). Other doctors see "Only Dr X can change this visit". A closed visit's notes are corrected with "Correct notes" (`AmendVisitNotes`): reason required; old and new text of each changed field logged once as `amended` and shown under "Corrections after closing". Treatments of a closed visit are not changed (billing).
 - Treatment price defaults from catalog; doctor/manager may override (audited).
 - System doesn't suggest diagnoses or treatments.
 
