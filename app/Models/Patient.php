@@ -88,6 +88,18 @@ class Patient extends Model
         return $this->hasMany(Appointment::class);
     }
 
+    /** @return HasMany<Visit, $this> */
+    public function visits(): HasMany
+    {
+        return $this->hasMany(Visit::class);
+    }
+
+    /** @return HasMany<Treatment, $this> */
+    public function treatments(): HasMany
+    {
+        return $this->hasMany(Treatment::class);
+    }
+
     /**
      * Age today: from date of birth, or from the age given at registration plus the
      * years since. Null if neither is known.

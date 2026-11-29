@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -92,6 +93,12 @@ class Appointment extends Model
     public function chair(): BelongsTo
     {
         return $this->belongsTo(Chair::class);
+    }
+
+    /** @return HasOne<Visit, $this> the clinical visit opened for this appointment (M05) */
+    public function visit(): HasOne
+    {
+        return $this->hasOne(Visit::class);
     }
 
     /** @return BelongsTo<AppointmentType, $this> */
