@@ -53,6 +53,8 @@ new #[Title('Bills')] class extends Component {
         <flux:subheading>{{ __('Bills are made from closed visits (Today\'s queue → Ready for billing) or from the patient\'s Billing tab.') }}</flux:subheading>
     </div>
 
+    <livewire:billing.ready-list />
+
     <div class="grid gap-3 sm:grid-cols-3">
         <div class="sm:col-span-2">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Bill number, patient name or code')" />

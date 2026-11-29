@@ -36,7 +36,7 @@ beforeEach(function () {
 afterEach(fn () => Carbon::setTestNow());
 
 it('makes the bill from Ready for billing and opens it', function () {
-    $page = Volt::test('appointments.queue')->assertSee('Make bill')->call('makeBill', $this->visit->id);
+    $page = Volt::test('billing.ready-list')->assertSee('Make bill')->call('makeBill', $this->visit->id);
 
     $invoice = Invoice::sole();
     $page->assertRedirect(route('billing.invoice', $invoice));
@@ -81,7 +81,7 @@ it('issues the bill and then shows it fixed, with what is due', function () {
     expect($invoice->fresh()->status)->toBe(InvoiceStatus::Issued)
         ->and($this->visit->fresh()->billing_status)->toBe(BillingStatus::Billed);
 
-    Volt::test('appointments.queue')->assertDontSee('Make bill');
+    Volt::test('billing.ready-list')->assertDontSee('Make bill');
 });
 
 it('shows why an empty bill cannot be issued', function () {
