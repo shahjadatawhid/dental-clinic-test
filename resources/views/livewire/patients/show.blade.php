@@ -37,6 +37,7 @@ new class extends Component {
     {
         $tabs = [
             'overview' => ['label' => __('Overview'), 'module' => null, 'can' => ['patients.view']],
+            'timeline' => ['label' => __('Timeline'), 'module' => null, 'can' => ['visits.view', 'patients.view_alerts', 'appointments.view', 'invoices.view']],
             'medical' => ['label' => __('Medical'), 'module' => null, 'can' => ['patients.view_alerts', 'patients.view_clinical']],
             'appointments' => ['label' => __('Appointments'), 'module' => 'M04', 'can' => ['appointments.view', 'appointments.view_own']],
             'visits' => ['label' => __('Visits'), 'module' => 'M05', 'can' => ['visits.view']],
@@ -67,6 +68,9 @@ new class extends Component {
                 ? $this->patient->visits()->with('doctor.staff:id,full_name')->orderByDesc('visit_date')->orderByDesc('id')->get()
                 : collect(),
             ...($this->tab === 'billing' ? $this->billingTab() : []),
+            'timeline' => $this->tab === 'timeline'
+                ? app(\App\Services\PatientTimeline::class)->for($this->patient, auth()->user())
+                : collect(),
         ];
     }
 
@@ -275,7 +279,7 @@ new class extends Component {
                         <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3" wire:key="u{{ $a->id }}">
                             <div>
                                 <div class="font-medium">{{ $a->starts_at->format('D j M Y, H:i') }}–{{ $a->ends_at->format('H:i') }}</div>
-                                <div class="text-sm text-zinc-500">{{ $a->doctor->staff->full_name }} · {{ $a->type->name }}@if ($a->reason) · {{ $a->reason }}@endif</div>
+                                <div class="text-sm text-zinc-500">{{ $a->doctor->staff->full_name.' · '.$a->type->name.($a->reason ? ' · '.$a->reason : '') }}</div>
                             </div>
                             <flux:badge size="sm" :color="$a->status->color()">{{ $a->status->label() }}</flux:badge>
                         </div>
@@ -320,6 +324,29 @@ new class extends Component {
         @if ($canBook)
             <livewire:appointments.book />
         @endif
+    @elseif ($tab === 'timeline')
+        <ol class="relative flex flex-col gap-4 border-s border-zinc-200 ps-6 dark:border-zinc-700">
+            @forelse ($timeline as $i => $e)
+                <li wire:key="tl{{ $i }}" @class(['relative', 'opacity-50' => $e['muted']])>
+                    <span class="absolute -start-[2.15rem] flex size-7 items-center justify-center rounded-full bg-zinc-100 ring-4 ring-white dark:bg-zinc-800 dark:ring-zinc-900">
+                        <flux:icon :name="$e['icon']" class="size-4 text-zinc-600 dark:text-zinc-300" />
+                    </span>
+                    <div class="text-xs text-zinc-500">{{ $e['at']->format('D j M Y, H:i').($e['by'] ? ' · '.$e['by'] : '') }}</div>
+                    <div class="font-medium">
+                        @if ($e['url'])
+                            <a href="{{ $e['url'] }}" class="hover:underline" @if ($e['kind'] === 'payment') target="_blank" @else wire:navigate @endif>{{ $e['title'] }}</a>
+                        @else
+                            {{ $e['title'] }}
+                        @endif
+                    </div>
+                    @if ($e['detail'])
+                        <div class="text-sm text-zinc-600 dark:text-zinc-400">{{ $e['detail'] }}</div>
+                    @endif
+                </li>
+            @empty
+                <li class="text-sm text-zinc-500">{{ __('Nothing recorded yet.') }}</li>
+            @endforelse
+        </ol>
     @elseif ($tab === 'medical')
         <livewire:patients.medical :patient="$patient" :key="'medical-'.$patient->id" />
     @elseif ($tab === 'billing')

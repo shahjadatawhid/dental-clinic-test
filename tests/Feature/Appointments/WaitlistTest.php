@@ -183,3 +183,9 @@ describe('the waitlist page', function () {
         $this->get(route('appointments.waitlist'))->assertForbidden();
     });
 });
+
+it('shows the note under what the person wants', function () {
+    waitFor(['notes' => 'Only after office hours']);
+
+    Volt::test('appointments.waitlist')->assertSee('Any doctor · Only after office hours');
+});

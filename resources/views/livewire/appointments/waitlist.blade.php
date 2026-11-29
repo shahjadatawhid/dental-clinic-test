@@ -196,7 +196,7 @@ new #[Title('Waitlist')] class extends Component {
                     </flux:table.cell>
                     <flux:table.cell>
                         <div>{{ $e->type->name }}</div>
-                        <div class="text-xs text-zinc-500">{{ $e->doctor?->staff->full_name ?? __('Any doctor') }}@if ($e->notes) · {{ $e->notes }}@endif</div>
+                        <div class="text-xs text-zinc-500">{{ ($e->doctor?->staff->full_name ?? __('Any doctor')).($e->notes ? ' · '.$e->notes : '') }}</div>
                     </flux:table.cell>
                     <flux:table.cell>
                         <div>{{ $e->preferred_from->format('j M') }} – {{ $e->preferred_to->format('j M') }}</div>

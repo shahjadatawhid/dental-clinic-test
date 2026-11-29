@@ -14,7 +14,7 @@ What the doctor examined, found, planned, and did — with who/when on every ent
 - Close visit → "Send to billing": `CloseVisit` (visit screen button with a summary, or "Done" in My queue) closes the visit, completes the appointment and sets `billing_status` = ready (treatments done) or none (nothing to charge); M07 sets billed. Reception sees "Ready for billing" (patient, doctor, amount — no clinical detail) on Today's queue (`invoices.view`). Lock order: appointment, then visit.
 
 ### Phase 2
-- Patient timeline: dated list of visits, diagnoses, treatments, prescriptions, lab, payments, alerts — each with author.
+- Patient timeline: dated list of visits, diagnoses, treatments, prescriptions, lab, payments, alerts — each with author. Profile → Timeline (`PatientTimeline`): visits + treatments (visits.view), alerts added/resolved (view_alerts), history (view_clinical), past appointments (appointments.view), bills (invoices.view), payments (payments.view); newest first, links to the visit / bill / receipt; voided and resolved entries greyed. Prescriptions and lab join with M06 / M11.
 - Dental chart (FDI numbering, adult + child): click tooth → set condition/surface; history per tooth.
 - Treatment plans: proposed items with estimate, accept/reject, track progress across visits.
 - Attachments: X-rays, photos, documents on patient/visit (image preview, PDF).

@@ -61,6 +61,7 @@ docs/
 ```
 
 ### Rules for code
+- **Livewire views:** don't glue a Blade directive to output on the same line (`{{ $a }}@if ($b) … @endif`, `</span>@endif{{ … }}`): inside Livewire components it can render nothing. Put a space around it, a line break, or build the string in `{{ }}`. Don't use inline `@php(...)` together with `@php … @endphp` blocks in one file, and don't name view data `$slots` (reserved by Livewire 4).
 - **Business logic lives in Actions/Services**, not in Livewire components or controllers. Components call actions.
 - **Every money-changing action runs in `DB::transaction()`.**
 - **Money:** `decimal(12,2)` columns, cast with a Money/decimal cast; never use float math. All amounts in BDT.

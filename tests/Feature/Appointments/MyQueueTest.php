@@ -135,3 +135,10 @@ describe('the my-queue page', function () {
         $this->get(route('appointments.my-queue'))->assertForbidden();
     });
 });
+
+it('shows the queue number of the patient with the doctor', function () {
+    $a = arrivedFor($this->doctor, 'Nusrat Jahan', '17:00');
+    $this->actingAs($this->doctorUser);
+
+    Volt::test('appointments.my-queue')->call('start', $a->id)->assertSee('#1');
+});

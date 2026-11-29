@@ -143,7 +143,10 @@ new #[Title('My queue')] class extends Component {
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <div class="text-lg font-semibold">
-                            @if ($current->queue_no)<span class="me-2 text-zinc-500">#{{ $current->queue_no }}</span>@endif{{ $current->patient?->summary() ?? $current->displayName() }} <x-alert-chips :patient="$current->patient" />
+                            @if ($current->queue_no)
+                                <span class="me-2 text-zinc-500">#{{ $current->queue_no }}</span>
+                            @endif
+                            {{ $current->patient?->summary() ?? $current->displayName() }} <x-alert-chips :patient="$current->patient" />
                         </div>
                         <div class="text-sm text-zinc-500">
                             <span class="font-mono">{{ $current->patient?->patient_code }}</span> · {{ $current->type->name }}

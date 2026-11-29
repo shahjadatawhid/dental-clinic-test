@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\InvoiceStatus;
+use App\Enums\TreatmentStatus;
+use App\Models\Patient;
+use App\Models\User;
+use App\Support\Money;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Everything that happened to a patient, newest first, each with its date and who did
+ * it. Each kind of event is included only if the viewer may see it:
+ *   visits + treatments (visits.view), alerts (patients.view_alerts), medical history
+ *   (patients.view_clinical), appointments (appointments.view), bills (invoices.view),
+ *   payments (payments.view).
+ * Prescriptions (M06) and lab work (M11) join when those modules exist.
+ *
+ * @phpstan-type Event array{at: CarbonInterface, kind: string, icon: string, title: string, detail: string|null, by: string|null, url: string|null, muted: bool}
+ */
+class PatientTimeline
+{
+    /** @return Collection<int, Event> */
+    public function for(Patient $patient, User $viewer): Collection
+    {
+        $events = collect();
+
+        if ($viewer->can('visits.view')) {
+            foreach ($patient->visits()->with(['doctor.staff:id,full_name', 'treatments.procedure:id,name', 'treatments.creator:id,name'])->get() as $v) {
+                $events->push($this->event($v->visit_date->copy()->setTimeFrom($v->created_at), 'visit', 'document-text',
+                    __('Visit with :doctor', ['doctor' => $v->doctor->staff->full_name ?? '?']),
+                    $v->diagnosis ?: $v->chief_complaint, $v->doctor->staff->full_name ?? null, route('visits.show', $v)));
+
+                foreach ($v->treatments as $t) {
+                    $voided = $t->status === TreatmentStatus::Voided;
+                    $events->push($this->event($t->created_at, 'treatment', 'wrench-screwdriver',
+                        $t->describe(), $voided ? __('Removed: :reason', ['reason' => $t->void_reason]) : null,
+                        $t->creator?->name, route('visits.show', $v), $voided));
+                }
+            }
+        }
+
+        if ($viewer->can('patients.view_alerts')) {
+            foreach ($patient->alerts()->with(['creator:id,name', 'resolver:id,name'])->get() as $a) {
+                $events->push($this->event($a->recorded_on->copy()->setTimeFrom($a->created_at), 'alert', 'exclamation-triangle',
+                    __(':type alert: :title', ['type' => $a->type->label(), 'title' => $a->title]), $a->notes, $a->creator?->name, null));
+                if ($a->resolved_at) {
+                    $events->push($this->event($a->resolved_at, 'alert', 'check',
+                        __('Alert resolved: :title', ['title' => $a->title]), $a->resolve_reason, $a->resolver?->name, null, true));
+                }
+            }
+        }
+
+        if ($viewer->can('patients.view_clinical')) {
+            foreach ($patient->medicalHistory()->listed()->with('creator:id,name')->get() as $h) {
+                $events->push($this->event($h->recorded_on->copy()->setTimeFrom($h->created_at), 'history', 'heart',
+                    __('Medical history: :condition', ['condition' => $h->condition]), $h->details, $h->creator?->name, null));
+            }
+        }
+
+        if ($viewer->can('appointments.view')) {
+            foreach ($patient->appointments()->with(['doctor.staff:id,full_name', 'type:id,name'])->where('starts_at', '<=', now())->get() as $ap) {
+                $events->push($this->event($ap->starts_at, 'appointment', 'calendar',
+                    __(':type with :doctor — :status', ['type' => $ap->type->name, 'doctor' => $ap->doctor->staff->full_name ?? '?', 'status' => $ap->status->label()]),
+                    $ap->cancelled_reason, null, null, ! $ap->status->holdsSlot()));
+            }
+        }
+
+        if ($viewer->can('invoices.view')) {
+            foreach ($patient->invoices()->where('status', '!=', InvoiceStatus::Draft->value)->get() as $i) {
+                $events->push($this->event($i->issued_at ?? $i->created_at, 'bill', 'clipboard-document-list',
+                    __('Bill :no — :total', ['no' => $i->invoice_no, 'total' => Money::format($i->total)]),
+                    $i->status === InvoiceStatus::Void ? __('Void: :reason', ['reason' => $i->void_reason]) : $i->status->label(),
+                    null, route('billing.invoice', $i), $i->status === InvoiceStatus::Void));
+            }
+        }
+
+        if ($viewer->can('payments.view')) {
+            foreach ($patient->receipts()->with(['methods', 'receiver:id,name'])->get() as $r) {
+                $void = $r->status->value === 'void';
+                $events->push($this->event($r->receipt_date->copy()->setTimeFrom($r->created_at), 'payment', 'banknotes',
+                    __('Paid :amount (:no)', ['amount' => Money::format($r->amount), 'no' => $r->voucher_no]),
+                    $void ? __('Void: :reason', ['reason' => $r->void_reason]) : $r->methods->map(fn ($m) => $m->method->label())->implode(' + '),
+                    $r->receiver?->name, route('billing.receipt.print', $r), $void));
+            }
+        }
+
+        // Newest first; for the same moment, what was added later first (a visit's
+        // treatments above the visit, a payment above its bill).
+        $ordered = $events->values()->all();
+        $index = array_keys($ordered);
+        array_multisort(
+            array_map(fn (array $e) => $e['at']->getTimestamp(), $ordered), SORT_DESC,
+            $index, SORT_DESC,
+            $ordered,
+        );
+
+        return collect($ordered);
+    }
+
+    /** @return Event */
+    private function event(?CarbonInterface $at, string $kind, string $icon, string $title, ?string $detail, ?string $by, ?string $url, bool $muted = false): array
+    {
+        $at ??= Carbon::createFromTimestamp(0); // no time recorded: sorts last
+
+        return compact('at', 'kind', 'icon', 'title', 'detail', 'by', 'url', 'muted');
+    }
+}

@@ -122,7 +122,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M03-11** (M) Merge duplicate patients (manager) 🧪 · _M03-03_
 
 ### M05 Clinical (full)
-- [ ] **M05-08** (L) Patient timeline (visits, treatments, Rx, payments, lab, alerts; author + date) · _M05-05_
+- [x] **M05-08** (L) Patient timeline (visits, treatments, Rx, payments, lab, alerts; author + date) · _M05-05_ — Rx and lab added when M06 / M11 exist
 - [ ] **M05-09** (L) Dental chart component (FDI adult/child, conditions, surfaces) · _M05-02_
 - [ ] **M05-10** (S) Per-tooth history popup · _M05-09_
 - [ ] **M05-11** (M) Treatment plans: items, estimate, accept, progress · _M05-05_
