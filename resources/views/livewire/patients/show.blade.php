@@ -42,6 +42,7 @@ new class extends Component {
             'appointments' => ['label' => __('Appointments'), 'module' => 'M04', 'can' => ['appointments.view', 'appointments.view_own']],
             'visits' => ['label' => __('Visits'), 'module' => 'M05', 'can' => ['visits.view']],
             'chart' => ['label' => __('Dental chart'), 'module' => null, 'can' => ['visits.view']],
+            'plans' => ['label' => __('Plans'), 'module' => null, 'can' => ['visits.view']],
             'billing' => ['label' => __('Billing'), 'module' => 'M07', 'can' => ['invoices.view', 'invoices.view_own']],
         ];
 
@@ -352,6 +353,8 @@ new class extends Component {
         <livewire:patients.medical :patient="$patient" :key="'medical-'.$patient->id" />
     @elseif ($tab === 'chart')
         <livewire:clinical.dental-chart :patient="$patient" :key="'chart-'.$patient->id" />
+    @elseif ($tab === 'plans')
+        <livewire:clinical.treatment-plans :patient="$patient" :key="'plans-'.$patient->id" />
     @elseif ($tab === 'billing')
         <div class="flex flex-col gap-6">
             <div class="flex flex-wrap items-center justify-between gap-4">

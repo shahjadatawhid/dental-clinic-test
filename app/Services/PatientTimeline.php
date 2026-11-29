@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\TreatmentPlanStatus;
 use App\Enums\TreatmentStatus;
 use App\Models\Patient;
 use App\Models\User;
@@ -39,6 +40,21 @@ class PatientTimeline
                     $events->push($this->event($t->created_at, 'treatment', 'wrench-screwdriver',
                         $t->describe(), $voided ? __('Removed: :reason', ['reason' => $t->void_reason]) : null,
                         $t->creator?->name, route('visits.show', $v), $voided));
+                }
+            }
+
+            foreach ($patient->treatmentPlans()->with(['doctor.staff:id,full_name', 'decider:id,name'])->get() as $p) {
+                $events->push($this->event($p->created_at, 'plan', 'clipboard-document-check',
+                    __('Treatment plan: :title (:total)', ['title' => $p->title, 'total' => Money::format($p->estimated_total)]),
+                    null, $p->doctor->staff->full_name ?? null, null));
+                if ($p->decided_at) {
+                    $events->push($this->event($p->decided_at, 'plan', $p->status === TreatmentPlanStatus::Rejected ? 'x-circle' : 'check',
+                        $p->status === TreatmentPlanStatus::Rejected ? __('Plan declined: :title', ['title' => $p->title]) : __('Plan accepted: :title', ['title' => $p->title]),
+                        $p->decision_note, $p->decider?->name, null, $p->status === TreatmentPlanStatus::Rejected));
+                }
+                if ($p->cancelled_at) {
+                    $events->push($this->event($p->cancelled_at, 'plan', 'x-circle',
+                        __('Plan cancelled: :title', ['title' => $p->title]), $p->cancel_reason, null, null, true));
                 }
             }
         }

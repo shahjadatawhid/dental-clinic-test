@@ -8,7 +8,9 @@ use App\Models\MedicalHistoryEntry;
 use App\Models\Patient;
 use App\Models\PatientAlert;
 use App\Models\Receipt;
+use App\Models\ToothRecord;
 use App\Models\Treatment;
+use App\Models\TreatmentPlan;
 use App\Models\Visit;
 use App\Models\WaitlistEntry;
 use App\Support\Audit;
@@ -18,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Two records turned out to be one person (patients.merge, managers). Everything of the
  * duplicate moves to the record that is kept — appointments, visits, treatments, bills,
- * receipts, alerts, history, waitlist — and the duplicate is closed: inactive and
+ * receipts, alerts, history, waitlist, dental chart, treatment plans — and the duplicate is closed: inactive and
  * pointing to the kept record. Its code is never reused; opening it leads to the kept
  * record. Empty details on the kept record (phone, birthday…) are filled from the
  * duplicate. One audited entry lists what moved and why.
@@ -35,7 +37,7 @@ class MergePatients
     /** Records that belong to a patient and move with the merge. @var list<class-string<\Illuminate\Database\Eloquent\Model>> */
     private const OWNED = [
         Appointment::class, Visit::class, Treatment::class, Invoice::class, Receipt::class,
-        PatientAlert::class, MedicalHistoryEntry::class, WaitlistEntry::class,
+        PatientAlert::class, MedicalHistoryEntry::class, WaitlistEntry::class, ToothRecord::class, TreatmentPlan::class,
     ];
 
     /** @return array<string, int> how many records of each kind moved */

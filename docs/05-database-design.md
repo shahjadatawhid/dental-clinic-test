@@ -65,8 +65,8 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | `visits` | patient_id, appointment_id nullable UQ (one visit per appointment), doctor_id, visit_date, chief_complaint, examination, diagnosis, notes, status (open/closed), closed_at, closed_by, billing_status (ready/none/billed) — never deleted |
 | `procedures` | code UQ, name, category (`ProcedureCategory`), default_price decimal(12,2), is_tooth_specific, is_settlement_eligible, is_active, notes — never deleted |
 | `procedure_price_history` | procedure_id, price, effective_from, reason, created_by (who changed it) — rows only added |
-| `treatment_plans` | patient_id, doctor_id, title, status (proposed/accepted/in_progress/done/cancelled), estimated_total |
-| `treatment_plan_items` | treatment_plan_id, procedure_id, tooth_number nullable, surface, estimated_price, status, sequence |
+| `treatment_plans` | patient_id, doctor_id, title, notes, status (proposed/accepted/rejected/in_progress/done/cancelled), estimated_total (items not cancelled), decided_at/by + decision_note, cancelled_at/by + cancel_reason, completed_at, userstamps |
+| `treatment_plan_items` | treatment_plan_id, procedure_id, tooth_number nullable, surface, notes, estimated_price, sequence, status (planned/done/cancelled), completed_at, cancel_reason, userstamps |
 | `treatments` (performed) | visit_id, patient_id, doctor_id, procedure_id, tooth_number (FDI, `App\Support\Tooth`), surface (MODBLIF letters), notes, catalog_price + price (override audited), status (done/voided), void_reason, voided_at, treatment_plan_item_id nullable (FK in M05-11) — never deleted |
 | `tooth_records` | patient_id, tooth_number (FDI 11–48, 51–85), condition (healthy/caries/filled/root_canal/crown/bridge/implant/missing/to_extract/fractured/sealant/mobile), surfaces (MODBLIF letters), notes, visit_id, recorded_on, voided_at/by + void_reason, created_by/updated_by. Latest valid row per tooth = current state |
 | `media` | spatie medialibrary (X-ray, photo, document) attached to patient/visit |
