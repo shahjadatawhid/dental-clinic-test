@@ -50,7 +50,7 @@ Legend: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** ind
 |-------|-------------|
 | `appointment_types` | name UQ, default_minutes, color, is_active, sort_order (defaults seeded in every environment, never overwritten) |
 | `appointments` | patient_id FK nullable (request before registration), requested_name/phone (if no patient yet), doctor_id FK, chair_id FK nullable, appointment_type_id FK, starts_at, ends_at (exclusive), status (`AppointmentStatus`), source (phone/in_person/walk_in/portal), reason, checked_in_at, queue_no, started_at, completed_at, cancelled_at, cancelled_reason, created_by (= booked by) — never deleted; IDX (doctor_id, starts_at), (chair_id, starts_at), (patient_id, starts_at), (starts_at, status) |
-| `waitlist_entries` | patient_id, doctor_id nullable, preferred_from/to dates, notes, status |
+| `waitlist_entries` | patient_id nullable / requested_name+phone, doctor_id nullable (any), appointment_type_id, preferred_from/to, preferred_time (any/morning/afternoon/evening), notes, status (waiting/booked/removed), appointment_id, removed_reason, closed_at — never deleted |
 
 Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, called inside the transaction that saves the appointment (it refuses to run outside one):
 1. Lock the doctor row, then the chair row (always this order → no deadlocks) `FOR UPDATE`, so concurrent bookings for that doctor/chair wait in line.

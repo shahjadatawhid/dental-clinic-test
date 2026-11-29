@@ -8,9 +8,11 @@ use App\Models\Appointment;
 use App\Models\AppointmentType;
 use App\Models\Doctor;
 use App\Models\Patient;
+use App\Models\WaitlistEntry;
 use App\Services\DoctorAvailability;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 
 /**
  * M04 demo data: two weeks back and two weeks ahead of fictional appointments inside the
@@ -35,9 +37,6 @@ class AppointmentSeeder extends Seeder
     {
         $this->refuseInProduction();
 
-        if (Appointment::exists()) {
-            return;
-        }
         if (AppointmentType::doesntExist()) {
             $this->call(AppointmentTypeSeeder::class);
         }
@@ -46,6 +45,13 @@ class AppointmentSeeder extends Seeder
         $types = AppointmentType::active()->get();
         $doctors = Doctor::bookable()->get();
         if ($patients === [] || $doctors->isEmpty()) {
+            return;
+        }
+
+        if (WaitlistEntry::doesntExist()) {
+            $this->waitlist($patients, $types, $doctors);
+        }
+        if (Appointment::exists()) {
             return;
         }
 
@@ -80,6 +86,29 @@ class AppointmentSeeder extends Seeder
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * A few people waiting for a better time.
+     *
+     * @param  list<int>  $patients
+     * @param  Collection<int, AppointmentType>  $types
+     * @param  Collection<int, Doctor>  $doctors
+     */
+    private function waitlist(array $patients, $types, $doctors): void
+    {
+        foreach (range(1, 6) as $i) {
+            $from = today()->addDays(fake()->numberBetween(0, 5));
+            WaitlistEntry::create([
+                'patient_id' => $patients[array_rand($patients)],
+                'doctor_id' => fake()->boolean(60) ? $doctors->random()->id : null,
+                'appointment_type_id' => $types->random()->id,
+                'preferred_from' => $from,
+                'preferred_to' => $from->copy()->addDays(fake()->numberBetween(3, 10)),
+                'preferred_time' => fake()->randomElement(['any', 'any', 'morning', 'evening']),
+                'notes' => fake()->optional(0.4)->randomElement(['Wants an earlier date', 'Only after office hours', 'Call before 10am']),
+            ]);
         }
     }
 

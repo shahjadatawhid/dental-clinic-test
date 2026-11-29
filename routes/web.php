@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('appointments', 'appointments.calendar')->middleware('permission:appointments.view|appointments.view_own')->name('appointments.calendar');
     Volt::route('queue', 'appointments.queue')->middleware('permission:appointments.view')->name('appointments.queue');
+    Volt::route('waitlist', 'appointments.waitlist')->middleware('permission:appointments.view')->name('appointments.waitlist');
     Volt::route('my-queue', 'appointments.my-queue')->middleware('permission:appointments.view|appointments.view_own')->name('appointments.my-queue');
 });
 
