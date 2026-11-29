@@ -62,7 +62,7 @@ class PatientTimeline
         }
 
         if ($viewer->can('prescriptions.view')) {
-            foreach ($patient->prescriptions()->inHistory()->with(['items', 'doctor.staff:id,full_name', 'visit:id'])->get() as $rx) {
+            foreach ($patient->prescriptions()->inHistory()->with(['items', 'doctor.staff:id,full_name', 'visit:id'])->orderBy('id')->get() as $rx) {
                 $current = $rx->status === PrescriptionStatus::Issued;
                 $events->push($this->event($rx->issued_at, 'prescription', 'document-check',
                     __('Prescription :no', ['no' => $rx->prescription_no]).($current ? '' : ' — '.$rx->status->label()),

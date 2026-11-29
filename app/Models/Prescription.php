@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property PrescriptionStatus $status
  * @property Carbon|null $issued_at
  * @property int|null $replaces_id
+ * @property string|null $replace_reason
  * @property string|null $advice
  * @property Carbon|null $follow_up_on
  * @property bool $wants_print

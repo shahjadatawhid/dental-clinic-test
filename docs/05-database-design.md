@@ -77,7 +77,7 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | Table | Key columns |
 |-------|-------------|
 | `medicines` | generic_name IDX, brand_name IDX, strength, form (tablet/capsule/syrup/suspension/mouthwash/gel/ointment/paste/drops/injection/spray/other), route (oral/topical/rinse/sublingual/im/iv/local/other), manufacturer, is_active, notes, dedupe_key UQ (generic+brand+strength+form), userstamps |
-| `prescriptions` | prescription_no UQ (RX-YYYY-NNNNNN, given when issued), patient_id, visit_id, doctor_id, status (draft/issued/cancelled/replaced), issued_at, replaces_id FK nullable, advice, follow_up_on, wants_print bool, printed_at, printed_by, cancelled_at/by + cancel_reason, userstamps |
+| `prescriptions` | prescription_no UQ (RX-YYYY-NNNNNN, given when issued), patient_id, visit_id, doctor_id, status (draft/issued/cancelled/replaced), issued_at, replaces_id FK nullable, replace_reason, advice, follow_up_on, wants_print bool, printed_at, printed_by, cancelled_at/by + cancel_reason, userstamps |
 | `prescription_items` | prescription_id, medicine_id (restrict delete), medicine_snapshot json (generic_name, brand_name, strength, form, route, label — copied when the line is written), dose, frequency, duration, quantity, route (only if not the usual), instructions, sort |
 | `prescription_shares` | prescription_id, channel (link/print/...), token hash UQ, expires_at, shared_by, shared_at, opened_at |
 

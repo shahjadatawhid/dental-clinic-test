@@ -31,6 +31,11 @@ new class extends Component {
 
     public ?string $flash = null;
 
+    /** A pending cancel / replace: ['kind' => cancel|replace, 'id' => int]. */
+    public ?array $acting = null;
+
+    public string $reason = '';
+
     public const FREQUENCIES = ['1+0+1', '1+1+1', '0+0+1', '1+0+0', '1+1+1+1'];
 
     public const DURATIONS = ['3 days', '5 days', '7 days', '10 days'];
@@ -42,9 +47,15 @@ new class extends Component {
         Gate::authorize('prescriptions.view');
         $this->visit = $visit;
         $this->resetLine();
-        if ($draft = $this->draft()) {
-            $this->details = ['advice' => (string) $draft->advice, 'follow_up_on' => (string) $draft->follow_up_on?->toDateString(), 'wants_print' => $draft->wants_print];
-        }
+        $this->loadDetails();
+    }
+
+    private function loadDetails(): void
+    {
+        $draft = $this->draft();
+        $this->details = $draft
+            ? ['advice' => (string) $draft->advice, 'follow_up_on' => (string) $draft->follow_up_on?->toDateString(), 'wants_print' => $draft->wants_print]
+            : ['advice' => '', 'follow_up_on' => '', 'wants_print' => false];
     }
 
     private function draft(): ?Prescription
@@ -80,7 +91,7 @@ new class extends Component {
             if ($this->editingItemId) {
                 $rx->updateItem($this->item($this->editingItemId), $this->line);
             } else {
-                $rx->addItem($rx->draftFor($this->visit), $this->line);
+                $rx->addItem($this->draft() ?? $rx->draftFor($this->visit), $this->line);
             }
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
@@ -148,6 +159,49 @@ new class extends Component {
         }, 'details');
     }
 
+    public function ask(string $kind, int $id): void
+    {
+        abort_unless(in_array($kind, ['cancel', 'replace'], true), 404);
+        $this->acting = ['kind' => $kind, 'id' => $id];
+        $this->reason = '';
+        $this->resetErrorBag();
+    }
+
+    public function confirm(Prescriptions $rx): void
+    {
+        if ($this->acting === null) {
+            return;
+        }
+        $this->resetErrorBag();
+        $this->flash = null;
+        $target = $this->visit->prescriptions()->findOrFail($this->acting['id']);
+        try {
+            if ($this->acting['kind'] === 'cancel') {
+                $rx->cancel($target, $this->reason);
+                $this->flash = __('Prescription :no cancelled.', ['no' => $target->prescription_no]);
+            } else {
+                $rx->replace($target, $this->reason);
+                $this->loadDetails();
+                $this->flash = __('Correct the copy below and issue it; :no stays valid until then.', ['no' => $target->prescription_no]);
+            }
+        } catch (ValidationException $e) {
+            $this->addError('reason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->acting = null;
+    }
+
+    public function discard(Prescriptions $rx): void
+    {
+        $draft = $this->draft();
+        if ($draft) {
+            $this->run(fn () => $rx->discard($draft));
+            $this->resetLine();
+            $this->loadDetails();
+        }
+    }
+
     private function run(callable $action, string $prefix = ''): void
     {
         $this->resetErrorBag();
@@ -167,17 +221,22 @@ new class extends Component {
 
     public function with(): array
     {
-        $draft = $this->draft()?->load('items');
+        $draft = $this->draft()?->load(['items', 'replaces:id,prescription_no']);
         $term = trim($this->search);
+        $user = auth()->user();
+        $canCreate = $this->visit->isOpen() && VisitAccess::mayWrite($user, $this->visit, 'prescriptions.create');
+        $canVoid = VisitAccess::mayWrite($user, $this->visit, 'prescriptions.void');
 
         return [
             'draft' => $draft,
-            'issued' => $this->visit->prescriptions()->inHistory()->with(['items', 'replacement:id,replaces_id,prescription_no'])->latest('id')->get(),
+            'issued' => $this->visit->prescriptions()->inHistory()->with(['items', 'replacement:id,replaces_id,prescription_no,status', 'replaces:id,prescription_no'])->latest('id')->get(),
             'results' => mb_strlen($term) >= 2
                 ? Medicine::query()->active()->search($term)->orderBy('generic_name')->orderBy('strength')->limit(12)->get()
                 : collect(),
             'chosen' => $this->line['medicine_id'] ? Medicine::find($this->line['medicine_id']) : null,
-            'canWrite' => $this->visit->isOpen() && VisitAccess::mayWrite(auth()->user(), $this->visit, 'prescriptions.create'),
+            // A new prescription only while the visit is open; a replacement any time.
+            'canWrite' => $draft?->replaces_id !== null ? $canVoid : $canCreate,
+            'canVoid' => $canVoid,
             'allergies' => Gate::allows('patients.view_alerts')
                 ? $this->visit->patient->activeAlerts->whereIn('type', [AlertType::Allergy, AlertType::Medication])
                 : collect(),
@@ -212,6 +271,21 @@ new class extends Component {
                 <span class="font-mono font-medium">{{ $p->prescription_no }}</span>
                 <flux:badge size="sm" :color="$p->status->color()">{{ $p->status->label() }}</flux:badge>
                 <span class="text-xs text-zinc-500">{{ $p->issued_at?->format('j M Y, H:i') }}</span>
+                @if ($p->replaces)
+                    <span class="text-xs text-zinc-500">{{ __('replaces :no', ['no' => $p->replaces->prescription_no]) }} {{ $p->replace_reason ? '('.$p->replace_reason.')' : '' }}</span>
+                @endif
+                @if ($p->status === \App\Enums\PrescriptionStatus::Replaced && $p->replacement)
+                    <span class="text-xs text-zinc-500">{{ __('replaced by :no', ['no' => $p->replacement->prescription_no]) }}</span>
+                @endif
+                @if ($p->status === \App\Enums\PrescriptionStatus::Cancelled)
+                    <span class="text-xs text-zinc-500">{{ __('Cancelled: :reason', ['reason' => $p->cancel_reason]) }}</span>
+                @endif
+                @if ($canVoid && $p->status->isCurrent() && ! $draft)
+                    <span class="ms-auto flex gap-1">
+                        <flux:button size="xs" variant="ghost" wire:click="ask('replace', {{ $p->id }})">{{ __('Replace') }}</flux:button>
+                        <flux:button size="xs" variant="ghost" wire:click="ask('cancel', {{ $p->id }})">{{ __('Cancel') }}</flux:button>
+                    </span>
+                @endif
             </div>
             <ol class="list-decimal ps-5">
                 @foreach ($p->items as $it)
@@ -224,10 +298,23 @@ new class extends Component {
             @if ($p->follow_up_on)
                 <div class="mt-1 text-xs">{{ __('Follow-up: :date', ['date' => $p->follow_up_on->format('D j M Y')]) }}</div>
             @endif
+            @if ($acting && $acting['id'] === $p->id)
+                <form wire:submit="confirm" class="mt-2 flex flex-wrap items-end gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-700">
+                    <flux:input wire:model="reason" size="sm" class="min-w-64"
+                        :label="$acting['kind'] === 'cancel' ? __('Why cancel it?') : __('Why replace it?')"
+                        :placeholder="$acting['kind'] === 'cancel' ? __('e.g. written for the wrong patient') : __('e.g. dose corrected')" />
+                    <flux:button type="submit" size="sm" :variant="$acting['kind'] === 'cancel' ? 'danger' : 'primary'">{{ $acting['kind'] === 'cancel' ? __('Cancel prescription') : __('Start the corrected copy') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="$set('acting', null)">{{ __('Back') }}</flux:button>
+                    <div class="w-full"><flux:error name="reason" /></div>
+                </form>
+            @endif
         </div>
     @endforeach
 
     @if ($canWrite)
+        @if ($draft?->replaces)
+            <flux:callout variant="warning" icon="arrow-path" :heading="__('Corrected copy of :no', ['no' => $draft->replaces->prescription_no])" :text="$draft->replace_reason" />
+        @endif
         {{-- The draft's lines --}}
         @if ($draft && $draft->items->isNotEmpty())
             <div class="flex flex-col divide-y divide-zinc-100 rounded-lg border border-amber-200 text-sm dark:divide-zinc-800 dark:border-amber-900">
@@ -327,9 +414,12 @@ new class extends Component {
             @foreach (['advice', 'follow_up_on', 'wants_print'] as $f)
                 <flux:error :name="'details.'.$f" />
             @endforeach
-            <flux:button variant="primary" icon="check-badge" class="self-start" wire:click="issue" wire:confirm="{{ __('Issue this prescription? After this it can only be cancelled or replaced.') }}">
-                {{ __('Issue prescription') }}
-            </flux:button>
+            <div class="flex flex-wrap gap-2">
+                <flux:button variant="primary" icon="check-badge" wire:click="issue" wire:confirm="{{ __('Issue this prescription? After this it can only be cancelled or replaced.') }}">
+                    {{ $draft->replaces ? __('Issue corrected prescription') : __('Issue prescription') }}
+                </flux:button>
+                <flux:button variant="ghost" wire:click="discard" wire:confirm="{{ __('Throw away this draft?') }}">{{ __('Discard draft') }}</flux:button>
+            </div>
         @endif
         <flux:error name="prescription" />
     @elseif ($issued->isEmpty())

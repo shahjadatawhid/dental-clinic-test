@@ -140,15 +140,115 @@ class Prescriptions
             if (! $rx->items()->exists()) {
                 throw ValidationException::withMessages(['prescription' => __('Add at least one medicine before issuing.')]);
             }
+            $original = null;
+            if ($rx->replaces_id !== null) {
+                $original = Prescription::query()->lockForUpdate()->findOrFail($rx->replaces_id);
+                if ($original->status !== PrescriptionStatus::Issued) {
+                    throw ValidationException::withMessages(['prescription' => __(':no is no longer current; it cannot be replaced.', ['no' => $original->prescription_no])]);
+                }
+            }
             $rx->forceFill([
                 'status' => PrescriptionStatus::Issued,
                 'issued_at' => now(),
                 'prescription_no' => $this->numbers->next(SequenceSeries::Prescription),
             ])->save();
             Audit::record('issued', $rx, "Prescription {$rx->prescription_no} issued", ['items' => $rx->items()->count()]);
+            if ($original !== null) {
+                $original->forceFill(['status' => PrescriptionStatus::Replaced, 'cancelled_at' => now(), 'cancelled_by' => auth()->id()])->save();
+                Audit::record('replaced', $original, "Prescription {$original->prescription_no} replaced by {$rx->prescription_no}", reason: $rx->replace_reason);
+            }
 
             return $rx;
         });
+    }
+
+    /**
+     * Cancel an issued prescription (M06-04): it stays in the history, marked cancelled.
+     * Allowed after the visit closed — a mistake may be noticed later.
+     */
+    public function cancel(Prescription $rx, ?string $reason): Prescription
+    {
+        VisitAccess::authorize(auth()->user(), $rx->visit, 'prescriptions.void');
+        $reason = $this->reason($reason, 'cancel_reason');
+
+        return DB::transaction(function () use ($rx, $reason) {
+            $rx = Prescription::query()->lockForUpdate()->findOrFail($rx->id);
+            if ($rx->status !== PrescriptionStatus::Issued) {
+                throw ValidationException::withMessages(['cancel_reason' => __('Only an issued prescription can be cancelled.')]);
+            }
+            if ($rx->replacement()->where('status', PrescriptionStatus::Draft->value)->exists()) {
+                throw ValidationException::withMessages(['cancel_reason' => __('A replacement is being written; issue or discard it first.')]);
+            }
+            $rx->forceFill(['status' => PrescriptionStatus::Cancelled, 'cancelled_at' => now(), 'cancelled_by' => auth()->id(), 'cancel_reason' => $reason])->save();
+            Audit::record('cancelled', $rx, "Prescription {$rx->prescription_no} cancelled", reason: $reason);
+
+            return $rx;
+        });
+    }
+
+    /**
+     * Start a corrected copy of an issued prescription (M06-04): a draft in the same visit
+     * with the same lines, pointing back to it. The original stays current until the
+     * replacement is issued; then it is marked replaced.
+     */
+    public function replace(Prescription $rx, ?string $reason): Prescription
+    {
+        VisitAccess::authorize(auth()->user(), $rx->visit, 'prescriptions.void');
+        $reason = $this->reason($reason, 'replace_reason');
+
+        return DB::transaction(function () use ($rx, $reason) {
+            Visit::query()->lockForUpdate()->findOrFail($rx->visit_id);
+            $rx = Prescription::query()->with('items')->findOrFail($rx->id);
+            if ($rx->status !== PrescriptionStatus::Issued) {
+                throw ValidationException::withMessages(['replace_reason' => __('Only an issued prescription can be replaced.')]);
+            }
+            $existing = Prescription::query()->where('replaces_id', $rx->id)->where('status', PrescriptionStatus::Draft->value)->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            if ($rx->visit->prescriptions()->where('status', PrescriptionStatus::Draft->value)->exists()) {
+                throw ValidationException::withMessages(['replace_reason' => __('Issue or discard the prescription being written in this visit first.')]);
+            }
+
+            $copy = Prescription::create([
+                'visit_id' => $rx->visit_id, 'patient_id' => $rx->patient_id, 'doctor_id' => $rx->doctor_id,
+                'advice' => $rx->advice, 'follow_up_on' => $rx->follow_up_on, 'wants_print' => $rx->wants_print,
+            ]);
+            $copy->forceFill(['replaces_id' => $rx->id, 'replace_reason' => $reason])->save();
+            foreach ($rx->items as $item) {
+                // Same medicine as written; lines are edited on the draft as usual.
+                PrescriptionItem::create([
+                    ...$item->only(['medicine_id', 'medicine_snapshot', 'dose', 'frequency', 'duration', 'quantity', 'route', 'instructions', 'sort']),
+                    'prescription_id' => $copy->id,
+                ]);
+            }
+
+            return $copy;
+        });
+    }
+
+    /** Throw away a draft that was never issued (it has no number and was never given). */
+    public function discard(Prescription $rx): void
+    {
+        $this->authorizeDraft($rx);
+        DB::transaction(function () use ($rx) {
+            $rx = $this->lockedDraft($rx);
+            Audit::record('discarded', $rx, 'Draft prescription discarded', ['items' => $rx->items()->get()->map->medicineLabel()->all()]);
+            activity()->withoutLogging(function () use ($rx) {
+                $rx->items()->delete();
+                $rx->delete();
+            });
+        });
+    }
+
+    private function reason(?string $reason, string $field): string
+    {
+        $reason = trim((string) $reason);
+        if (mb_strlen($reason) < 3) {
+            throw ValidationException::withMessages([$field => __('Give a reason.')]);
+        }
+
+        return mb_substr($reason, 0, 255);
     }
 
     /** @param  array<string, mixed>  $input @return array<string, mixed> */
@@ -178,8 +278,14 @@ class Prescriptions
         }
     }
 
+    /** A replacement may be written after the visit closed; a new prescription may not. */
     private function authorizeDraft(Prescription $rx): void
     {
+        if ($rx->replaces_id !== null) {
+            VisitAccess::authorize(auth()->user(), $rx->visit, 'prescriptions.void');
+
+            return;
+        }
         $this->authorize($rx->visit);
     }
 
