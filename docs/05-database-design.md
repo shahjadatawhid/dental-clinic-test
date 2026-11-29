@@ -52,10 +52,10 @@ Legend: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** ind
 | `appointments` | patient_id FK nullable (request before registration), requested_name/phone (if no patient yet), doctor_id FK, chair_id FK nullable, appointment_type_id FK, starts_at, ends_at (exclusive), status (`AppointmentStatus`), source (phone/in_person/walk_in/portal), reason, checked_in_at, queue_no, started_at, completed_at, cancelled_at, cancelled_reason, created_by (= booked by) — never deleted; IDX (doctor_id, starts_at), (chair_id, starts_at), (patient_id, starts_at), (starts_at, status) |
 | `waitlist_entries` | patient_id, doctor_id nullable, preferred_from/to dates, notes, status |
 
-Double-booking guard (MySQL): index `(doctor_id, starts_at)` and `(chair_id, starts_at)`. In `BookAppointment`, inside `DB::transaction()`:
-1. Lock the doctor row (`Doctor::lockForUpdate()->find($id)`) — and the chair row if one is chosen — so concurrent bookings for that doctor/chair wait in line.
-2. Check overlap: `starts_at < :new_end AND ends_at > :new_start AND status NOT IN ('cancelled','no_show','waitlist')`.
-3. If none, insert; otherwise throw a "slot taken" error.
+Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, called inside the transaction that saves the appointment (it refuses to run outside one):
+1. Lock the doctor row, then the chair row (always this order → no deadlocks) `FOR UPDATE`, so concurrent bookings for that doctor/chair wait in line.
+2. Check overlap with a **locking read** (`sharedLock()`): `starts_at < :new_end AND ends_at > :new_start AND status NOT IN ('cancelled','no_show')`, skipping the appointment being moved. A plain SELECT before or during the lock waits would fix the REPEATABLE READ snapshot too early and miss a booking committed meanwhile — tests/Concurrency/DoubleBookingTest caught exactly that.
+3. If none, save; otherwise throw `SlotTaken` (a ValidationException on `starts_at`, e.g. "Dr. Farhana Islam is already booked 10:00–10:30.").
 
 ## M05 Clinical
 
