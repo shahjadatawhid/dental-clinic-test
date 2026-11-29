@@ -14,6 +14,7 @@ Book, reschedule, cancel; check patients in; run the day's queue.
   - Showing a slot is not a promise: booking re-checks with `SlotGuard` inside its transaction.
 - Booking flow: choose doctor (or "any") → date → free slot → find/register patient (or quick name+phone for request) → confirm.
 - If preferred doctor has no slot: show other doctors' slots as options.
+- Booking modal (`appointments.book`, on the calendar): "New appointment" button or click an empty time in a doctor's column; free times as buttons, or any other time; patient = registered (search) / register now (name + phone + gender, same transaction as the booking) / phone request (status Requested); "outside working hours — book anyway?" asked inline. "Move" on an appointment opens the same modal (its own current time counts as free).
 - Calendar views: day/week, by doctor or by chair (`/appointments`, `AppointmentCalendar`).
   - Day: a column per doctor who works or has bookings that day (or per chair, plus "No chair"); working hours white, the rest shaded; red line = now. Week: Saturday → Friday for one doctor.
   - Cancelled hidden unless "Show cancelled"; no-shows faded. Click a booking → details, patient profile link, mark no-show / cancel with reason (`appointments.cancel`).

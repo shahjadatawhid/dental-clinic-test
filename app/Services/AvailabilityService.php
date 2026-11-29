@@ -27,9 +27,10 @@ class AvailabilityService
     /**
      * @param  int  $minutes  how long the appointment takes (appointment type)
      * @param  int|null  $step  grid between possible start times; default the doctor's slot length
+     * @param  int|null  $ignoreAppointmentId  an appointment being moved (its own time counts as free)
      * @return list<array{start: CarbonImmutable, end: CarbonImmutable, chair_id: int|null}>
      */
-    public function freeSlots(Doctor $doctor, CarbonInterface $date, int $minutes, ?int $step = null): array
+    public function freeSlots(Doctor $doctor, CarbonInterface $date, int $minutes, ?int $step = null, ?int $ignoreAppointmentId = null): array
     {
         $step ??= $doctor->slotMinutes();
         $day = CarbonImmutable::parse($date->toDateString());
@@ -38,8 +39,10 @@ class AvailabilityService
             return [];
         }
 
-        $doctorBusy = $this->busy(Appointment::where('doctor_id', $doctor->id)->onDate($day)->holdingSlot()->get());
-        $chairBusy = Appointment::whereNotNull('chair_id')->onDate($day)->holdingSlot()->get()
+        $doctorBusy = $this->busy(Appointment::where('doctor_id', $doctor->id)->onDate($day)->holdingSlot()
+            ->when($ignoreAppointmentId, fn ($q) => $q->whereKeyNot($ignoreAppointmentId))->get());
+        $chairBusy = Appointment::whereNotNull('chair_id')->onDate($day)->holdingSlot()
+            ->when($ignoreAppointmentId, fn ($q) => $q->whereKeyNot($ignoreAppointmentId))->get()
             ->groupBy('chair_id')->map(fn (Collection $a) => $this->busy($a));
         $anyChair = Chair::usable()->orderBy('sort_order')->orderBy('id')->pluck('id')->all();
         $now = CarbonImmutable::now();

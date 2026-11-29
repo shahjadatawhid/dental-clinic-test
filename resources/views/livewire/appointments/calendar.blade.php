@@ -8,6 +8,7 @@ use App\Services\AppointmentCalendar;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
@@ -94,6 +95,23 @@ new #[Title('Appointments')] class extends Component {
         $this->selectedId = null;
     }
 
+    /** Open the booking modal to move the selected appointment. */
+    public function moveSelected(): void
+    {
+        Gate::authorize('appointments.update');
+        $appointment = $this->visibleAppointment($this->selectedId);
+
+        $this->modal('appointment')->close();
+        $this->dispatch('open-booking', appointmentId: $appointment->id)->to('appointments.book');
+    }
+
+    #[On('appointment-saved')]
+    public function afterSave(string $date): void
+    {
+        $this->date = $date;
+        $this->selectedId = null;
+    }
+
     public function noShowSelected(MarkNoShow $action): void
     {
         Gate::authorize('appointments.cancel');
@@ -147,6 +165,8 @@ new #[Title('Appointments')] class extends Component {
             'noOwnDoctor' => $ownOnly && $ownId === null,
             'selected' => $this->selectedId ? Appointment::with(['patient', 'type', 'doctor.staff', 'chair.room', 'creator'])->find($this->selectedId) : null,
             'canCancel' => Gate::allows('appointments.cancel'),
+            'canBook' => Gate::allows('appointments.create'),
+            'canMove' => Gate::allows('appointments.update'),
             'nowMinute' => $day->isToday() ? AppointmentCalendar::minutes(now()) : null,
         ];
     }
@@ -164,6 +184,9 @@ new #[Title('Appointments')] class extends Component {
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if ($canBook)
+                <flux:button size="sm" variant="primary" icon="plus" x-on:click="$wire.dispatch('open-booking', { date: '{{ $day->toDateString() }}', doctorId: {{ $doctor ?? 'null' }} })">{{ __('New appointment') }}</flux:button>
+            @endif
             <flux:button size="sm" icon="chevron-left" wire:click="move(-1)" :aria-label="__('Previous')" />
             <flux:button size="sm" wire:click="today">{{ __('Today') }}</flux:button>
             <flux:button size="sm" icon="chevron-right" wire:click="move(1)" :aria-label="__('Next')" />
@@ -224,7 +247,15 @@ new #[Title('Appointments')] class extends Component {
                             @endif
                         </div>
 
-                        <div class="relative bg-zinc-100 dark:bg-zinc-800/60" style="height: {{ ($grid['to'] - $grid['from']) * $px }}px">
+                        <div class="relative bg-zinc-100 dark:bg-zinc-800/60" style="height: {{ ($grid['to'] - $grid['from']) * $px }}px"
+                            @if ($canBook && $col['doctor_id'])
+                                title="{{ __('Click an empty time to book') }}"
+                                x-on:click="if (! $event.target.closest('button')) {
+                                    const m = {{ $grid['from'] }} + Math.floor(($event.clientY - $el.getBoundingClientRect().top) / {{ $px }} / 15) * 15;
+                                    $wire.dispatch('open-booking', { doctorId: {{ $col['doctor_id'] }}, date: '{{ $col['date'] }}', time: String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') });
+                                }"
+                            @endif
+                        >
                             {{-- Working periods (bookable time) are white; the rest is shaded --}}
                             @foreach ($col['periods'] as [$from, $to])
                                 <div class="absolute inset-x-0 bg-white dark:bg-zinc-900" style="top: {{ ($from - $grid['from']) * $px }}px; height: {{ ($to - $from) * $px }}px"></div>
@@ -317,6 +348,9 @@ new #[Title('Appointments')] class extends Component {
                     @if ($selected->patient && \Illuminate\Support\Facades\Gate::allows('patients.view'))
                         <flux:button size="sm" icon="user" :href="route('patients.show', $selected->patient)" wire:navigate>{{ __('Patient profile') }}</flux:button>
                     @endif
+                    @if ($canMove && in_array($selected->status, \App\Actions\Appointments\RescheduleAppointment::MOVABLE, true))
+                        <flux:button size="sm" icon="arrows-right-left" wire:click="moveSelected">{{ __('Move') }}</flux:button>
+                    @endif
                     @if ($canCancel && $selected->status->canChangeTo(\App\Enums\AppointmentStatus::NoShow) && ! $selected->starts_at->isFuture())
                         <flux:button size="sm" wire:click="noShowSelected">{{ __('Mark no-show') }}</flux:button>
                     @endif
@@ -331,4 +365,8 @@ new #[Title('Appointments')] class extends Component {
             </div>
         @endif
     </flux:modal>
+
+    @if ($canBook || $canMove)
+        <livewire:appointments.book />
+    @endif
 </div>

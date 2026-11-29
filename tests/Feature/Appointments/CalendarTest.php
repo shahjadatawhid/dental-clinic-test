@@ -106,10 +106,11 @@ describe('the calendar page', function () {
         $this->get(route('appointments.calendar', ['date' => CAL_DAY]))
             ->assertOk()
             ->assertSee('Nusrat Jahan')
-            ->assertDontSee('Rakib Hasan')
-            ->assertDontSee('Dr. Kamal Hossain');
+            ->assertDontSee('Rakib Hasan'); // (other doctors' names can appear in the move dialog's doctor list)
 
         Volt::test('appointments.calendar')->call('select', $this->rakib->id)->assertNotFound();
+        Volt::test('appointments.book')->call('open', appointmentId: $this->rakib->id)->assertNotFound();
+        Volt::test('appointments.book')->call('open', appointmentId: $this->nusrat->id)->assertSee('Move appointment');
     });
 
     it('tells a doctor whose login is not linked why the calendar is empty', function () {
