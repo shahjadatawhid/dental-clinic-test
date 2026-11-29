@@ -2,6 +2,7 @@
 
 namespace App\Actions\Appointments;
 
+use App\Actions\Visits\OpenVisit;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Doctor;
@@ -10,13 +11,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The doctor calls the patient in: Arrived → In treatment. A doctor sees one patient
- * at a time, so the previous one must be finished first.
- *
- * M05 will also open a visit here (one visit per appointment).
+ * The doctor calls the patient in: Arrived → In treatment, and the clinical visit opens
+ * (one per appointment, in the same transaction). A doctor sees one patient at a time,
+ * so the previous one must be finished first.
  */
 class StartTreatment
 {
+    public function __construct(private OpenVisit $openVisit) {}
+
     public function handle(Appointment $appointment): Appointment
     {
         return DB::transaction(function () use ($appointment) {
@@ -34,6 +36,7 @@ class StartTreatment
             }
 
             $appointment->forceFill(['status' => AppointmentStatus::InTreatment, 'started_at' => now()])->save();
+            $this->openVisit->forAppointment($appointment);
             Audit::record('treatment_started', $appointment, 'Treatment started');
 
             return $appointment;
