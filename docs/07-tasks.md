@@ -95,7 +95,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M07-10** (S) "Ready for billing" list for reception · _M05-06, M07-03_ — `billing.ready-list` component on Today's queue and the Bills page (all days, oldest first, "waiting since" badge, Make bill)
 
 ### M09 Daily closing
-- [ ] **M09-01** (S) daily_closings migration/model · _M07-01_
+- [x] **M09-01** (S) daily_closings migration/model · _M07-01_ — `DailyClosing`, `ClosingStatus`, `isDayClosed()`
 - [ ] **M09-02** (M) Day summary calculation (by method, expected cash) 🧪 · _M09-01_
 - [ ] **M09-03** (M) Closing screen: enter counted amounts, difference, note, close · _M09-02_
 - [ ] **M09-04** (M) `ClosedPeriodGuard` used in payment/void actions; reopen with reason 🧪 · _M09-03_
