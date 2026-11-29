@@ -16,6 +16,9 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 - If preferred doctor has no slot: show other doctors' slots as options.
 - Calendar views: day/week, by doctor or by chair.
 - Reschedule (drag or form), cancel with reason, mark no-show.
+  - `BookAppointment`: patient or phone-request name+phone; length = type's minutes unless given; chair = routine's / first free; refuses past times (15 min grace), a patient already booked then, merged records, doctors not taking appointments, inactive types; outside working hours returns an `outside_hours` question ("Book anyway?") and books with `outside_hours_ok`.
+  - `RescheduleAppointment`: only Requested/Confirmed; keeps the chair if still free; old/new time + reason in the audit log.
+  - `CancelAppointment` (reason required, slot freed, kept forever) and `MarkNoShow` (only once the time has started); both audited.
 - Waitlist.
 - Status flow: Requested → Confirmed → Arrived → In treatment → Completed; Cancelled, No-show. Allowed moves live in `AppointmentStatus::next()`: Requested → Confirmed/Cancelled; Confirmed → Arrived/Cancelled/No-show; Arrived → In treatment/Cancelled, or back to Confirmed (check-in undone); In treatment → Completed; No-show → Confirmed (marked by mistake / came late); Completed and Cancelled are final. Cancelled and No-show free the slot.
 - Waitlist is a separate list (`waitlist_entries`, M04-09), not an appointment status: a waitlisted patient has no time yet.

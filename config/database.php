@@ -57,6 +57,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // READ COMMITTED: every query sees the latest committed data and no gap locks are
+            // taken, so concurrent bookings can't deadlock on empty index ranges. Correctness
+            // of bookings/sequences comes from row locks (SlotGuard, NumberSequenceService).
+            'isolation_level' => env('DB_ISOLATION_LEVEL', 'READ COMMITTED'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80400 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),
@@ -77,6 +81,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // READ COMMITTED: every query sees the latest committed data and no gap locks are
+            // taken, so concurrent bookings can't deadlock on empty index ranges. Correctness
+            // of bookings/sequences comes from row locks (SlotGuard, NumberSequenceService).
+            'isolation_level' => env('DB_ISOLATION_LEVEL', 'READ COMMITTED'),
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 (PHP_VERSION_ID >= 80400 ? Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA) => env('MYSQL_ATTR_SSL_CA'),

@@ -54,7 +54,8 @@ Legend: **PK** primary key · **FK** foreign key · **UQ** unique · **IDX** ind
 
 Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, called inside the transaction that saves the appointment (it refuses to run outside one):
 1. Lock the doctor row, then the chair row (always this order → no deadlocks) `FOR UPDATE`, so concurrent bookings for that doctor/chair wait in line.
-2. Check overlap with a **locking read** (`sharedLock()`): `starts_at < :new_end AND ends_at > :new_start AND status NOT IN ('cancelled','no_show')`, skipping the appointment being moved. A plain SELECT before or during the lock waits would fix the REPEATABLE READ snapshot too early and miss a booking committed meanwhile — tests/Concurrency/DoubleBookingTest caught exactly that.
+2. Check overlap: `starts_at < :new_end AND ends_at > :new_start AND status NOT IN ('cancelled','no_show')`, skipping the appointment being moved. The connection is READ COMMITTED (see docs/02), so the check sees bookings committed while we waited for the lock; under REPEATABLE READ it did not, and gap locks caused deadlocks — both caught by tests/Concurrency/DoubleBookingTest.
+   BookAppointment / RescheduleAppointment then lock the patient row and refuse a patient already booked at that time (lock order: doctor → chair → appointment → patient).
 3. If none, save; otherwise throw `SlotTaken` (a ValidationException on `starts_at`, e.g. "Dr. Farhana Islam is already booked 10:00–10:30.").
 
 ## M05 Clinical

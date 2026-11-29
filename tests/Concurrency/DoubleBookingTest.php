@@ -144,6 +144,65 @@ it('books every slot when the times do not clash', function () {
         ->and(Appointment::where('doctor_id', $doctor)->count())->toBe(4);
 })->group('concurrency');
 
+it('never books one patient with two doctors at the same time', function () {
+    $env = [
+        'APP_ENV' => 'testing',
+        'DB_CONNECTION' => config('database.default'),
+        'DB_DATABASE' => config('database.connections.'.config('database.default').'.database'),
+    ];
+    $this->chair->update(['is_active' => false]); // no chairs in play: only the patient can clash
+    $goAt = (string) (microtime(true) + 3);
+
+    $results = Process::pool(function (Pool $pool) use ($env, $goAt) {
+        foreach ($this->doctors as $doctor) { // six desks, six doctors, one patient
+            $pool->path(base_path())->env($env)->timeout(120)->command([
+                PHP_BINARY, 'tests/Support/book-action-worker.php',
+                (string) $doctor->id, (string) $this->patient->id, (string) $this->type->id, BOOKING_DAY.' 15:00', $goAt,
+            ]);
+        }
+    })->start()->wait();
+
+    $answers = collect($results->collect())->map(function ($r) {
+        expect($r->successful())->toBeTrue($r->errorOutput());
+
+        return trim($r->output());
+    });
+
+    expect($answers->filter(fn ($a) => str_starts_with($a, 'booked')))->toHaveCount(1)
+        ->and($answers->filter(fn ($a) => $a === 'refused patient_id'))->toHaveCount(5)
+        ->and(Appointment::where('patient_id', $this->patient->id)->count())->toBe(1);
+})->group('concurrency');
+
+it('books unrelated patients with different doctors at the same time without deadlocks', function () {
+    $env = [
+        'APP_ENV' => 'testing',
+        'DB_CONNECTION' => config('database.default'),
+        'DB_DATABASE' => config('database.connections.'.config('database.default').'.database'),
+    ];
+    $this->chair->update(['is_active' => false]);
+    $patients = Patient::factory()->count(6)->create();
+    $goAt = (string) (microtime(true) + 3);
+
+    $results = Process::pool(function (Pool $pool) use ($env, $goAt, $patients) {
+        foreach ($this->doctors->values() as $i => $doctor) {
+            $pool->path(base_path())->env($env)->timeout(120)->command([
+                PHP_BINARY, 'tests/Support/book-action-worker.php',
+                (string) $doctor->id, (string) $patients[$i]->id, (string) $this->type->id, BOOKING_DAY.' 16:00', $goAt,
+            ]);
+        }
+    })->start()->wait();
+
+    try {
+        foreach ($results->collect() as $r) {
+            expect($r->successful())->toBeTrue($r->errorOutput())
+                ->and(trim($r->output()))->toStartWith('booked');
+        }
+    } finally {
+        Appointment::whereIn('patient_id', $patients->pluck('id'))->delete();
+        Patient::whereIn('id', $patients->pluck('id'))->delete();
+    }
+})->group('concurrency');
+
 it('refuses to check a slot outside the saving transaction', function () {
     expect(DB::transactionLevel())->toBe(0);
 

@@ -95,6 +95,36 @@ class AvailabilityService
     }
 
     /**
+     * The chair to use for [start, end): the one in the doctor's routine block covering
+     * that time if it is free, otherwise the first free usable chair. Null when the
+     * clinic has no chairs set up; false when every candidate chair is taken.
+     *
+     * @param  int|null  $ignoreAppointmentId  the appointment being moved
+     */
+    public function chairFor(Doctor $doctor, CarbonInterface $start, CarbonInterface $end, ?int $ignoreAppointmentId = null): int|null|false
+    {
+        $start = CarbonImmutable::parse($start);
+        $end = CarbonImmutable::parse($end);
+
+        $routineChair = null;
+        foreach ($this->hours->workingPeriods($doctor, $start) as $period) {
+            if ($start >= $period['start'] && $end <= $period['end']) {
+                $routineChair = $period['chair_id'];
+            }
+        }
+
+        $chairs = $routineChair !== null
+            ? [$routineChair]
+            : Chair::usable()->orderBy('sort_order')->orderBy('id')->pluck('id')->all();
+
+        $busy = Appointment::whereIn('chair_id', $chairs)->holdingSlot()->overlapping($start, $end)
+            ->when($ignoreAppointmentId, fn ($q) => $q->whereKeyNot($ignoreAppointmentId))
+            ->get()->groupBy('chair_id')->map(fn (Collection $a) => $this->busy($a));
+
+        return $this->freeChair($chairs, $busy, $start, $end);
+    }
+
+    /**
      * @param  Collection<int, Appointment>  $appointments
      * @return list<array{0: CarbonImmutable, 1: CarbonImmutable}>
      */

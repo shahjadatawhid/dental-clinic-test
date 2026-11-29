@@ -92,6 +92,11 @@ docs/
 - Concurrency is proven by `tests/Concurrency` (4 PHP processes × 25 numbers → 100 unique, gap-free). That suite doesn't use `RefreshDatabase` and cleans up after itself.
 - Prefix/format changes are audited. Confirm formats with the clinic (Q1, Q2) before real data. No admin screen yet — change via tinker or a later settings screen.
 
+### Database isolation and locking (bookings, numbers)
+- MySQL connections run in **READ COMMITTED** (`config/database.php`, `DB_ISOLATION_LEVEL`). Every query sees the latest committed data and InnoDB takes no gap locks. Under the default REPEATABLE READ, `tests/Concurrency/DoubleBookingTest` showed two *unrelated* bookings (different doctor, different patient) deadlocking on gap locks, and an early plain SELECT hiding a booking committed while waiting for a lock.
+- Correctness comes from row locks taken in a fixed order inside the saving transaction: doctor → chair → (appointment being moved) → patient. Then check, then insert.
+- New code that must not double-book or double-number follows the same pattern: lock the "owner" rows `FOR UPDATE`, check, save — all in one transaction — and gets a test in `tests/Concurrency`.
+
 ## Environments
 - **local** — developer machine, fictional seed data.
 - **staging** — same as production, fictional or anonymised data, for clinic review.
