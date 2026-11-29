@@ -6,6 +6,9 @@ use App\Enums\InvoiceItemStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\ReceiptStatus;
 use App\Models\Invoice;
+use App\Models\Patient;
+use App\Models\PaymentAllocation;
+use App\Models\Receipt;
 use App\Support\Money;
 
 /**
@@ -23,6 +26,38 @@ use App\Support\Money;
  */
 class BalanceService
 {
+    /**
+     * Where a patient stands:
+     *   due    = Σ balances of issued, unpaid bills
+     *   credit = money received but not on any bill yet (advances, overpayments)
+     *   net    = due − credit (what the patient really owes; negative = clinic owes them)
+     * Void receipts and void/draft bills don't count. (Opening balances, write-offs and
+     * refunds join this in phase 3.)
+     *
+     * @return array{due: string, credit: string, net: string}
+     */
+    public function forPatient(Patient $patient): array
+    {
+        $due = Money::add('0.00', ...Invoice::query()
+            ->where('patient_id', $patient->id)
+            ->whereIn('status', [InvoiceStatus::Issued->value, InvoiceStatus::PartiallyPaid->value])
+            ->pluck('balance')->map(fn ($b) => (string) $b)->all());
+
+        $received = Money::add('0.00', ...Receipt::query()
+            ->where('patient_id', $patient->id)->where('status', ReceiptStatus::Issued->value)
+            ->pluck('amount')->map(fn ($a) => (string) $a)->all());
+        $allocated = Money::add('0.00', ...PaymentAllocation::query()
+            ->whereHas('receipt', fn ($q) => $q->where('patient_id', $patient->id)->where('status', ReceiptStatus::Issued->value))
+            ->pluck('amount')->map(fn ($a) => (string) $a)->all());
+        $credit = Money::fromPaisa(Money::toPaisa($received) - Money::toPaisa($allocated));
+
+        return [
+            'due' => $due,
+            'credit' => $credit,
+            'net' => Money::fromPaisa(Money::toPaisa($due) - Money::toPaisa($credit)),
+        ];
+    }
+
     public function refreshInvoice(Invoice $invoice): Invoice
     {
         $subtotal = '0.00';

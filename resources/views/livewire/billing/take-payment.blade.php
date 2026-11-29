@@ -93,9 +93,7 @@ new class extends Component {
 
     private function dueFor(Patient $patient): string
     {
-        return Money::add('0.00', ...Invoice::where('patient_id', $patient->id)
-            ->whereIn('status', [InvoiceStatus::Issued->value, InvoiceStatus::PartiallyPaid->value])
-            ->pluck('balance')->map(fn ($b) => (string) $b)->all());
+        return app(\App\Services\BalanceService::class)->forPatient($patient)['due'];
     }
 
     public function with(): array
@@ -127,6 +125,7 @@ new class extends Component {
             'patient' => $patient,
             'unpaid' => $unpaid,
             'due' => $patient ? $this->dueFor($patient) : '0.00',
+            'patientCredit' => $patient ? app(\App\Services\BalanceService::class)->forPatient($patient)['credit'] : '0.00',
             'received' => Money::fromPaisa($received),
             'allocated' => Money::fromPaisa($allocated),
             'credit' => Money::fromPaisa(max(0, $received - $allocated)),
@@ -142,7 +141,9 @@ new class extends Component {
             <div class="flex flex-col gap-5">
                 <div>
                     <flux:heading size="lg">{{ __('Take payment') }}</flux:heading>
-                    <flux:subheading>{{ $patient->summary() }} · <span class="font-mono">{{ $patient->patient_code }}</span> · {{ __('owes :due', ['due' => Money::format($due)]) }}</flux:subheading>
+                    <flux:subheading>{{ $patient->summary() }} · <span class="font-mono">{{ $patient->patient_code }}</span> · {{ __('owes :due', ['due' => Money::format($due)]) }}
+                        @if (Money::toPaisa($patientCredit) > 0) · {{ __('advance :credit', ['credit' => Money::format($patientCredit)]) }} @endif
+                    </flux:subheading>
                 </div>
 
                 @if ($doneMessage)

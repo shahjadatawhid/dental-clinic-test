@@ -95,6 +95,8 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 
 Balance = opening_balance + Σ invoice totals (non-void) − Σ allocations − write-offs + refunds. Store `paid_total/balance` on invoices as cached values recalculated by `BalanceService` inside the same transaction.
 
+Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPatient()` → `due` (Σ balances of issued unpaid bills), `credit` (issued receipts − their allocations: advances and overpayments), `net` = due − credit. Opening balances, write-offs and refunds are added in phase 3.
+
 ## M08 Expenses
 
 | Table | Key columns |
