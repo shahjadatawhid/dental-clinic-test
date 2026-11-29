@@ -49,6 +49,7 @@ final class Menu
                 'heading' => 'Reports',
                 'items' => [
                     new MenuItem('Collection', 'chart-bar', 'reports.collection', 'reports.collection', ['reports.daily']),
+                    new MenuItem('Appointments report', 'presentation-chart-line', 'reports.appointments', 'reports.appointments', ['reports.daily']),
                 ],
             ],
 

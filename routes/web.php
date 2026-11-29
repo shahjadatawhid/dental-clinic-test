@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // M13 Reports
 Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->group(function () {
     Volt::route('collection', 'reports.collection')->middleware('permission:reports.daily')->name('collection');
+    Volt::route('appointments', 'reports.appointments')->middleware('permission:reports.daily')->name('appointments');
     Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 
