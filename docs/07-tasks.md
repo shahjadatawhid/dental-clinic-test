@@ -74,7 +74,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M04-10** (S) Appointments tab on patient profile · _M04-04, M03-06_
 
 ### M05 Clinical (basic)
-- [ ] **M05-01** (S) procedures + price history migrations; catalog CRUD; seed from P0-04 · _M01-10_
+- [x] **M05-01** (S) procedures + price history migrations; catalog CRUD; seed from P0-04 · _M01-10_ — `/procedures`; `App\Support\Money` (BDT strings, "1,500" → 1500.00); demo catalog with fictional prices until P0-04
 - [ ] **M05-02** (S) visits + treatments migrations/models · _M04-01, M05-01_
 - [ ] **M05-03** (S) Auto-open visit when appointment → In treatment 🧪 · _M05-02, M04-08_
 - [ ] **M05-04** (M) Visit screen: complaint, examination, diagnosis, notes · _M05-03_

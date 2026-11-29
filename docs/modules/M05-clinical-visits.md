@@ -8,7 +8,7 @@ What the doctor examined, found, planned, and did — with who/when on every ent
 ## Features
 ### Phase 1
 - Visit screen (opened from queue): chief complaint, examination, diagnosis, notes.
-- Procedure catalog (code, name, category, price, tooth-specific flag, settlement-eligible flag) with price history.
+- Procedure catalog (code, name, category, price, tooth-specific flag, settlement-eligible flag) with price history (`/procedures`, `SaveProcedure`): a price change needs a reason and takes effect today; `Procedure::priceOn($date)` for back-dated records; deactivate, never delete. The demo catalog (`ProcedureSeeder`) has **made-up prices** — replace with the clinic's list (P0-04 / Q13).
 - Add performed treatments (procedure, tooth, surface, price) → feed the invoice (M07).
 - Close visit → "Send to billing".
 

@@ -38,6 +38,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Clinical',
+                'items' => [
+                    new MenuItem('Procedures', 'clipboard-document-check', 'procedures.index', 'procedures.*', ['procedures.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Staff & schedules',
                 'items' => [
                     new MenuItem('Staff', 'identification', 'staff.index', 'staff.*', ['staff.view']),

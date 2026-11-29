@@ -27,6 +27,7 @@ class DemoDataSeeder extends Seeder
         $this->call([
             StaffSeeder::class,          // M02-06
             PatientSeeder::class,        // M03-07
+            ProcedureSeeder::class,      // M05-01 (fictional prices until the clinic's list, P0-04)
             AppointmentSeeder::class,    // M04 (needs StaffSeeder + PatientSeeder)
         ]);
     }
