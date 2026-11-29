@@ -42,6 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // M07 Billing
 Route::middleware(['auth', 'verified'])->group(function () {
+    Volt::route('closing', 'closing.index')->middleware('permission:closing.view')->name('closing.index');
     Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
     Route::get('bills/{invoice}/print', [PrintController::class, 'invoice'])->middleware('permission:invoices.view')->name('billing.invoice.print');

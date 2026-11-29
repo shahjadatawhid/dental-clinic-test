@@ -1,0 +1,212 @@
+<?php
+
+use App\Actions\Closing\CloseDay;
+use App\Enums\PaymentMethod;
+use App\Models\DailyClosing;
+use App\Services\DaySummary;
+use App\Support\Money;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
+use Livewire\Volt\Component;
+
+/*
+ * Daily closing: what was recorded per payment method, what the cashier counted, the
+ * difference, and closing the day. Below: recent closings.
+ */
+new #[Title('Daily closing')] class extends Component {
+    #[Url]
+    public string $date = '';
+
+    /** @var array<string, string> method => counted amount as typed */
+    public array $counted = [];
+
+    public string $notes = '';
+
+    public function mount(): void
+    {
+        Gate::authorize('closing.view');
+        if ($this->date === '' || strtotime($this->date) === false) {
+            $this->date = today()->toDateString();
+        }
+        $this->resetCounts();
+    }
+
+    public function updatedDate(): void
+    {
+        $this->resetCounts();
+        $this->resetErrorBag();
+    }
+
+    private function resetCounts(): void
+    {
+        $this->counted = collect(PaymentMethod::cases())->mapWithKeys(fn ($m) => [$m->value => ''])->all();
+        $this->notes = '';
+    }
+
+    public function closeDay(CloseDay $action): void
+    {
+        Gate::authorize('closing.create');
+        $this->resetErrorBag();
+
+        try {
+            $action->handle($this->date, $this->counted, $this->notes);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+        }
+    }
+
+    public function with(DaySummary $summaries): array
+    {
+        $day = Carbon::parse($this->date);
+        $summary = $summaries->for($day);
+        $closing = DailyClosing::with(['closer:id,name'])->whereDate('closing_date', $day->toDateString())->first();
+
+        // Live difference per method while counting (blank counts as 0).
+        $paisa = fn (?string $v) => ($n = Money::normalize((string) $v)) ? Money::toPaisa($n) : 0;
+        $rows = collect(PaymentMethod::cases())->map(function (PaymentMethod $m) use ($summary, $closing, $paisa) {
+            $expected = $summary['expected'][$m->value];
+            $counted = $closing?->isClosed() ? ($closing->counted[$m->value] ?? '0.00') : Money::fromPaisa($paisa($this->counted[$m->value] ?? ''));
+
+            return [
+                'method' => $m,
+                'expected' => $expected,
+                'counted' => $counted,
+                'difference' => Money::fromPaisa(Money::toPaisa($counted) - Money::toPaisa($expected)),
+            ];
+        });
+
+        return [
+            'day' => $day,
+            'summary' => $summary,
+            'closing' => $closing,
+            'rows' => $rows,
+            'countedTotal' => Money::add(...$rows->pluck('counted')->all()),
+            'differenceTotal' => Money::add(...$rows->pluck('difference')->all()),
+            'canClose' => Gate::allows('closing.create') && ! $closing?->isClosed() && ! $day->isFuture(),
+            'history' => DailyClosing::with('closer:id,name')->orderByDesc('closing_date')->limit(14)->get(),
+        ];
+    }
+}; ?>
+
+<div class="flex max-w-4xl flex-col gap-6 p-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <flux:heading size="xl" level="1">{{ __('Daily closing') }}</flux:heading>
+            <flux:subheading>{{ __('Count the money, compare with what was recorded, and close the day. A closed day’s money can’t be changed without reopening.') }}</flux:subheading>
+        </div>
+        <flux:input type="date" wire:model.live="date" :max="today()->toDateString()" class="max-w-44" />
+    </div>
+
+    @error('date')
+        <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+    @enderror
+
+    @if ($closing?->isClosed())
+        <flux:callout variant="success" icon="lock-closed"
+            :heading="__(':date closed by :name at :time', ['date' => $day->format('j M Y'), 'name' => $closing->closer?->name, 'time' => $closing->closed_at?->format('H:i')])">
+            @if ($closing->notes)
+                <flux:callout.text>{{ __('Note') }}: {{ $closing->notes }}</flux:callout.text>
+            @endif
+        </flux:callout>
+    @elseif ($closing && $closing->reopened_at)
+        <flux:callout variant="warning" icon="lock-open" :heading="__('Reopened: :reason', ['reason' => $closing->reopen_reason])" />
+    @endif
+
+    <form wire:submit="closeDay" class="flex flex-col gap-4">
+        <flux:card>
+            <flux:table>
+                <flux:table.columns>
+                    <flux:table.column>{{ __('Method') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('Recorded') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('Counted') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('Difference') }}</flux:table.column>
+                </flux:table.columns>
+                <flux:table.rows>
+                    @foreach ($rows as $row)
+                        @php $diff = Money::toPaisa($row['difference']); @endphp
+                        <flux:table.row :key="$row['method']->value">
+                            <flux:table.cell variant="strong">{{ $row['method']->label() }}</flux:table.cell>
+                            <flux:table.cell align="end">{{ Money::format($row['expected']) }}</flux:table.cell>
+                            <flux:table.cell align="end">
+                                @if ($canClose)
+                                    <flux:input wire:model.live.debounce.400ms="counted.{{ $row['method']->value }}" size="sm" class="ms-auto max-w-32" inputmode="decimal" placeholder="0" />
+                                    <flux:error name="counted.{{ $row['method']->value }}" />
+                                @else
+                                    {{ Money::format($row['counted']) }}
+                                @endif
+                            </flux:table.cell>
+                            <flux:table.cell align="end" @class(['font-medium', 'text-red-600' => $diff < 0, 'text-amber-600' => $diff > 0])>
+                                {{ $diff === 0 ? '—' : ($diff > 0 ? '+' : '').Money::format($row['difference']) }}
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                    <flux:table.row>
+                        <flux:table.cell variant="strong">{{ __('Total') }}</flux:table.cell>
+                        <flux:table.cell align="end" class="font-semibold">{{ Money::format($summary['expected_total']) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="font-semibold">{{ Money::format($countedTotal) }}</flux:table.cell>
+                        <flux:table.cell align="end" class="font-semibold">{{ Money::toPaisa($differenceTotal) === 0 ? '—' : Money::format($differenceTotal) }}</flux:table.cell>
+                    </flux:table.row>
+                </flux:table.rows>
+            </flux:table>
+            <flux:text class="mt-3 text-sm">
+                {{ trans_choice(':count receipt|:count receipts', $summary['receipt_count'], ['count' => $summary['receipt_count']]) }}
+                @if ($summary['void_count'] > 0) · {{ trans_choice(':count void receipt not counted|:count void receipts not counted', $summary['void_count'], ['count' => $summary['void_count']]) }} @endif
+            </flux:text>
+        </flux:card>
+
+        @if ($canClose)
+            <flux:textarea wire:model="notes" rows="2" :label="__('Note')" :description="__('Required when the count does not match.')" />
+            <flux:button type="submit" variant="primary" icon="lock-closed" class="self-start">{{ __('Close :date', ['date' => $day->format('j M')]) }}</flux:button>
+        @endif
+    </form>
+
+    <section class="flex flex-col gap-2">
+        <flux:heading size="lg">{{ __('The day’s receipts') }}</flux:heading>
+        <flux:card class="flex flex-col divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+            @forelse ($summary['receipts'] as $r)
+                <div @class(['flex justify-between gap-2 px-4 py-2 text-sm', 'text-zinc-400 line-through' => $r->status === \App\Enums\ReceiptStatus::Void]) wire:key="r{{ $r->id }}">
+                    <span><span class="font-mono">{{ $r->voucher_no }}</span> · {{ $r->patient->full_name }} · {{ $r->methods->map(fn ($m) => $m->method->label())->implode(' + ') }} · {{ $r->receiver?->name }}</span>
+                    <span class="font-medium">{{ Money::format($r->amount) }}</span>
+                </div>
+            @empty
+                <div class="px-4 py-2 text-sm text-zinc-500">{{ __('No money was recorded on this day.') }}</div>
+            @endforelse
+        </flux:card>
+    </section>
+
+    <section class="flex flex-col gap-2">
+        <flux:heading size="lg">{{ __('Recent closings') }}</flux:heading>
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>{{ __('Day') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Recorded') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Counted') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Difference') }}</flux:table.column>
+                <flux:table.column>{{ __('Closed by') }}</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @forelse ($history as $h)
+                    <flux:table.row :key="'h'.$h->id">
+                        <flux:table.cell>
+                            <flux:link wire:click.prevent="$set('date', '{{ $h->closing_date->toDateString() }}')" href="#">{{ $h->closing_date->format('D j M Y') }}</flux:link>
+                            @unless ($h->isClosed()) <flux:badge size="sm" color="amber">{{ $h->status->label() }}</flux:badge> @endunless
+                        </flux:table.cell>
+                        <flux:table.cell align="end">{{ Money::format($h->expected_total) }}</flux:table.cell>
+                        <flux:table.cell align="end">{{ Money::format($h->counted_total) }}</flux:table.cell>
+                        <flux:table.cell align="end" @class(['text-red-600' => Money::toPaisa($h->difference) < 0])>{{ Money::toPaisa($h->difference) === 0 ? '—' : Money::format($h->difference) }}</flux:table.cell>
+                        <flux:table.cell>{{ $h->closer?->name }}</flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="5" class="text-center text-zinc-500">{{ __('No days closed yet.') }}</flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </section>
+</div>
