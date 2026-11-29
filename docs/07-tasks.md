@@ -78,7 +78,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M05-02** (S) visits + treatments migrations/models · _M04-01, M05-01_ — `Visit`, `Treatment`, `VisitStatus`, `TreatmentStatus`, `Tooth` (FDI + surfaces)
 - [x] **M05-03** (S) Auto-open visit when appointment → In treatment 🧪 · _M05-02, M04-08_ — `OpenVisit` (forAppointment / direct)
 - [x] **M05-04** (M) Visit screen: complaint, examination, diagnosis, notes · _M05-03_ — + Visits tab on the patient profile
-- [ ] **M05-05** (M) Add performed treatments (procedure, tooth, surface, price) · _M05-04_
+- [x] **M05-05** (M) Add performed treatments (procedure, tooth, surface, price) · _M05-04_ — `RecordTreatment` (add / void); demo `VisitSeeder` (visits + treatments for past demo appointments)
 - [ ] **M05-06** (S) Close visit → appointment Completed → "ready for billing" flag · _M05-05_
 - [ ] **M05-07** (S) Clinical notes edit policy (author/permission; post-close edit audited) 🧪 · _M05-04_
 

@@ -1,7 +1,11 @@
 <?php
 
+use App\Actions\Visits\RecordTreatment;
 use App\Actions\Visits\UpdateVisitNotes;
+use App\Enums\TreatmentStatus;
+use App\Models\Procedure;
 use App\Models\Visit;
+use App\Support\Money;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Component;
@@ -45,12 +49,79 @@ new class extends Component {
         $this->savedAt = now()->format('H:i');
     }
 
+    /** New treatment form */
+    public array $treatment = ['procedure_id' => '', 'tooth_number' => '', 'surface' => '', 'price' => '', 'price_reason' => '', 'notes' => ''];
+
+    public ?int $voidingId = null;
+
+    public string $voidReason = '';
+
+    /** Picking a procedure fills in its catalog price for the visit date. */
+    public function updatedTreatmentProcedureId(): void
+    {
+        $procedure = Procedure::find($this->treatment['procedure_id']);
+        $this->treatment['price'] = $procedure ? $procedure->priceOn($this->visit->visit_date) : '';
+        $this->treatment['price_reason'] = '';
+    }
+
+    public function addTreatment(RecordTreatment $action): void
+    {
+        Gate::authorize('visits.create');
+        $this->resetErrorBag();
+
+        try {
+            $action->add($this->visit, $this->treatment);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError($field === 'visit' ? 'visit' : "treatment.{$field}", $messages[0]);
+            }
+
+            return;
+        }
+
+        $this->reset('treatment');
+    }
+
+    public function askVoid(int $id): void
+    {
+        Gate::authorize('visits.create');
+        $this->voidingId = $id;
+        $this->voidReason = '';
+        $this->resetErrorBag();
+    }
+
+    public function voidTreatment(RecordTreatment $action): void
+    {
+        Gate::authorize('visits.create');
+        $this->resetErrorBag();
+
+        try {
+            $action->void($this->visit->treatments()->findOrFail($this->voidingId), $this->voidReason);
+        } catch (ValidationException $e) {
+            $this->addError('voidReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->voidingId = null;
+    }
+
     public function with(): array
     {
         $visit = $this->visit->loadMissing(['patient', 'doctor.staff:id,full_name', 'appointment.type:id,name']);
+        $treatments = $visit->treatments()->with(['procedure:id,name,code,is_tooth_specific', 'creator:id,name'])->orderBy('id')->get();
+        $chosen = $this->treatment['procedure_id'] ? Procedure::find($this->treatment['procedure_id']) : null;
+        $catalogPrice = $chosen?->priceOn($visit->visit_date);
 
         return [
             'patient' => $visit->patient,
+            'treatments' => $treatments,
+            'total' => $treatments->where('status', TreatmentStatus::Done)->reduce(fn (string $sum, $t) => Money::add($sum, $t->price), '0.00'),
+            'procedures' => Procedure::active()->orderBy('category')->orderBy('name')->get(['id', 'code', 'name', 'category', 'is_tooth_specific']),
+            'chosen' => $chosen,
+            'priceDiffers' => $chosen && Money::normalize((string) $this->treatment['price']) !== null && Money::normalize((string) $this->treatment['price']) !== $catalogPrice,
+            'catalogPrice' => $catalogPrice,
+            'canTreat' => Gate::allows('visits.create') && $visit->isOpen(),
             'canEdit' => Gate::allows('visits.update') && $visit->isOpen(),
             'canSeePatient' => Gate::allows('patients.view'),
             'earlier' => Visit::query()
@@ -132,11 +203,75 @@ new class extends Component {
                 @endif
             </flux:card>
 
-            <flux:card class="flex flex-col gap-2">
-                <flux:heading size="lg">{{ __('Treatments') }}</flux:heading>
-                <flux:text class="text-sm">{{ __('Treatments done in this visit will be recorded here (next step).') }}</flux:text>
-            </flux:card>
         </form>
+
+        {{-- Treatments done in this visit (outside the notes form: their own submit) --}}
+        <flux:card class="flex flex-col gap-4 lg:col-span-2 lg:row-start-2">
+            <div class="flex items-center justify-between">
+                <flux:heading size="lg">{{ __('Treatments') }}</flux:heading>
+                <span class="text-sm font-medium">{{ __('Total') }}: {{ Money::format($total) }}</span>
+            </div>
+
+            <div class="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
+                @forelse ($treatments as $t)
+                    @php $voided = $t->status === TreatmentStatus::Voided; @endphp
+                    <div class="flex flex-wrap items-start justify-between gap-2 py-2" wire:key="t{{ $t->id }}">
+                        <div @class(['opacity-50' => $voided])>
+                            <div @class(['font-medium', 'line-through' => $voided])>{{ $t->describe() }}</div>
+                            <div class="text-xs text-zinc-500">
+                                {{ $t->creator?->name }}
+                                @if ($t->notes) · {{ $t->notes }} @endif
+                                @if ($t->isPriceOverridden()) · {{ __('catalog :price', ['price' => Money::format($t->catalog_price)]) }} @endif
+                                @if ($voided) · {{ __('Removed: :reason', ['reason' => $t->void_reason]) }} @endif
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span @class(['font-medium', 'line-through' => $voided])>{{ Money::format($t->price) }}</span>
+                            @if ($canTreat && ! $voided)
+                                <flux:button size="xs" variant="ghost" icon="x-mark" wire:click="askVoid({{ $t->id }})" :aria-label="__('Remove')" />
+                            @endif
+                        </div>
+                    </div>
+                    @if ($voidingId === $t->id)
+                        <form wire:submit="voidTreatment" class="flex flex-wrap items-end gap-2 pb-3" wire:key="void{{ $t->id }}">
+                            <flux:input wire:model="voidReason" size="sm" :label="__('Why remove it?')" :placeholder="__('e.g. entered by mistake')" class="min-w-64" />
+                            <flux:button type="submit" size="sm" variant="danger">{{ __('Remove') }}</flux:button>
+                            <flux:button size="sm" variant="ghost" wire:click="$set('voidingId', null)">{{ __('Keep') }}</flux:button>
+                            <flux:error name="voidReason" />
+                        </form>
+                    @endif
+                @empty
+                    <flux:text class="py-2 text-sm">{{ __('No treatments recorded yet.') }}</flux:text>
+                @endforelse
+            </div>
+
+            @if ($canTreat)
+                <form wire:submit="addTreatment" class="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                    <div class="grid gap-3 sm:grid-cols-6">
+                        <div class="sm:col-span-3">
+                            <flux:select wire:model.live="treatment.procedure_id" :label="__('Procedure')">
+                                <flux:select.option value="">{{ __('Choose…') }}</flux:select.option>
+                                @foreach ($procedures as $p)
+                                    <flux:select.option :value="$p->id">{{ $p->name }} ({{ $p->code }})</flux:select.option>
+                                @endforeach
+                            </flux:select>
+                        </div>
+                        <flux:input wire:model="treatment.tooth_number" :label="__('Tooth')" placeholder="36" maxlength="2"
+                            :description="$chosen?->is_tooth_specific ? __('Required') : null" />
+                        <flux:input wire:model="treatment.surface" :label="__('Surface')" placeholder="MO" maxlength="9" />
+                        <flux:input wire:model.live.blur="treatment.price" :label="__('Price (৳)')" inputmode="decimal" />
+                    </div>
+                    @if ($priceDiffers)
+                        <flux:input wire:model="treatment.price_reason" :label="__('Why a different price? (catalog :price)', ['price' => Money::format($catalogPrice)])" />
+                    @endif
+                    <flux:input wire:model="treatment.notes" :label="__('Note')" :placeholder="__('optional')" />
+                    @foreach (['procedure_id', 'tooth_number', 'surface', 'price', 'price_reason'] as $f)
+                        <flux:error :name="'treatment.'.$f" />
+                    @endforeach
+                    <flux:button type="submit" variant="primary" icon="plus" class="self-start">{{ __('Add treatment') }}</flux:button>
+                </form>
+            @endif
+        </flux:card>
 
         <aside class="flex flex-col gap-3">
             <flux:heading size="lg">{{ __('Earlier visits') }}</flux:heading>

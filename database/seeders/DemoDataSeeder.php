@@ -29,6 +29,7 @@ class DemoDataSeeder extends Seeder
             PatientSeeder::class,        // M03-07
             ProcedureSeeder::class,      // M05-01 (fictional prices until the clinic's list, P0-04)
             AppointmentSeeder::class,    // M04 (needs StaffSeeder + PatientSeeder)
+            VisitSeeder::class,          // M05-05 (after appointments + procedures)
         ]);
     }
 }
