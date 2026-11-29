@@ -6,7 +6,7 @@ use Livewire\Volt\Volt;
 
 Route::redirect('/', '/dashboard')->name('home');
 
-Route::view('dashboard', 'dashboard')
+Volt::route('dashboard', 'dashboard.home')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 

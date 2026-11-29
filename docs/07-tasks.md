@@ -102,7 +102,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M09-05** (S) Print day-end summary · _M09-03_
 
 ### M13 Reports (phase 1)
-- [ ] **M13-01** (M) Role-aware dashboard (today's appts, queue, collection) · _M04-07, M07-04_
+- [x] **M13-01** (M) Role-aware dashboard (today's appts, queue, collection) · _M04-07, M07-04_ — `dashboard.home`: front desk counts (appointments.view), doctor's own day (view_own + linked login), collected today (payments.view), ready for billing + owed (invoices.view), "yesterday not closed" reminder (closing.view); others → menu hint
 - [ ] **M13-02** (M) Daily collection report + Excel export · _M07-04_
 - [ ] **M13-03** (S) Appointments report (by status/doctor) · _M04-04_
 
