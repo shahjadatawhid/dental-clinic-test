@@ -123,7 +123,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ### M05 Clinical (full)
 - [x] **M05-08** (L) Patient timeline (visits, treatments, Rx, payments, lab, alerts; author + date) · _M05-05_ — Rx and lab added when M06 / M11 exist
-- [ ] **M05-09** (L) Dental chart component (FDI adult/child, conditions, surfaces) · _M05-02_
+- [x] **M05-09** (L) Dental chart component (FDI adult/child, conditions, surfaces) · _M05-02_
 - [ ] **M05-10** (S) Per-tooth history popup · _M05-09_
 - [ ] **M05-11** (M) Treatment plans: items, estimate, accept, progress · _M05-05_
 - [ ] **M05-12** (S) Link performed treatment to plan item · _M05-11_

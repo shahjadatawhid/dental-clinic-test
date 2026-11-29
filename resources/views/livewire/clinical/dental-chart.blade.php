@@ -1,0 +1,207 @@
+<?php
+
+use App\Actions\Clinical\DentalChart;
+use App\Enums\ToothCondition;
+use App\Models\Patient;
+use App\Models\Visit;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Livewire\Volt\Component;
+
+/*
+ * The dental chart (FDI): every tooth coloured by its latest finding. Click a tooth to see
+ * its history and, with visits.create, record a new finding (during a visit if one is
+ * given). Permanent and milk teeth; the default view follows the patient's age.
+ */
+new class extends Component {
+    public Patient $patient;
+
+    public ?int $visitId = null;
+
+    public string $dentition = 'adult'; // adult | child | both
+
+    public ?string $selected = null;
+
+    public array $form = ['condition' => 'caries', 'surfaces' => '', 'notes' => ''];
+
+    public ?int $voidingId = null;
+
+    public string $voidReason = '';
+
+    /** Upper and lower jaw as the dentist faces the patient: patient's right on the left. */
+    public const ADULT = [['18', '17', '16', '15', '14', '13', '12', '11', '21', '22', '23', '24', '25', '26', '27', '28'],
+        ['48', '47', '46', '45', '44', '43', '42', '41', '31', '32', '33', '34', '35', '36', '37', '38']];
+
+    public const CHILD = [['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'],
+        ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75']];
+
+    public function mount(Patient $patient, ?int $visitId = null): void
+    {
+        Gate::authorize('visits.view');
+        $this->patient = $patient;
+        $this->visitId = $visitId;
+        $age = $patient->age();
+        $this->dentition = $age === null || $age >= 13 ? 'adult' : ($age < 6 ? 'child' : 'both');
+    }
+
+    public function select(string $tooth): void
+    {
+        $this->selected = $tooth;
+        $this->voidingId = null;
+        $this->resetErrorBag();
+    }
+
+    public function record(DentalChart $chart): void
+    {
+        Gate::authorize('visits.create');
+        $this->resetErrorBag();
+        $visit = $this->visitId ? Visit::where('patient_id', $this->patient->id)->find($this->visitId) : null;
+
+        try {
+            $chart->record($this->patient, [...$this->form, 'tooth_number' => $this->selected], $visit);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError("form.{$field}", $messages[0]);
+            }
+
+            return;
+        }
+        $this->form['surfaces'] = '';
+        $this->form['notes'] = '';
+    }
+
+    public function askVoid(int $id): void
+    {
+        Gate::authorize('visits.create');
+        $this->voidingId = $id;
+        $this->voidReason = '';
+    }
+
+    public function void(DentalChart $chart): void
+    {
+        Gate::authorize('visits.create');
+        $this->resetErrorBag();
+        try {
+            $chart->void($this->patient->toothRecords()->findOrFail($this->voidingId), $this->voidReason);
+        } catch (ValidationException $e) {
+            $this->addError('voidReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->voidingId = null;
+    }
+
+    public function with(DentalChart $chart): array
+    {
+        return [
+            'current' => $chart->current($this->patient),
+            'history' => $this->selected ? $chart->history($this->patient, $this->selected) : collect(),
+            'conditions' => ToothCondition::cases(),
+            'canWrite' => Gate::allows('visits.create') && $this->patient->merged_into_id === null,
+            'rows' => match ($this->dentition) {
+                'child' => self::CHILD,
+                'both' => [self::ADULT[0], self::CHILD[0], self::CHILD[1], self::ADULT[1]],
+                default => self::ADULT,
+            },
+        ];
+    }
+}; ?>
+
+<div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <flux:heading size="lg">{{ __('Dental chart') }}</flux:heading>
+        <flux:radio.group wire:model.live="dentition" variant="segmented" size="sm">
+            <flux:radio value="adult" :label="__('Permanent')" />
+            <flux:radio value="child" :label="__('Milk teeth')" />
+            <flux:radio value="both" :label="__('Both')" />
+        </flux:radio.group>
+    </div>
+
+    <div class="overflow-x-auto">
+        <div class="mx-auto flex w-max flex-col gap-1 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+            @foreach ($rows as $r => $teeth)
+                @if ($r === intdiv(count($rows), 2))
+                    <div class="my-1 border-t-2 border-dashed border-zinc-300 dark:border-zinc-600"></div>
+                @endif
+                <div class="flex justify-center gap-1">
+                    @foreach ($teeth as $i => $t)
+                        @php
+                            $finding = $current[$t] ?? null;
+                            $cond = $finding?->condition ?? \App\Enums\ToothCondition::Healthy;
+                            $midline = $i === intdiv(count($teeth), 2);
+                        @endphp
+                        <button type="button" wire:key="tooth-{{ $t }}" wire:click="select('{{ $t }}')"
+                            title="{{ $t }}{{ $finding ? ' — '.$cond->label().($finding->surfaces ? ' '.$finding->surfaces : '') : '' }}"
+                            @class(['flex h-12 w-10 flex-col items-center justify-between rounded-md border-2 py-0.5 text-[10px] leading-none', $cond->classes(), 'ms-3' => $midline, 'ring-2 ring-indigo-500 ring-offset-1' => $selected === $t])>
+                            <span class="font-mono text-zinc-500">{{ $t }}</span>
+                            <span class="text-xs font-bold">{{ $cond->mark() }}</span>
+                            <span>{{ $finding?->surfaces }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            @endforeach
+        </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 text-xs">
+        @foreach ($conditions as $c)
+            @if ($c !== \App\Enums\ToothCondition::Healthy)
+                <span @class(['rounded border px-1.5 py-0.5', $c->classes()])><b>{{ $c->mark() }}</b> {{ $c->label() }}</span>
+            @endif
+        @endforeach
+    </div>
+
+    @if ($selected)
+        <flux:card class="flex flex-col gap-3">
+            <flux:heading>{{ __('Tooth :t', ['t' => $selected]) }}
+                @if (\App\Support\Tooth::isMilkTooth($selected))
+                    <flux:badge size="sm">{{ __('milk tooth') }}</flux:badge>
+                @endif
+            </flux:heading>
+
+            <div class="flex flex-col divide-y divide-zinc-100 text-sm dark:divide-zinc-800">
+                @forelse ($history as $h)
+                    <div @class(['flex flex-wrap items-start justify-between gap-2 py-1.5', 'text-zinc-400 line-through' => $h->voided_at]) wire:key="th{{ $h->id }}">
+                        <span>
+                            <span class="font-medium">{{ $h->condition->label() }}</span>
+                            {{ $h->surfaces ? '('.$h->surfaces.')' : '' }}
+                            · {{ $h->recorded_on->format('j M Y') }} · {{ $h->creator?->name }}
+                            {{ $h->notes ? '· '.$h->notes : '' }}
+                            {{ $h->voided_at ? '· '.__('removed: :reason', ['reason' => $h->void_reason]) : '' }}
+                        </span>
+                        @if ($canWrite && ! $h->voided_at)
+                            <flux:button size="xs" variant="ghost" wire:click="askVoid({{ $h->id }})">{{ __('Remove') }}</flux:button>
+                        @endif
+                    </div>
+                    @if ($voidingId === $h->id)
+                        <form wire:submit="void" class="flex flex-wrap items-end gap-2 py-2" wire:key="tv{{ $h->id }}">
+                            <flux:input wire:model="voidReason" size="sm" :label="__('Why remove it?')" class="min-w-56" />
+                            <flux:button type="submit" size="sm" variant="danger">{{ __('Remove') }}</flux:button>
+                            <flux:error name="voidReason" />
+                        </form>
+                    @endif
+                @empty
+                    <div class="py-1.5 text-zinc-500">{{ __('Nothing recorded for this tooth.') }}</div>
+                @endforelse
+            </div>
+
+            @if ($canWrite)
+                <form wire:submit="record" class="grid gap-3 border-t border-zinc-200 pt-3 sm:grid-cols-4 dark:border-zinc-700">
+                    <flux:select wire:model.live="form.condition" size="sm" :label="__('Finding')">
+                        @foreach ($conditions as $c)
+                            <flux:select.option :value="$c->value">{{ $c->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:input wire:model="form.surfaces" size="sm" :label="__('Surfaces')" placeholder="MO" maxlength="9" />
+                    <flux:input wire:model="form.notes" size="sm" :label="__('Note')" />
+                    <div class="flex items-end"><flux:button type="submit" size="sm" variant="primary" icon="plus">{{ __('Record') }}</flux:button></div>
+                    <div class="sm:col-span-4">
+                        @foreach (['tooth_number', 'condition', 'surfaces', 'notes'] as $f)
+                            <flux:error :name="'form.'.$f" />
+                        @endforeach
+                    </div>
+                </form>
+            @endif
+        </flux:card>
+    @endif
+</div>
