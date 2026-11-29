@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Visits\CloseVisit;
 use App\Actions\Visits\RecordTreatment;
 use App\Actions\Visits\UpdateVisitNotes;
 use App\Enums\TreatmentStatus;
@@ -80,6 +81,26 @@ new class extends Component {
         }
 
         $this->reset('treatment');
+    }
+
+    /** Close the visit (and complete its appointment); back to the doctor's queue. */
+    public function closeVisit(CloseVisit $action): void
+    {
+        Gate::authorize('visits.update');
+        $this->resetErrorBag();
+
+        try {
+            $this->visit = $action->handle($this->visit);
+        } catch (ValidationException $e) {
+            $this->addError('visit', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+
+        $this->modal('close-visit')->close();
+        if (Gate::any(['appointments.view', 'appointments.view_own'])) {
+            $this->redirectRoute('appointments.my-queue', navigate: true);
+        }
     }
 
     public function askVoid(int $id): void
@@ -168,8 +189,39 @@ new class extends Component {
             @can('appointments.view_own')
                 <flux:button icon="queue-list" :href="route('appointments.my-queue')" wire:navigate>{{ __('My queue') }}</flux:button>
             @endcan
+            @if ($canEdit)
+                <flux:modal.trigger name="close-visit">
+                    <flux:button variant="primary" icon="check-circle">{{ __('Close visit') }}</flux:button>
+                </flux:modal.trigger>
+            @endif
         </div>
     </div>
+
+    @if ($visit->billing_status)
+        <flux:callout icon="banknotes" :heading="$visit->billing_status->label()" />
+    @endif
+
+    @if ($canEdit)
+    <flux:modal name="close-visit" class="w-full max-w-md">
+        <div class="flex flex-col gap-4">
+            <flux:heading size="lg">{{ __('Close this visit?') }}</flux:heading>
+            <flux:text>
+                @if ($treatments->where('status', \App\Enums\TreatmentStatus::Done)->isNotEmpty())
+                    {{ trans_choice(':count treatment (:total) will go to reception for billing.|:count treatments (:total) will go to reception for billing.',
+                        $treatments->where('status', \App\Enums\TreatmentStatus::Done)->count(),
+                        ['count' => $treatments->where('status', \App\Enums\TreatmentStatus::Done)->count(), 'total' => Money::format($total)]) }}
+                @else
+                    {{ __('No treatments were recorded, so there is nothing to bill.') }}
+                @endif
+                {{ __('Notes can still be corrected later, with a reason.') }}
+            </flux:text>
+            <div class="flex gap-2">
+                <flux:button variant="primary" wire:click="closeVisit">{{ __('Close visit') }}</flux:button>
+                <flux:modal.close><flux:button variant="ghost">{{ __('Not yet') }}</flux:button></flux:modal.close>
+            </div>
+        </div>
+    </flux:modal>
+    @endif
 
     @error('visit')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />

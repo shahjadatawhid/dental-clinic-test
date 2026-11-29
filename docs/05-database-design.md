@@ -62,7 +62,7 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 
 | Table | Key columns |
 |-------|-------------|
-| `visits` | patient_id, appointment_id nullable UQ (one visit per appointment), doctor_id, visit_date, chief_complaint, examination, diagnosis, notes, status (open/closed), closed_at, closed_by — never deleted |
+| `visits` | patient_id, appointment_id nullable UQ (one visit per appointment), doctor_id, visit_date, chief_complaint, examination, diagnosis, notes, status (open/closed), closed_at, closed_by, billing_status (ready/none/billed) — never deleted |
 | `procedures` | code UQ, name, category (`ProcedureCategory`), default_price decimal(12,2), is_tooth_specific, is_settlement_eligible, is_active, notes — never deleted |
 | `procedure_price_history` | procedure_id, price, effective_from, reason, created_by (who changed it) — rows only added |
 | `treatment_plans` | patient_id, doctor_id, title, status (proposed/accepted/in_progress/done/cancelled), estimated_total |

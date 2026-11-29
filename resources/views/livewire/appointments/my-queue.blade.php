@@ -2,6 +2,7 @@
 
 use App\Actions\Appointments\CompleteAppointment;
 use App\Actions\Appointments\StartTreatment;
+use App\Actions\Visits\CloseVisit;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Doctor;
@@ -57,10 +58,22 @@ new #[Title('My queue')] class extends Component {
         $this->act(fn () => $action->handle($this->mine($id)), fn ($a) => __('Now with :name.', ['name' => $a->displayName()]));
     }
 
-    public function complete(int $id, CompleteAppointment $action): void
+    /** Done: closes the open visit (which completes the appointment and flags billing), or just completes. */
+    public function complete(int $id, CompleteAppointment $action, CloseVisit $closeVisit): void
     {
         Gate::authorize('appointments.update');
-        $this->act(fn () => $action->handle($this->mine($id)), fn ($a) => __(':name is done.', ['name' => $a->displayName()]));
+        $appointment = $this->mine($id);
+
+        $this->act(function () use ($appointment, $action, $closeVisit) {
+            if ($appointment->visit?->isOpen()) {
+                Gate::authorize('visits.update');
+                $closeVisit->handle($appointment->visit);
+
+                return $appointment->fresh();
+            }
+
+            return $action->handle($appointment);
+        }, fn ($a) => __(':name is done.', ['name' => $a->displayName()]));
     }
 
     private function act(callable $action, callable $message): void

@@ -180,6 +180,14 @@ new #[Title('Today\'s queue')] class extends Component {
             'inTreatment' => $today->where('status', AppointmentStatus::InTreatment)->sortBy('started_at')->values(),
             'done' => $today->whereIn('status', [AppointmentStatus::Completed, AppointmentStatus::NoShow, AppointmentStatus::Cancelled])
                 ->groupBy(fn ($a) => $a->status->value)->map->count(),
+            // Closed visits waiting for a bill: who and how much (no clinical detail).
+            'readyForBilling' => Gate::allows('invoices.view')
+                ? \App\Models\Visit::readyForBilling()
+                    ->with(['patient:id,full_name,patient_code', 'doctor.staff:id,full_name'])
+                    ->withSum('doneTreatments as total', 'price')
+                    ->orderBy('closed_at')
+                    ->get()
+                : collect(),
             'can' => [
                 'update' => Gate::allows('appointments.update'),
                 'cancel' => Gate::allows('appointments.cancel'),
@@ -337,6 +345,26 @@ new #[Title('Today\'s queue')] class extends Component {
             </flux:card>
         </section>
     </div>
+
+    @can('invoices.view')
+        <section class="flex flex-col gap-2">
+            <flux:heading size="lg">{{ __('Ready for billing') }} <flux:badge size="sm">{{ $readyForBilling->count() }}</flux:badge></flux:heading>
+            <flux:card class="flex flex-col divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+                @forelse ($readyForBilling as $v)
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm" wire:key="rb{{ $v->id }}">
+                        <span>
+                            <span class="font-medium">{{ $v->patient->full_name }}</span>
+                            <span class="font-mono text-xs text-zinc-500">{{ $v->patient->patient_code }}</span>
+                            · {{ $v->doctor->staff->full_name }} · {{ __('closed :time', ['time' => $v->closed_at?->format('j M H:i')]) }}
+                        </span>
+                        <span class="font-medium">{{ \App\Support\Money::format($v->total ?? '0') }}</span>
+                    </div>
+                @empty
+                    <div class="px-4 py-2 text-sm text-zinc-500">{{ __('No visits waiting for a bill.') }}</div>
+                @endforelse
+            </flux:card>
+        </section>
+    @endcan
 
     {{-- Walk-in: book from now and check in, in one step --}}
     <flux:modal name="walk-in" class="w-full max-w-lg">

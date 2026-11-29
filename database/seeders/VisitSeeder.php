@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\BillingStatus;
 use App\Enums\VisitStatus;
 use App\Models\Appointment;
 use App\Models\Procedure;
@@ -63,7 +64,12 @@ class VisitSeeder extends Seeder
                 }
 
                 if ($a->status === AppointmentStatus::Completed) {
-                    $visit->forceFill(['status' => VisitStatus::Closed, 'closed_at' => $a->completed_at ?? $a->ends_at])->save();
+                    // Today's visits wait for reception's bill; older demo visits predate billing (M07).
+                    $visit->forceFill([
+                        'status' => VisitStatus::Closed,
+                        'closed_at' => $a->completed_at ?? $a->ends_at,
+                        'billing_status' => $a->starts_at->isToday() ? BillingStatus::Ready : null,
+                    ])->save();
                 }
             });
     }

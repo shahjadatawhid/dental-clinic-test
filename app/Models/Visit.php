@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\BillingStatus;
 use App\Enums\TreatmentStatus;
 use App\Enums\VisitStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasUserstamps;
 use Database\Factories\VisitFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property VisitStatus $status
  * @property Carbon|null $closed_at
  * @property int|null $closed_by
+ * @property BillingStatus|null $billing_status
  * @property int|null $created_by
  * @property-read Patient $patient
  * @property-read Appointment|null $appointment
@@ -50,6 +53,7 @@ class Visit extends Model
             'visit_date' => 'date',
             'status' => VisitStatus::class,
             'closed_at' => 'datetime',
+            'billing_status' => BillingStatus::class,
         ];
     }
 
@@ -81,6 +85,16 @@ class Visit extends Model
     public function doneTreatments(): HasMany
     {
         return $this->hasMany(Treatment::class)->where('status', TreatmentStatus::Done->value);
+    }
+
+    /**
+     * Closed visits waiting for reception to make the bill (M07).
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeReadyForBilling(Builder $query): void
+    {
+        $query->where('billing_status', BillingStatus::Ready->value);
     }
 
     public function isOpen(): bool

@@ -79,7 +79,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M05-03** (S) Auto-open visit when appointment → In treatment 🧪 · _M05-02, M04-08_ — `OpenVisit` (forAppointment / direct)
 - [x] **M05-04** (M) Visit screen: complaint, examination, diagnosis, notes · _M05-03_ — + Visits tab on the patient profile
 - [x] **M05-05** (M) Add performed treatments (procedure, tooth, surface, price) · _M05-04_ — `RecordTreatment` (add / void); demo `VisitSeeder` (visits + treatments for past demo appointments)
-- [ ] **M05-06** (S) Close visit → appointment Completed → "ready for billing" flag · _M05-05_
+- [x] **M05-06** (S) Close visit → appointment Completed → "ready for billing" flag · _M05-05_ — `CloseVisit`, `BillingStatus`, "Ready for billing" on Today's queue
 - [ ] **M05-07** (S) Clinical notes edit policy (author/permission; post-close edit audited) 🧪 · _M05-04_
 
 ### M07 Billing (basic)
