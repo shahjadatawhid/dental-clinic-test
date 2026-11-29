@@ -100,6 +100,18 @@ class Patient extends Model
         return $this->hasMany(Treatment::class);
     }
 
+    /** @return HasMany<PatientAlert, $this> */
+    public function alerts(): HasMany
+    {
+        return $this->hasMany(PatientAlert::class);
+    }
+
+    /** @return HasMany<MedicalHistoryEntry, $this> */
+    public function medicalHistory(): HasMany
+    {
+        return $this->hasMany(MedicalHistoryEntry::class);
+    }
+
     /** @return HasMany<Invoice, $this> */
     public function invoices(): HasMany
     {

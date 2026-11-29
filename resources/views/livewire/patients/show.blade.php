@@ -37,6 +37,7 @@ new class extends Component {
     {
         $tabs = [
             'overview' => ['label' => __('Overview'), 'module' => null, 'can' => ['patients.view']],
+            'medical' => ['label' => __('Medical'), 'module' => null, 'can' => ['patients.view_alerts', 'patients.view_clinical']],
             'appointments' => ['label' => __('Appointments'), 'module' => 'M04', 'can' => ['appointments.view', 'appointments.view_own']],
             'visits' => ['label' => __('Visits'), 'module' => 'M05', 'can' => ['visits.view']],
             'billing' => ['label' => __('Billing'), 'module' => 'M07', 'can' => ['invoices.view', 'invoices.view_own']],
@@ -306,6 +307,8 @@ new class extends Component {
         @if ($canBook)
             <livewire:appointments.book />
         @endif
+    @elseif ($tab === 'medical')
+        <livewire:patients.medical :patient="$patient" :key="'medical-'.$patient->id" />
     @elseif ($tab === 'billing')
         <div class="flex flex-col gap-6">
             <div class="flex flex-wrap items-center justify-between gap-4">

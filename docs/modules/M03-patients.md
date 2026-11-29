@@ -19,6 +19,7 @@ Register, find, and maintain patient records; the patient profile is the hub tha
 - Patient profile page with tabs: Overview · Timeline · Appointments · Visits · Dental chart · Prescriptions · Billing · Lab · Files.
 - Alerts banner (allergies, conditions) on profile and visit screens, each with date + who recorded + source. *(Phase 2)*
 - Medical history and consent records. *(Phase 2)*
+  - Profile → Medical tab (`patients.medical`): alerts for `patients.view_alerts` (reception too, for safety), history for `patients.view_clinical`; adding / resolving / editing / removing needs `patients.update_clinical` (doctors). `MedicalRecords` action; alerts resolved and history removed with a reason, never deleted; active alerts sorted high → low.
 
 ## Business rules
 - Age can be entered when DOB unknown; store `age_years` + date recorded.
