@@ -149,7 +149,7 @@ new class extends Component {
     public function with(): array
     {
         $plans = $this->patient->treatmentPlans()
-            ->with(['items.procedure:id,name', 'doctor.staff:id,full_name', 'decider:id,name'])
+            ->with(['items.procedure:id,name', 'items.treatment.visit:id,visit_date', 'doctor.staff:id,full_name', 'decider:id,name'])
             ->latest('id')->get()
             ->sortBy(fn (TreatmentPlan $p) => $p->status->isOpen() ? 0 : 1)->values();
         $user = auth()->user();
@@ -233,6 +233,9 @@ new class extends Component {
                             <span @class(['line-through' => $it->status === \App\Enums\PlanItemStatus::Cancelled])>{{ $it->describe() }}</span>
                             {{ $it->notes ? '· '.$it->notes : '' }}
                             {{ $it->cancel_reason ? '· '.__('cancelled: :reason', ['reason' => $it->cancel_reason]) : '' }}
+                            @if ($it->treatment)
+                                · <flux:link :href="route('visits.show', $it->treatment->visit_id)" wire:navigate>{{ __('done :date', ['date' => $it->treatment->visit->visit_date->format('j M Y')]) }}</flux:link>
+                            @endif
                         </span>
                         <span class="flex items-center gap-2">
                             <span class="tabular-nums">{{ \App\Support\Money::format($it->estimated_price) }}</span>

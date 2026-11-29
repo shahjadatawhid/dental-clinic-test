@@ -14,6 +14,7 @@ use App\Support\Audit;
 use App\Support\Money;
 use App\Support\Tooth;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -151,6 +152,37 @@ class TreatmentPlans
         });
     }
 
+    /** The treatment that did this item was removed: the item is planned again. */
+    public function reopenItem(TreatmentPlanItem $item): TreatmentPlan
+    {
+        return DB::transaction(function () use ($item) {
+            $plan = $this->locked($item->plan);
+            $item = $plan->items()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            if ($item->status === PlanItemStatus::Done) {
+                $item->forceFill(['status' => PlanItemStatus::Planned, 'completed_at' => null])->save();
+            }
+
+            return $this->refresh($plan);
+        });
+    }
+
+    /**
+     * Items still to do in plans the patient accepted — offered when recording a
+     * treatment in a visit.
+     *
+     * @return Collection<int, TreatmentPlanItem>
+     */
+    public function openItems(Patient $patient): Collection
+    {
+        return TreatmentPlanItem::query()
+            ->with(['procedure:id,name', 'plan:id,title'])
+            ->where('status', PlanItemStatus::Planned->value)
+            ->whereHas('plan', fn ($q) => $q->where('patient_id', $patient->id)
+                ->whereIn('status', [TreatmentPlanStatus::Accepted->value, TreatmentPlanStatus::InProgress->value]))
+            ->orderBy('treatment_plan_id')->orderBy('sequence')->orderBy('id')
+            ->get();
+    }
+
     /** The patient agreed (note: who agreed, e.g. "mother, by phone"). */
     public function accept(TreatmentPlan $plan, ?string $note = null): TreatmentPlan
     {
@@ -186,15 +218,15 @@ class TreatmentPlans
         $counted = $plan->items->where('status', '!=', PlanItemStatus::Cancelled);
         $plan->estimated_total = Money::add('0', ...$counted->map(fn (TreatmentPlanItem $i) => (string) $i->estimated_price)->values()->all());
 
-        if ($plan->status->isAgreed()) {
+        if ($plan->status->isAgreed() || $plan->status === TreatmentPlanStatus::Done) {
             $done = $counted->where('status', PlanItemStatus::Done)->count();
             $status = match (true) {
                 $counted->isNotEmpty() && $done === $counted->count() => TreatmentPlanStatus::Done,
                 $done > 0 => TreatmentPlanStatus::InProgress,
                 default => TreatmentPlanStatus::Accepted,
             };
+            $plan->completed_at = $status === TreatmentPlanStatus::Done ? ($plan->status === TreatmentPlanStatus::Done ? $plan->completed_at : now()) : null;
             $plan->status = $status;
-            $plan->completed_at = $status === TreatmentPlanStatus::Done ? now() : null;
         }
         $plan->save();
 

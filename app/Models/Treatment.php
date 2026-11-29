@@ -32,6 +32,8 @@ use Illuminate\Support\Carbon;
  * @property-read Patient $patient
  * @property-read Doctor $doctor
  * @property-read Procedure $procedure
+ * @property int|null $treatment_plan_item_id
+ * @property-read TreatmentPlanItem|null $planItem
  */
 class Treatment extends Model
 {
@@ -75,6 +77,12 @@ class Treatment extends Model
     public function procedure(): BelongsTo
     {
         return $this->belongsTo(Procedure::class);
+    }
+
+    /** The treatment plan item this treatment carried out (M05-12). @return BelongsTo<TreatmentPlanItem, $this> */
+    public function planItem(): BelongsTo
+    {
+        return $this->belongsTo(TreatmentPlanItem::class, 'treatment_plan_item_id');
     }
 
     /** @param  Builder<self>  $query */

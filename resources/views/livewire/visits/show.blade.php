@@ -3,6 +3,7 @@
 use App\Actions\Visits\AmendVisitNotes;
 use App\Actions\Visits\CloseVisit;
 use App\Authorization\VisitAccess;
+use App\Actions\Clinical\TreatmentPlans;
 use App\Actions\Visits\RecordTreatment;
 use App\Actions\Visits\UpdateVisitNotes;
 use App\Enums\TreatmentStatus;
@@ -87,7 +88,7 @@ new class extends Component {
     }
 
     /** New treatment form */
-    public array $treatment = ['procedure_id' => '', 'tooth_number' => '', 'surface' => '', 'price' => '', 'price_reason' => '', 'notes' => ''];
+    public array $treatment = ['treatment_plan_item_id' => '', 'procedure_id' => '', 'tooth_number' => '', 'surface' => '', 'price' => '', 'price_reason' => '', 'notes' => ''];
 
     public ?int $voidingId = null;
 
@@ -99,6 +100,25 @@ new class extends Component {
         $procedure = Procedure::find($this->treatment['procedure_id']);
         $this->treatment['price'] = $procedure ? $procedure->priceOn($this->visit->visit_date) : '';
         $this->treatment['price_reason'] = '';
+    }
+
+    /** Picking a plan item fills in what was planned and the agreed estimate. */
+    public function updatedTreatmentTreatmentPlanItemId(): void
+    {
+        $item = app(TreatmentPlans::class)->openItems($this->visit->patient)->firstWhere('id', (int) $this->treatment['treatment_plan_item_id']);
+        if ($item === null) {
+            $this->treatment['treatment_plan_item_id'] = '';
+
+            return;
+        }
+        $this->treatment = [
+            ...$this->treatment,
+            'procedure_id' => (string) $item->procedure_id,
+            'tooth_number' => (string) $item->tooth_number,
+            'surface' => (string) $item->surface,
+            'price' => (string) $item->estimated_price,
+            'price_reason' => '',
+        ];
     }
 
     public function addTreatment(RecordTreatment $action): void
@@ -166,7 +186,9 @@ new class extends Component {
     public function with(): array
     {
         $visit = $this->visit->loadMissing(['patient', 'doctor.staff:id,full_name', 'appointment.type:id,name']);
-        $treatments = $visit->treatments()->with(['procedure:id,name,code,is_tooth_specific', 'creator:id,name'])->orderBy('id')->get();
+        $treatments = $visit->treatments()->with(['procedure:id,name,code,is_tooth_specific', 'creator:id,name', 'planItem.plan:id,title'])->orderBy('id')->get();
+        $planItems = $visit->isOpen() ? app(TreatmentPlans::class)->openItems($visit->patient) : collect();
+        $chosenItem = $planItems->firstWhere('id', (int) $this->treatment['treatment_plan_item_id']);
         $chosen = $this->treatment['procedure_id'] ? Procedure::find($this->treatment['procedure_id']) : null;
         $catalogPrice = $chosen?->priceOn($visit->visit_date);
         $mayWriteNotes = VisitAccess::mayWrite(auth()->user(), $visit, 'visits.update');
@@ -177,7 +199,10 @@ new class extends Component {
             'total' => $treatments->where('status', TreatmentStatus::Done)->reduce(fn (string $sum, $t) => Money::add($sum, $t->price), '0.00'),
             'procedures' => Procedure::active()->orderBy('category')->orderBy('name')->get(['id', 'code', 'name', 'category', 'is_tooth_specific']),
             'chosen' => $chosen,
-            'priceDiffers' => $chosen && Money::normalize((string) $this->treatment['price']) !== null && Money::normalize((string) $this->treatment['price']) !== $catalogPrice,
+            'priceDiffers' => $chosen && Money::normalize((string) $this->treatment['price']) !== null && Money::normalize((string) $this->treatment['price']) !== $catalogPrice
+                && ! ($chosenItem && Money::normalize((string) $this->treatment['price']) === Money::normalize((string) $chosenItem->estimated_price)),
+            'planItems' => $planItems,
+            'chosenItem' => $chosenItem,
             'catalogPrice' => $catalogPrice,
             'canTreat' => VisitAccess::mayWrite(auth()->user(), $visit, 'visits.create') && $visit->isOpen(),
             'canEdit' => $mayWriteNotes && $visit->isOpen(),
@@ -355,6 +380,7 @@ new class extends Component {
                                 {{ $t->creator?->name }}
                                 @if ($t->notes) · {{ $t->notes }} @endif
                                 @if ($t->isPriceOverridden()) · {{ __('catalog :price', ['price' => Money::format($t->catalog_price)]) }} @endif
+                                @if ($t->planItem) · {{ __('plan: :title', ['title' => $t->planItem->plan->title]) }} @endif
                                 @if ($voided) · {{ __('Removed: :reason', ['reason' => $t->void_reason]) }} @endif
                             </div>
                         </div>
@@ -380,6 +406,14 @@ new class extends Component {
 
             @if ($canTreat)
                 <form wire:submit="addTreatment" class="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                    @if ($planItems->isNotEmpty())
+                        <flux:select wire:model.live="treatment.treatment_plan_item_id" :label="__('From treatment plan')">
+                            <flux:select.option value="">{{ __('Not from a plan') }}</flux:select.option>
+                            @foreach ($planItems as $pi)
+                                <flux:select.option :value="$pi->id">{{ $pi->plan->title }}: {{ $pi->sequence }}. {{ $pi->describe() }} ({{ Money::format($pi->estimated_price) }})</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    @endif
                     <div class="grid gap-3 sm:grid-cols-6">
                         <div class="sm:col-span-3">
                             <flux:select wire:model.live="treatment.procedure_id" :label="__('Procedure')">
@@ -398,7 +432,7 @@ new class extends Component {
                         <flux:input wire:model="treatment.price_reason" :label="__('Why a different price? (catalog :price)', ['price' => Money::format($catalogPrice)])" />
                     @endif
                     <flux:input wire:model="treatment.notes" :label="__('Note')" :placeholder="__('optional')" />
-                    @foreach (['procedure_id', 'tooth_number', 'surface', 'price', 'price_reason'] as $f)
+                    @foreach (['treatment_plan_item_id', 'procedure_id', 'tooth_number', 'surface', 'price', 'price_reason'] as $f)
                         <flux:error :name="'treatment.'.$f" />
                     @endforeach
                     <flux:button type="submit" variant="primary" icon="plus" class="self-start">{{ __('Add treatment') }}</flux:button>

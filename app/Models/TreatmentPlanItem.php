@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use App\Enums\PlanItemStatus;
+use App\Enums\TreatmentStatus;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasUserstamps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $cancel_reason
  * @property-read TreatmentPlan $plan
  * @property-read Procedure $procedure
+ * @property-read Treatment|null $treatment
  */
 class TreatmentPlanItem extends Model
 {
@@ -53,6 +56,12 @@ class TreatmentPlanItem extends Model
     public function procedure(): BelongsTo
     {
         return $this->belongsTo(Procedure::class);
+    }
+
+    /** The treatment (not removed) that carried this item out. @return HasOne<Treatment, $this> */
+    public function treatment(): HasOne
+    {
+        return $this->hasOne(Treatment::class)->where('status', TreatmentStatus::Done->value)->latest('id');
     }
 
     /** "Root canal treatment · 36 MO" */
