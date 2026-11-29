@@ -107,7 +107,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M13-03** (S) Appointments report (by status/doctor) · _M04-04_ — `/reports/appointments` (reports.daily): counts per doctor × status, no-show rate = no-shows ÷ (completed + no-shows); counts only, no patient details
 
 ### Phase 1 wrap-up
-- [ ] **P1-01** (M) End-to-end test: book → check-in → visit → invoice → split payment → close day 🧪
+- [x] **P1-01** (M) End-to-end test: book → check-in → visit → invoice → split payment → close day 🧪 — `tests/Feature/EndToEndTest.php`, through the real screens as reception, doctor and manager
 - [ ] **P1-02** (S) Deploy to staging with fictional data · _P1-01_
 - [ ] **P1-03** (M) Demo to reception + doctor; collect feedback; create fix tasks
 
