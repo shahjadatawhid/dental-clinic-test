@@ -6,6 +6,7 @@ use App\Models\Procedure;
 use App\Support\Money;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 
 /*
@@ -78,6 +79,12 @@ new class extends Component {
         $this->modal('issue-invoice')->close();
     }
 
+    #[On('payment-recorded')]
+    public function paymentRecorded(): void
+    {
+        $this->invoice->refresh();
+    }
+
     public function with(): array
     {
         $invoice = $this->invoice->loadMissing(['patient', 'doctor.staff:id,full_name', 'visit:id,visit_date']);
@@ -88,6 +95,10 @@ new class extends Component {
             'isDraft' => $invoice->isDraft(),
             'canEdit' => $invoice->isDraft() && Gate::allows('invoices.update'),
             'canIssue' => $invoice->isDraft() && Gate::allows('invoices.create'),
+            'canTakePayment' => $invoice->status->isOwed() && \App\Support\Money::toPaisa($invoice->balance) > 0 && Gate::allows('payments.create'),
+            'payments' => Gate::allows('payments.view')
+                ? $invoice->allocations()->with('receipt.methods')->get()
+                : collect(),
             'procedures' => $invoice->isDraft() ? Procedure::active()->orderBy('name')->get(['id', 'name', 'code']) : collect(),
         ];
     }
@@ -122,6 +133,9 @@ new class extends Component {
             @can('patients.view')
                 <flux:button icon="user" :href="route('patients.show', $patient)" wire:navigate>{{ __('Patient') }}</flux:button>
             @endcan
+            @if ($canTakePayment)
+                <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }}, invoiceId: {{ $invoice->id }} })">{{ __('Take payment') }}</flux:button>
+            @endif
             @if ($canIssue)
                 <flux:modal.trigger name="issue-invoice">
                     <flux:button variant="primary" icon="check-badge">{{ __('Issue bill') }}</flux:button>
@@ -210,9 +224,28 @@ new class extends Component {
         @endif
     </flux:card>
 
+    @if ($payments->isNotEmpty())
+        <flux:card class="flex flex-col gap-2">
+            <flux:heading size="lg">{{ __('Payments') }}</flux:heading>
+            @foreach ($payments as $alloc)
+                <div @class(['flex justify-between text-sm', 'text-zinc-400 line-through' => $alloc->receipt->status === \App\Enums\ReceiptStatus::Void]) wire:key="pay{{ $alloc->id }}">
+                    <span>
+                        <span class="font-mono">{{ $alloc->receipt->voucher_no }}</span> · {{ $alloc->receipt->receipt_date->format('j M Y') }}
+                        · {{ $alloc->receipt->methods->map(fn ($m) => $m->method->label())->implode(' + ') }}
+                    </span>
+                    <span class="font-medium">{{ Money::format($alloc->amount) }}</span>
+                </div>
+            @endforeach
+        </flux:card>
+    @endif
+
     @if ($invoice->issued_at)
         <flux:text class="text-sm">{{ __('Issued :when', ['when' => $invoice->issued_at->format('j M Y H:i')]) }}</flux:text>
     @endif
+
+    @can('payments.create')
+        <livewire:billing.take-payment />
+    @endcan
 
     @if ($canIssue)
         <flux:modal name="issue-invoice" class="w-full max-w-md">

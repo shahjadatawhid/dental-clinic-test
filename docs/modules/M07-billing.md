@@ -34,6 +34,8 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 
 Screens built: `/bills` (search by bill no. / patient, filter by state) and `/bills/{id}` (draft: add lines from the catalog or free text, take lines out, "Issue bill" with confirmation; issued: fixed lines, totals, paid and due). "Make bill" on Today's queue → Ready for billing starts the bill from the visit. Accountant: read only. Doctors: no access to bills (they have `invoices.view_own`, used later).
 
+Take-payment modal (`billing.take-payment`, opened with the `take-payment` event; `payments.create`): method lines (split up to 4; reference box for non-cash), "Oldest bills first" or "Choose bills" with an amount per bill, live Received / To bills / Advance totals, then the RV number and what the patient now owes. From a bill page it opens with that bill's due amount filled in; the bill page lists its payments.
+
 ## Screens
 Invoice create/edit · Invoice view/print · Take payment modal · Receipt view/print · Patient billing tab · Dues list · Refund / write-off forms
 

@@ -87,7 +87,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M07-02** (M) `CreateInvoice` from visit (pre-fill treatments) or standalone; issue → number 🧪 · _M07-01_ — `InvoiceDrafts` + first part of `BalanceService`
 - [x] **M07-03** (M) Invoice create/edit/view screen · _M07-02_ — `/bills`, `/bills/{id}`, "Make bill" on Today's queue
 - [x] **M07-04** (L) `RecordPayment` action: RV number, split methods, allocation (chosen or oldest-first) 🧪 all acceptance cases · _M07-02_
-- [ ] **M07-05** (M) Take-payment modal with live balance · _M07-04_
+- [x] **M07-05** (M) Take-payment modal with live balance · _M07-04_
 - [ ] **M07-06** (S) `BalanceService` (patient balance, invoice cached totals) 🧪 · _M07-04_
 - [ ] **M07-07** (M) Void invoice / void receipt with reason (keeps number) 🧪 · _M07-04_
 - [ ] **M07-08** (M) PDF/print: invoice and money receipt (clinic header) · _M07-03, M01-12_
