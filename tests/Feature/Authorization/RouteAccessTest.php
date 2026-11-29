@@ -5,6 +5,7 @@ use App\Enums\RoleName;
 use App\Models\Doctor;
 use App\Models\Invoice;
 use App\Models\Patient;
+use App\Models\PatientFile;
 use App\Models\Receipt;
 use App\Models\Staff;
 use App\Models\User;
@@ -60,6 +61,8 @@ function urlFor(Route $route): string
         'date' => fn () => '2026-11-30',
         'receipt' => fn () => Receipt::factory()->create()->id,
         'invoice' => fn () => Invoice::factory()->create()->id,
+        'file' => fn () => PatientFile::create(['patient_id' => Patient::factory()->create()->id, 'kind' => 'xray', 'taken_on' => '2026-11-30'])->id,
+        'variant' => fn () => 'thumb',
     ];
 
     $params = [];

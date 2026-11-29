@@ -128,7 +128,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M05-11** (M) Treatment plans: items, estimate, accept, progress · _M05-05_
 - [x] **M05-12** (S) Link performed treatment to plan item · _M05-11_
 - [x] **M05-13** (M) Visit workspace layout (alerts/history | notes/treatments | chart) · _M05-08, M05-09_
-- [ ] **M05-14** (M) Attachments via medialibrary (private storage, image/PDF preview) · _M05-02_
+- [x] **M05-14** (M) Attachments via medialibrary (private storage, image/PDF preview) · _M05-02_
 
 ### M06 Prescriptions
 - [ ] **M06-01** (S) medicines migration; catalog CRUD; CSV import · _M01-10_

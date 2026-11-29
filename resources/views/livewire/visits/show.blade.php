@@ -462,6 +462,10 @@ new class extends Component {
             @endif
         </flux:card>
 
+
+        <flux:card>
+            <livewire:clinical.files :patient="$patient" :visit-id="$visit->id" :key="'vfiles-'.$visit->id" />
+        </flux:card>
         </div>
 
         <aside class="flex flex-col gap-5 lg:col-start-1 lg:row-start-1 lg:row-span-2">

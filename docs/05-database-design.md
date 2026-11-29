@@ -69,7 +69,8 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | `treatment_plan_items` | treatment_plan_id, procedure_id, tooth_number nullable, surface, notes, estimated_price, sequence, status (planned/done/cancelled), completed_at, cancel_reason, userstamps |
 | `treatments` (performed) | visit_id, patient_id, doctor_id, procedure_id, tooth_number (FDI, `App\Support\Tooth`), surface (MODBLIF letters), notes, catalog_price + price (override audited), status (done/voided), void_reason, voided_at, treatment_plan_item_id nullable (FK in M05-11) — never deleted |
 | `tooth_records` | patient_id, tooth_number (FDI 11–48, 51–85), condition (healthy/caries/filled/root_canal/crown/bridge/implant/missing/to_extract/fractured/sealant/mobile), surfaces (MODBLIF letters), notes, visit_id, recorded_on, voided_at/by + void_reason, created_by/updated_by. Latest valid row per tooth = current state |
-| `media` | spatie medialibrary (X-ray, photo, document) attached to patient/visit |
+| `patient_files` | patient_id, visit_id nullable, kind (xray/photo/document/report), caption, taken_on, tooth_number, removed_at/by + remove_reason, userstamps — one media file each |
+| `media` | spatie medialibrary; files of `patient_files` (collection `file`, private `local` disk, `thumb` conversion for images) |
 
 ## M06 Prescriptions
 
