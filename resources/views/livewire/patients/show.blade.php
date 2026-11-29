@@ -62,6 +62,9 @@ new class extends Component {
             'family' => PossibleDuplicates::samePhone($phones, $this->patient->id),
             'canEdit' => Gate::allows('patients.update'),
             ...($this->tab === 'appointments' ? $this->appointmentsTab() : []),
+            'visits' => $this->tab === 'visits'
+                ? $this->patient->visits()->with('doctor.staff:id,full_name')->orderByDesc('visit_date')->orderByDesc('id')->get()
+                : collect(),
         ];
     }
 
@@ -271,6 +274,36 @@ new class extends Component {
         @if ($canBook)
             <livewire:appointments.book />
         @endif
+    @elseif ($tab === 'visits')
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>{{ __('Date') }}</flux:table.column>
+                <flux:table.column>{{ __('Doctor') }}</flux:table.column>
+                <flux:table.column>{{ __('Complaint / diagnosis') }}</flux:table.column>
+                <flux:table.column>{{ __('Status') }}</flux:table.column>
+            </flux:table.columns>
+            <flux:table.rows>
+                @forelse ($visits as $v)
+                    <flux:table.row :key="'v'.$v->id">
+                        <flux:table.cell>
+                            <flux:link :href="route('visits.show', $v)" wire:navigate>{{ $v->visit_date->format('j M Y') }}</flux:link>
+                        </flux:table.cell>
+                        <flux:table.cell>{{ $v->doctor->staff->full_name }}</flux:table.cell>
+                        <flux:table.cell>
+                            <div>{{ $v->diagnosis ?: '—' }}</div>
+                            @if ($v->chief_complaint)
+                                <div class="text-xs text-zinc-500">{{ $v->chief_complaint }}</div>
+                            @endif
+                        </flux:table.cell>
+                        <flux:table.cell><flux:badge size="sm" :color="$v->isOpen() ? 'green' : 'zinc'">{{ $v->status->label() }}</flux:badge></flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="4" class="text-center text-zinc-500">{{ __('No visits yet.') }}</flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
     @else
         <flux:card class="py-10 text-center">
             <flux:text>{{ __(':tab will appear here once module :module is built.', ['tab' => $tabs[$tab]['label'], 'module' => $tabs[$tab]['module']]) }}</flux:text>

@@ -78,7 +78,7 @@ new #[Title('My queue')] class extends Component {
     {
         $doctor = $this->currentDoctor();
         $today = $doctor
-            ? Appointment::with(['patient', 'type:id,name'])->where('doctor_id', $doctor->id)->onDate(today())->get()
+            ? Appointment::with(['patient', 'type:id,name', 'visit:id,appointment_id'])->where('doctor_id', $doctor->id)->onDate(today())->get()
             : collect();
 
         return [
@@ -91,6 +91,7 @@ new #[Title('My queue')] class extends Component {
             'doneCount' => $today->where('status', AppointmentStatus::Completed)->count(),
             'canAct' => Gate::allows('appointments.update'),
             'canSeePatients' => Gate::allows('patients.view'),
+            'canSeeVisits' => Gate::allows('visits.view'),
         ];
     }
 }; ?>
@@ -138,11 +139,14 @@ new #[Title('My queue')] class extends Component {
                         </div>
                     </div>
                     <div class="flex gap-2">
+                        @if ($current->visit && $canSeeVisits)
+                            <flux:button variant="primary" icon="document-text" :href="route('visits.show', $current->visit)" wire:navigate>{{ __('Open visit') }}</flux:button>
+                        @endif
                         @if ($canSeePatients && $current->patient)
                             <flux:button icon="user" :href="route('patients.show', $current->patient)" wire:navigate>{{ __('Patient') }}</flux:button>
                         @endif
                         @if ($canAct)
-                            <flux:button variant="primary" icon="check" wire:click="complete({{ $current->id }})">{{ __('Done') }}</flux:button>
+                            <flux:button icon="check" wire:click="complete({{ $current->id }})">{{ __('Done') }}</flux:button>
                         @endif
                     </div>
                 </div>

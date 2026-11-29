@@ -8,7 +8,7 @@ What the doctor examined, found, planned, and did — with who/when on every ent
 ## Features
 ### Phase 1
 - Visit opens automatically when the doctor presses "Call in" (`StartTreatment` → `OpenVisit::forAppointment`, same transaction, one visit per appointment); the reason reception typed becomes the starting chief complaint. `OpenVisit::direct()` for a patient seen without an appointment.
-- Visit screen (opened from queue): chief complaint, examination, diagnosis, notes.
+- Visit screen (opened from queue): chief complaint, examination, diagnosis, notes. `/visits/{id}` (`visits.view`; editing needs `visits.update` and an open visit — `UpdateVisitNotes`). Patient identity always on top; earlier visits listed alongside; readers without edit rights see plain text. Opened from My queue ("Open visit") and the patient profile's Visits tab. Reception has no access (clinical data).
 - Procedure catalog (code, name, category, price, tooth-specific flag, settlement-eligible flag) with price history (`/procedures`, `SaveProcedure`): a price change needs a reason and takes effect today; `Procedure::priceOn($date)` for back-dated records; deactivate, never delete. The demo catalog (`ProcedureSeeder`) has **made-up prices** — replace with the clinic's list (P0-04 / Q13).
 - Add performed treatments (procedure, tooth, surface, price) → feed the invoice (M07).
 - Close visit → "Send to billing".

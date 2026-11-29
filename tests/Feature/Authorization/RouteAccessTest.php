@@ -6,6 +6,7 @@ use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\Visit;
 use App\Navigation\Menu;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Route as RouteFacade;
@@ -53,6 +54,7 @@ function urlFor(Route $route): string
         'staff' => fn () => Staff::factory()->create()->id,
         'doctor' => fn () => Doctor::factory()->create()->id,
         'patient' => fn () => Patient::factory()->create()->id,
+        'visit' => fn () => Visit::factory()->create()->id,
     ];
 
     $params = [];

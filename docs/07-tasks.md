@@ -77,7 +77,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M05-01** (S) procedures + price history migrations; catalog CRUD; seed from P0-04 · _M01-10_ — `/procedures`; `App\Support\Money` (BDT strings, "1,500" → 1500.00); demo catalog with fictional prices until P0-04
 - [x] **M05-02** (S) visits + treatments migrations/models · _M04-01, M05-01_ — `Visit`, `Treatment`, `VisitStatus`, `TreatmentStatus`, `Tooth` (FDI + surfaces)
 - [x] **M05-03** (S) Auto-open visit when appointment → In treatment 🧪 · _M05-02, M04-08_ — `OpenVisit` (forAppointment / direct)
-- [ ] **M05-04** (M) Visit screen: complaint, examination, diagnosis, notes · _M05-03_
+- [x] **M05-04** (M) Visit screen: complaint, examination, diagnosis, notes · _M05-03_ — + Visits tab on the patient profile
 - [ ] **M05-05** (M) Add performed treatments (procedure, tooth, surface, price) · _M05-04_
 - [ ] **M05-06** (S) Close visit → appointment Completed → "ready for billing" flag · _M05-05_
 - [ ] **M05-07** (S) Clinical notes edit policy (author/permission; post-close edit audited) 🧪 · _M05-04_
