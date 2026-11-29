@@ -25,7 +25,7 @@ What the doctor examined, found, planned, and did — with who/when on every ent
 - System doesn't suggest diagnoses or treatments.
 
 ## Screens
-Visit workspace (left: alerts + history; centre: notes/treatments; right: chart) · Procedure catalog · Treatment plan · Files gallery
+Visit workspace (left: alerts + history; centre: notes/treatments; right: chart) — built (M05-13): alert banner across the top; left column = current medical history (`patients.view_clinical`), planned items of accepted plans with "Do now" (fills the treatment form), earlier visits; centre = notes and treatments; the compact dental chart sits right of them on very wide screens (2xl) and below them otherwise. Findings charted during an open visit are linked to it, and clicking a tooth fills the treatment form's tooth number (unless a plan item set it) · Procedure catalog · Treatment plan · Files gallery
 
 ## Acceptance criteria
 - Doctor completes a visit with 2 treatments; reception sees them pre-filled on a new invoice.

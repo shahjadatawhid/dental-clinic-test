@@ -3,6 +3,7 @@
 use App\Actions\Appointments\CheckInAppointment;
 use App\Actions\Appointments\StartTreatment;
 use App\Actions\Clinical\TreatmentPlans;
+use App\Actions\Patients\MedicalRecords;
 use App\Actions\Visits\CloseVisit;
 use App\Actions\Visits\RecordTreatment;
 use App\Enums\PlanItemStatus;
@@ -13,6 +14,7 @@ use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\Procedure;
 use App\Models\Staff;
+use App\Models\ToothRecord;
 use App\Models\TreatmentPlan;
 use App\Models\User;
 use App\Models\Visit;
@@ -159,4 +161,46 @@ it('lets another doctor carry out the plan in their own visit', function () {
     $this->record->add($visit, ['treatment_plan_item_id' => $this->rctItem->id]);
 
     expect($this->rctItem->fresh()->status)->toBe(PlanItemStatus::Done);
+});
+
+describe('the visit workspace (M05-13)', function () {
+    it('shows background on the left, the visit in the middle, and the chart', function () {
+        app(MedicalRecords::class)->addHistory($this->patient, ['condition' => 'Diabetes (type 2)', 'since' => '2019', 'source' => 'patient']);
+        $earlier = Visit::factory()->for($this->patient)->for($this->doctor)->create(['visit_date' => '2026-10-01', 'diagnosis' => 'Deep caries 36']);
+
+        Volt::test('visits.show', ['visit' => $this->visit])
+            ->assertSeeInOrder(['Medical history', 'Diabetes (type 2)', 'Planned treatment', 'Root canal treatment · 36', 'Earlier visits', 'Deep caries 36'])
+            ->assertSee('Do now')
+            ->assertSeeLivewire('clinical.dental-chart');
+    });
+
+    it('starts a treatment from a planned item with one click', function () {
+        Volt::test('visits.show', ['visit' => $this->visit])
+            ->call('usePlanItem', $this->crownItem->id)
+            ->assertSet('treatment.procedure_id', (string) $this->crown->id)
+            ->assertSet('treatment.price', '12000.00')
+            ->call('addTreatment')
+            ->assertHasNoErrors();
+
+        expect($this->crownItem->fresh()->status)->toBe(PlanItemStatus::Done);
+    });
+
+    it('fills the tooth from the chart, unless a plan item chose it', function () {
+        Volt::test('visits.show', ['visit' => $this->visit])
+            ->dispatch('tooth-selected', tooth: '46')
+            ->assertSet('treatment.tooth_number', '46')
+            ->call('usePlanItem', $this->rctItem->id)
+            ->dispatch('tooth-selected', tooth: '47')
+            ->assertSet('treatment.tooth_number', '36');
+    });
+
+    it('records chart findings against the open visit', function () {
+        Volt::test('clinical.dental-chart', ['patient' => $this->patient, 'visitId' => $this->visit->id, 'compact' => true])
+            ->call('select', '36')
+            ->assertDispatched('tooth-selected', tooth: '36')
+            ->set('form.condition', 'caries')->call('record');
+
+        expect(ToothRecord::sole()->visit_id)->toBe($this->visit->id);
+    });
+
 });

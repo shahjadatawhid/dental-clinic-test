@@ -18,6 +18,9 @@ new class extends Component {
 
     public ?int $visitId = null;
 
+    /** Smaller teeth, for the visit workspace's side column. */
+    public bool $compact = false;
+
     public string $dentition = 'adult'; // adult | child | both
 
     public ?string $selected = null;
@@ -35,11 +38,12 @@ new class extends Component {
     public const CHILD = [['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'],
         ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75']];
 
-    public function mount(Patient $patient, ?int $visitId = null): void
+    public function mount(Patient $patient, ?int $visitId = null, bool $compact = false): void
     {
         Gate::authorize('visits.view');
         $this->patient = $patient;
         $this->visitId = $visitId;
+        $this->compact = $compact;
         $age = $patient->age();
         $this->dentition = $age === null || $age >= 13 ? 'adult' : ($age < 6 ? 'child' : 'both');
     }
@@ -50,6 +54,7 @@ new class extends Component {
         $this->voidingId = null;
         $this->resetErrorBag();
         $this->modal('tooth')->show();
+        $this->dispatch('tooth-selected', tooth: $tooth); // the visit screen fills its treatment form
     }
 
     public function record(DentalChart $chart): void
@@ -111,7 +116,7 @@ new class extends Component {
 
 <div class="flex flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <flux:heading size="lg">{{ __('Dental chart') }}</flux:heading>
+        <flux:heading :size="$compact ? 'base' : 'lg'">{{ __('Dental chart') }}</flux:heading>
         <flux:radio.group wire:model.live="dentition" variant="segmented" size="sm">
             <flux:radio value="adult" :label="__('Permanent')" />
             <flux:radio value="child" :label="__('Milk teeth')" />
@@ -120,12 +125,12 @@ new class extends Component {
     </div>
 
     <div class="overflow-x-auto">
-        <div class="mx-auto flex w-max flex-col gap-1 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+        <div @class(['mx-auto flex w-max flex-col rounded-lg border border-zinc-200 dark:border-zinc-700', 'gap-1 p-3' => ! $compact, 'gap-0.5 p-2' => $compact])>
             @foreach ($rows as $r => $teeth)
                 @if ($r === intdiv(count($rows), 2))
                     <div class="my-1 border-t-2 border-dashed border-zinc-300 dark:border-zinc-600"></div>
                 @endif
-                <div class="flex justify-center gap-1">
+                <div @class(['flex justify-center', 'gap-1' => ! $compact, 'gap-0.5' => $compact])>
                     @foreach ($teeth as $i => $t)
                         @php
                             $finding = $current[$t] ?? null;
@@ -134,12 +139,14 @@ new class extends Component {
                         @endphp
                         <button type="button" wire:key="tooth-{{ $t }}" wire:click="select('{{ $t }}')"
                             title="{{ $t }}{{ $finding ? ' — '.$cond->label().($finding->surfaces ? ' '.$finding->surfaces : '') : '' }}"
-                            @class(['relative flex h-12 w-10 flex-col items-center justify-between rounded-md border-2 py-0.5 text-[10px] leading-none', $cond->classes(), 'ms-3' => $midline, 'ring-2 ring-indigo-500 ring-offset-1' => $selected === $t])>
+                            @class(['relative flex flex-col items-center justify-between rounded-md border-2 py-0.5 leading-none', $cond->classes(),
+                                'h-12 w-10 text-[10px]' => ! $compact, 'h-10 w-7 text-[9px]' => $compact,
+                                'ms-3' => $midline && ! $compact, 'ms-1.5' => $midline && $compact, 'ring-2 ring-indigo-500 ring-offset-1' => $selected === $t])>
                             @if (in_array($t, $treated, true))
                                 <span class="absolute -end-1 -top-1 size-2 rounded-full bg-indigo-500" title="{{ __('Treated here') }}"></span>
                             @endif
                             <span class="font-mono text-zinc-500">{{ $t }}</span>
-                            <span class="text-xs font-bold">{{ $cond->mark() }}</span>
+                            <span @class(['font-bold', 'text-xs' => ! $compact, 'text-[10px]' => $compact])>{{ $cond->mark() }}</span>
                             <span>{{ $finding?->surfaces }}</span>
                         </button>
                     @endforeach
@@ -148,7 +155,7 @@ new class extends Component {
         </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 text-xs">
+    <div @class(['flex flex-wrap text-xs', 'gap-2' => ! $compact, 'gap-1 text-[10px]' => $compact])>
         @foreach ($conditions as $c)
             @if ($c !== \App\Enums\ToothCondition::Healthy)
                 <span @class(['rounded border px-1.5 py-0.5', $c->classes()])><b>{{ $c->mark() }}</b> {{ $c->label() }}</span>

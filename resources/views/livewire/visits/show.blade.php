@@ -121,6 +121,22 @@ new class extends Component {
         ];
     }
 
+    /** "Do now" on a planned item: the treatment form takes it over. */
+    public function usePlanItem(int $id): void
+    {
+        $this->treatment['treatment_plan_item_id'] = (string) $id;
+        $this->updatedTreatmentTreatmentPlanItemId();
+    }
+
+    /** A tooth clicked on the chart becomes the treatment's tooth, unless a plan item set it. */
+    #[\Livewire\Attributes\On('tooth-selected')]
+    public function toothSelected(string $tooth): void
+    {
+        if ($this->treatment['treatment_plan_item_id'] === '') {
+            $this->treatment['tooth_number'] = $tooth;
+        }
+    }
+
     public function addTreatment(RecordTreatment $action): void
     {
         Gate::authorize('visits.create');
@@ -214,6 +230,9 @@ new class extends Component {
                 ->where('event', 'amended')
                 ->latest('id')->get(),
             'canSeePatient' => Gate::allows('patients.view'),
+            'history' => Gate::allows('patients.view_clinical')
+                ? $visit->patient->medicalHistory()->listed()->where('is_current', true)->get()
+                : null,
             'earlier' => Visit::query()
                 ->with('doctor.staff:id,full_name')
                 ->where('patient_id', $visit->patient_id)
@@ -298,8 +317,11 @@ new class extends Component {
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror
 
-    <div class="grid gap-6 lg:grid-cols-3">
-        <form wire:submit="{{ $amending ? 'amend' : 'save' }}" class="flex flex-col gap-5 lg:col-span-2">
+    {{-- Workspace: left = the patient's background, centre = this visit, right (wide
+         screens) or below = the dental chart. --}}
+    <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] 2xl:grid-cols-[16rem_minmax(0,1fr)_auto]">
+        <div class="flex min-w-0 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+        <form wire:submit="{{ $amending ? 'amend' : 'save' }}" class="flex flex-col gap-5">
             <flux:card class="flex flex-col gap-5">
                 @if ($othersVisit)
                     <flux:callout icon="lock-closed" :heading="__('Only :doctor can change this visit.', ['doctor' => $visit->doctor->staff->full_name])" />
@@ -364,7 +386,7 @@ new class extends Component {
         </form>
 
         {{-- Treatments done in this visit (outside the notes form: their own submit) --}}
-        <flux:card class="flex flex-col gap-4 lg:col-span-2 lg:row-start-2">
+        <flux:card class="flex flex-col gap-4">
             <div class="flex items-center justify-between">
                 <flux:heading size="lg">{{ __('Treatments') }}</flux:heading>
                 <span class="text-sm font-medium">{{ __('Total') }}: {{ Money::format($total) }}</span>
@@ -440,17 +462,56 @@ new class extends Component {
             @endif
         </flux:card>
 
-        <aside class="flex flex-col gap-3">
-            <flux:heading size="lg">{{ __('Earlier visits') }}</flux:heading>
-            @forelse ($earlier as $e)
-                <a href="{{ route('visits.show', $e) }}" wire:navigate wire:key="e{{ $e->id }}"
-                    class="rounded-lg border border-zinc-200 p-3 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
-                    <div class="font-medium">{{ $e->visit_date->format('j M Y') }} · {{ $e->doctor->staff->full_name }}</div>
-                    <div class="text-zinc-500">{{ $e->diagnosis ?: ($e->chief_complaint ?: __('No notes')) }}</div>
-                </a>
-            @empty
-                <flux:text class="text-sm">{{ __('First visit.') }}</flux:text>
-            @endforelse
+        </div>
+
+        <aside class="flex flex-col gap-5 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+            @if ($history !== null)
+                <section class="flex flex-col gap-2">
+                    <flux:heading>{{ __('Medical history') }}</flux:heading>
+                    @forelse ($history as $h)
+                        <div class="text-sm" wire:key="mh{{ $h->id }}">
+                            <span class="font-medium">{{ $h->condition }}</span>
+                            <span class="text-zinc-500">{{ $h->since ? '· '.$h->since : '' }} {{ $h->details ? '· '.$h->details : '' }}</span>
+                        </div>
+                    @empty
+                        <flux:text class="text-sm">{{ __('Nothing current recorded.') }}</flux:text>
+                    @endforelse
+                </section>
+            @endif
+
+            @if ($planItems->isNotEmpty())
+                <section class="flex flex-col gap-2">
+                    <flux:heading>{{ __('Planned treatment') }}</flux:heading>
+                    @foreach ($planItems as $pi)
+                        <div class="flex items-start justify-between gap-2 text-sm" wire:key="wp{{ $pi->id }}">
+                            <span>
+                                <span class="font-medium">{{ $pi->describe() }}</span>
+                                <span class="block text-xs text-zinc-500">{{ $pi->plan->title }} · {{ Money::format($pi->estimated_price) }}</span>
+                            </span>
+                            @if ($canTreat)
+                                <flux:button size="xs" wire:click="usePlanItem({{ $pi->id }})">{{ __('Do now') }}</flux:button>
+                            @endif
+                        </div>
+                    @endforeach
+                </section>
+            @endif
+
+            <section class="flex flex-col gap-2">
+                <flux:heading>{{ __('Earlier visits') }}</flux:heading>
+                @forelse ($earlier as $e)
+                    <a href="{{ route('visits.show', $e) }}" wire:navigate wire:key="e{{ $e->id }}"
+                        class="rounded-lg border border-zinc-200 p-2.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
+                        <div class="font-medium">{{ $e->visit_date->format('j M Y') }} · {{ $e->doctor->staff->full_name }}</div>
+                        <div class="text-zinc-500">{{ $e->diagnosis ?: ($e->chief_complaint ?: __('No notes')) }}</div>
+                    </a>
+                @empty
+                    <flux:text class="text-sm">{{ __('First visit.') }}</flux:text>
+                @endforelse
+            </section>
         </aside>
+
+        <section class="min-w-0 lg:col-start-2 lg:row-start-2 2xl:col-start-3 2xl:row-start-1">
+            <livewire:clinical.dental-chart :patient="$patient" :visit-id="$visit->isOpen() ? $visit->id : null" :compact="true" :key="'vchart-'.$visit->id" />
+        </section>
     </div>
 </div>
