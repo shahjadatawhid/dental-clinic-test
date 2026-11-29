@@ -81,6 +81,12 @@ class Visit extends Model
         return $this->hasMany(Treatment::class);
     }
 
+    /** @return HasMany<Prescription, $this> drafts, issued, cancelled and replaced */
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class);
+    }
+
     /** @return HasMany<Treatment, $this> what counts (not voided) */
     public function doneTreatments(): HasMany
     {

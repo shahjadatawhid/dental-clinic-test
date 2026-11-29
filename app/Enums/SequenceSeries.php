@@ -15,6 +15,7 @@ enum SequenceSeries: string
     case PaymentVoucher = 'payment_voucher';
     case LabOrder = 'lab_order';
     case Purchase = 'purchase';
+    case Prescription = 'prescription';
 
     /** @return array{prefix: string, format: string, padding: int, reset_yearly: bool} */
     public function defaults(): array
@@ -28,6 +29,7 @@ enum SequenceSeries: string
             self::PaymentVoucher => ['prefix' => 'PV', 'format' => '{prefix}-{year}-{number}', 'padding' => 6, 'reset_yearly' => false],
             self::LabOrder => ['prefix' => 'LAB', 'format' => '{prefix}-{year}-{number}', 'padding' => 5, 'reset_yearly' => false],
             self::Purchase => ['prefix' => 'PO', 'format' => '{prefix}-{year}-{number}', 'padding' => 5, 'reset_yearly' => false],
+            self::Prescription => ['prefix' => 'RX', 'format' => '{prefix}-{year}-{number}', 'padding' => 6, 'reset_yearly' => false],
         };
     }
 
@@ -40,6 +42,7 @@ enum SequenceSeries: string
             self::PaymentVoucher => __('Payment voucher (money paid out)'),
             self::LabOrder => __('Lab order'),
             self::Purchase => __('Purchase order'),
+            self::Prescription => __('Prescription'),
         };
     }
 }

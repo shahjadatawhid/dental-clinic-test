@@ -16,7 +16,7 @@ Help the doctor find and record medicines; save every prescription to the patien
 
 ## Business rules
 - No dose calculation or auto-selection by the system.
-- Item stores a snapshot of medicine name/strength so later catalog edits don't change old prescriptions.
+- Item stores a snapshot of medicine name/strength so later catalog edits don't change old prescriptions. Built (M06-02): `prescriptions` (status draft → issued → cancelled/replaced, `replaces_id` / `replacement`, number from the `prescription` series `RX-YYYY-NNNNNN` when issued) and `prescription_items` (`PrescriptionItem::snapshotOf()` copies the medicine; `medicineLabel()` and `directions()` read only the copy). Database refuses deleting a prescription or a medicine used on one. Prescriptions move with a patient merge.
 - Prescriptions are never hard-deleted.
 - Printing/sharing events logged (who, when).
 

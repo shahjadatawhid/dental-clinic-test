@@ -132,7 +132,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ### M06 Prescriptions
 - [x] **M06-01** (S) medicines migration; catalog CRUD; CSV import · _M01-10_
-- [ ] **M06-02** (S) prescriptions + items migrations (snapshot json) · _M05-02, M06-01_
+- [x] **M06-02** (S) prescriptions + items migrations (snapshot json) · _M05-02, M06-01_
 - [ ] **M06-03** (L) Prescription panel in visit: search medicine, add lines, directions, advice, follow-up · _M06-02, M05-13_
 - [ ] **M06-04** (M) Cancel / replace prescription keeping history 🧪 · _M06-03_
 - [ ] **M06-05** (M) Print layout + clinic print setting + `wants_print` flag + print log 🧪 · _M06-03_
