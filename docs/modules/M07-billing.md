@@ -9,6 +9,8 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 ### Phase 1
 - Create invoice from visit (treatments pre-filled) or standalone; add/remove items before issuing.
 - Issue invoice → number assigned, items locked.
+  - `InvoiceDrafts`: `fromVisit()` (closed visits only; one line per treatment done and not yet on an issued bill, at the treatment's price, with its doctor; reuses an open draft), `standalone()`, `addItem()` (catalog procedure or free text, qty, price typed as staff type it), `removeItem()` (drafts only), `issue()` (INV-YYYY-NNNNNN from NumberSequenceService in the same transaction; refuses an empty bill or a treatment already on another issued bill; visit → billed when nothing is left unbilled).
+  - `BalanceService::refreshInvoice()` recalculates subtotal / discount / total / paid / balance and the paid status (Unpaid → Partly paid → Paid) after every change.
 - Record payment → **Receipt Voucher (RV)**: amount, one or more methods (cash/bKash/Nagad/card/bank + reference), allocation to invoices (default: oldest unpaid first).
 - Print/PDF: invoice, money receipt.
 - Patient billing tab: invoices, receipts, running balance.
