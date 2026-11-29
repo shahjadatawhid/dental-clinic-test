@@ -22,6 +22,9 @@ class AddTimeOff
      */
     public function handle(Doctor $doctor, array $input): DoctorTimeOff
     {
+        // Forms send "" for an empty field: treat it as not given (a blank "last day"
+        // must mean a one-day leave, not Carbon::parse('') = today).
+        $input = array_map(fn ($v) => is_string($v) && trim($v) === '' ? null : $v, $input);
         $isLeave = ($input['type'] ?? null) === TimeOffType::Leave->value;
 
         $data = Validator::make($input, [

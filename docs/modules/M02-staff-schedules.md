@@ -14,7 +14,7 @@ Who works, where, and when — the input for appointment availability.
 
 ## Business rules
 - Working-hour changes have `effective_from` so past schedules stay correct.
-- Adding leave over existing appointments shows a warning listing affected appointments (they must be rescheduled manually). **Pending M04** — appointments do not exist yet; add this check to `AddTimeOff` / the hours page and to `AddClinicHolidays` when M04-04 is built.
+- Adding leave/blocked time (hours page) or a clinic holiday (holidays page) shows a warning listing the open appointments in that period (`AffectedAppointments`); they are not moved automatically — reception calls and reschedules. Patient names are listed only for users with `appointments.view`; others see the count.
 - Availability for a date = `DoctorAvailability::workingPeriods()` (routine − holiday − leave − blocked time). M04-03 builds on it and subtracts existing bookings.
 
 ## Screens

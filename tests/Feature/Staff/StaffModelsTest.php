@@ -6,6 +6,7 @@ use App\Models\Doctor;
 use App\Models\Room;
 use App\Models\Staff;
 use App\Models\User;
+use App\Settings\Settings;
 use Illuminate\Database\QueryException;
 use Spatie\Activitylog\Models\Activity;
 
@@ -47,7 +48,7 @@ describe('staff and doctors', function () {
         expect($usesDefault->slotMinutes())->toBe(15)
             ->and($ownLength->slotMinutes())->toBe(40);
 
-        app(App\Settings\Settings::class)->setMany(['appointments.default_slot_minutes' => 20]);
+        app(Settings::class)->setMany(['appointments.default_slot_minutes' => 20]);
         expect($usesDefault->slotMinutes())->toBe(20);
     });
 
@@ -108,7 +109,7 @@ it('records who created and changed staff, doctors, rooms and chairs', function 
     $admin = User::factory()->create();
     $this->actingAs($admin);
 
-    $doctor = Doctor::factory()->create();
+    $doctor = Doctor::factory()->create(['specialty' => 'General dentistry']); // fixed, so the update below is always a change
     $doctor->update(['specialty' => 'Orthodontics']);
     $chair = Chair::factory()->create();
 

@@ -156,6 +156,20 @@ describe('screens', function () {
         expect(DoctorTimeOff::count())->toBe(0);
     });
 
+    it('treats a blank "last day" as one whole day of leave', function () {
+        $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());
+
+        Volt::test('schedules.edit', ['doctor' => $this->doctor])
+            ->set('off.type', 'leave')
+            ->set('off.from_date', '2026-12-03') // off.to_date stays ""
+            ->call('addTimeOff')
+            ->assertHasNoErrors();
+
+        $entry = DoctorTimeOff::sole();
+        expect($entry->starts_at->toDateTimeString())->toBe('2026-12-03 00:00:00')
+            ->and($entry->ends_at->toDateTimeString())->toBe('2026-12-04 00:00:00');
+    });
+
     it('shows time-off errors under the form', function () {
         $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());
 

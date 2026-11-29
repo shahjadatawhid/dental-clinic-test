@@ -115,10 +115,15 @@ new class extends Component {
         'reason' => '',
     ];
 
+
+    /** Lines describing open appointments in a period that just became unavailable. */
+    public array $affected = [];
+
     public function addTimeOff(AddTimeOff $action): void
     {
         Gate::authorize('schedules.manage');
         $this->resetErrorBag();
+        $this->affected = [];
 
         $input = $this->off['type'] === 'leave'
             ? \Illuminate\Support\Arr::except($this->off, ['start_time', 'end_time'])
@@ -136,6 +141,9 @@ new class extends Component {
 
         $this->off = ['type' => $this->off['type'], 'from_date' => '', 'to_date' => '', 'start_time' => '', 'end_time' => '', 'reason' => ''];
         session()->flash('off-status', __('Added: :what', ['what' => $entry->describe()]));
+        $this->affected = app(\App\Services\AffectedAppointments::class)
+            ->forDoctor($this->doctor->id, $entry->starts_at, $entry->ends_at)
+            ->map(fn ($a) => \App\Services\AffectedAppointments::describe($a))->all();
     }
 
     public function removeTimeOff(int $id): void
@@ -263,6 +271,21 @@ new class extends Component {
 
         @if (session('off-status'))
             <flux:callout variant="success" icon="check-circle" :heading="session('off-status')" />
+        @endif
+
+        @if ($affected !== [])
+            <flux:callout variant="warning" icon="exclamation-triangle">
+                <flux:callout.heading>{{ trans_choice(':count appointment falls in this time — please call the patient to reschedule.|:count appointments fall in this time — please call the patients to reschedule.', count($affected), ['count' => count($affected)]) }}</flux:callout.heading>
+                @if (\Illuminate\Support\Facades\Gate::allows('appointments.view'))
+                    <flux:callout.text>
+                        <ul class="list-disc ps-5">
+                            @foreach ($affected as $line)
+                                <li>{{ $line }}</li>
+                            @endforeach
+                        </ul>
+                    </flux:callout.text>
+                @endif
+            </flux:callout>
         @endif
 
         <ul class="divide-y divide-zinc-100 rounded-lg border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-700">

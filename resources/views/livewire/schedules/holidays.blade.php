@@ -23,10 +23,15 @@ new #[Title('Clinic holidays')] class extends Component {
         $this->year = $this->year ?: (int) now()->format('Y');
     }
 
+
+    /** Lines describing open appointments in a period that just became unavailable. */
+    public array $affected = [];
+
     public function add(AddClinicHolidays $action): void
     {
         Gate::authorize('schedules.manage');
         $this->resetErrorBag();
+        $this->affected = [];
 
         try {
             $added = $action->handle(['name' => $this->name, 'from_date' => $this->fromDate, 'to_date' => $this->toDate ?: null]);
@@ -40,6 +45,9 @@ new #[Title('Clinic holidays')] class extends Component {
         }
 
         $this->year = (int) substr($this->fromDate, 0, 4);
+        $this->affected = app(\App\Services\AffectedAppointments::class)
+            ->forClinic(\Illuminate\Support\Carbon::parse($this->fromDate)->startOfDay(), \Illuminate\Support\Carbon::parse($this->toDate ?: $this->fromDate)->startOfDay()->addDay())
+            ->map(fn ($a) => \App\Services\AffectedAppointments::describe($a))->all();
         session()->flash('status', trans_choice(':count day added.|:count days added.', $added, ['count' => $added]));
         $this->reset('name', 'fromDate', 'toDate');
     }
@@ -69,6 +77,21 @@ new #[Title('Clinic holidays')] class extends Component {
     @if (session('status'))
         <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
     @endif
+
+        @if ($affected !== [])
+            <flux:callout variant="warning" icon="exclamation-triangle">
+                <flux:callout.heading>{{ trans_choice(':count appointment falls on these days — please call the patient to reschedule.|:count appointments fall on these days — please call the patients to reschedule.', count($affected), ['count' => count($affected)]) }}</flux:callout.heading>
+                @if (\Illuminate\Support\Facades\Gate::allows('appointments.view'))
+                    <flux:callout.text>
+                        <ul class="list-disc ps-5">
+                            @foreach ($affected as $line)
+                                <li>{{ $line }}</li>
+                            @endforeach
+                        </ul>
+                    </flux:callout.text>
+                @endif
+            </flux:callout>
+        @endif
 
     @if ($canManage)
         <form wire:submit="add" class="flex flex-col gap-3 rounded-lg border border-dashed border-zinc-300 p-4 dark:border-zinc-600">

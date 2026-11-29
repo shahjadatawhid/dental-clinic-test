@@ -8,6 +8,10 @@ Book, reschedule, cancel; check patients in; run the day's queue.
 ## Features
 - Appointment types with default duration (consultation 15m, scaling 30m, RCT 60m…).
 - `AvailabilityService`: free slots = working hours − time off − holidays − existing bookings, by type duration and chair.
+  - Start times on a grid (doctor's slot length, from the start of each working block); a slot lasts the appointment type's minutes; past times today are not offered.
+  - Chair: the one named in the doctor's routine block, otherwise the first free usable chair (by sort order); no chairs set up → booked without a chair.
+  - `otherDoctors()` lists other bookable doctors with free slots that day (suggestions only). `withinWorkingHours()` for booking checks.
+  - Showing a slot is not a promise: booking re-checks with `SlotGuard` inside its transaction.
 - Booking flow: choose doctor (or "any") → date → free slot → find/register patient (or quick name+phone for request) → confirm.
 - If preferred doctor has no slot: show other doctors' slots as options.
 - Calendar views: day/week, by doctor or by chair.
