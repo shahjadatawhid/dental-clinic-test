@@ -3,6 +3,7 @@
 namespace App\Actions\Expenses;
 
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentVoucherStatus;
 use App\Enums\SequenceSeries;
 use App\Models\ExpenseCategory;
 use App\Models\PatientFile;
@@ -10,6 +11,7 @@ use App\Models\Payee;
 use App\Models\PaymentVoucher;
 use App\Models\User;
 use App\Services\NumberSequenceService;
+use App\Support\Audit;
 use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -116,6 +118,114 @@ class PaymentVouchers
         ExpenseCategory::findOrFail($data['expense_category_id']);
 
         return $data;
+    }
+
+    /**
+     * Change a draft. By whoever wrote it (expenses.create) or an accountant
+     * (expenses.update). Approved and paid vouchers are only voided.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public function update(PaymentVoucher $voucher, array $input, ?UploadedFile $bill = null): PaymentVoucher
+    {
+        $user = $this->user();
+        if (! $user->can('expenses.update') && ! ($user->can('expenses.create') && $voucher->created_by === $user->id)) {
+            throw new AuthorizationException(__('Only whoever wrote this voucher, or an accountant, can change it.'));
+        }
+        $data = $this->validate($input);
+        $date = Carbon::parse($data['voucher_date'] ?? $voucher->voucher_date);
+        ClosedPeriodGuard::assertOpen($date, 'voucher_date');
+
+        return DB::transaction(function () use ($voucher, $data, $date, $bill) {
+            $voucher = $this->locked($voucher, PaymentVoucherStatus::Draft, __('Only a draft can be changed; void it instead.'));
+            $voucher->fill([...$data, 'voucher_date' => $date->toDateString()])->save();
+            if ($bill !== null) {
+                $this->attachBill($voucher, $bill);
+            }
+
+            return $voucher;
+        });
+    }
+
+    /** A manager approves the draft (expenses.approve). */
+    public function approve(PaymentVoucher $voucher): PaymentVoucher
+    {
+        $this->authorize('expenses.approve');
+
+        return DB::transaction(function () use ($voucher) {
+            $voucher = $this->locked($voucher, PaymentVoucherStatus::Draft, __('Only a draft can be approved.'));
+            $voucher->forceFill(['status' => PaymentVoucherStatus::Approved, 'approved_at' => now(), 'approved_by' => auth()->id()])->save();
+            Audit::record('approved', $voucher, "Voucher {$voucher->voucher_no} approved: ".Money::format($voucher->amount));
+
+            return $voucher;
+        });
+    }
+
+    /**
+     * The money was handed over (manager or accountant). The voucher takes the day it was
+     * paid as its date — that is the day the cash left (daily closing, M08-06).
+     */
+    public function pay(PaymentVoucher $voucher, ?string $on = null): PaymentVoucher
+    {
+        $user = $this->user();
+        if (! $user->canAny(['expenses.approve', 'expenses.update'])) {
+            throw new AuthorizationException;
+        }
+        $date = Carbon::parse($on ?: today());
+        if ($date->isFuture()) {
+            throw ValidationException::withMessages(['paid_on' => __('The payment date cannot be in the future.')]);
+        }
+        ClosedPeriodGuard::assertOpen($date, 'paid_on');
+
+        return DB::transaction(function () use ($voucher, $date) {
+            $voucher = $this->locked($voucher, PaymentVoucherStatus::Approved, __('Only an approved voucher can be paid.'));
+            $voucher->forceFill(['status' => PaymentVoucherStatus::Paid, 'paid_at' => now(), 'paid_by' => auth()->id(), 'voucher_date' => $date->toDateString()])->save();
+            Audit::record('paid', $voucher, "Voucher {$voucher->voucher_no} paid: ".Money::format($voucher->amount).' by '.$voucher->method->label());
+
+            return $voucher;
+        });
+    }
+
+    /** Void with a reason (expenses.void). A paid one only while its day is still open. */
+    public function void(PaymentVoucher $voucher, ?string $reason): PaymentVoucher
+    {
+        $this->authorize('expenses.void');
+        $reason = trim((string) $reason);
+        if (mb_strlen($reason) < 3) {
+            throw ValidationException::withMessages(['void_reason' => __('Give a reason.')]);
+        }
+
+        return DB::transaction(function () use ($voucher, $reason) {
+            $voucher = PaymentVoucher::query()->lockForUpdate()->findOrFail($voucher->id);
+            if ($voucher->status === PaymentVoucherStatus::Void) {
+                throw ValidationException::withMessages(['void_reason' => __('This voucher is already void.')]);
+            }
+            if ($voucher->status === PaymentVoucherStatus::Paid) {
+                ClosedPeriodGuard::assertOpen($voucher->voucher_date, 'void_reason');
+            }
+            $was = $voucher->status;
+            $voucher->forceFill(['status' => PaymentVoucherStatus::Void, 'voided_at' => now(), 'voided_by' => auth()->id(), 'void_reason' => mb_substr($reason, 0, 255)])->save();
+            Audit::record('voided', $voucher, "Voucher {$voucher->voucher_no} voided (was {$was->value})", reason: $reason);
+
+            return $voucher;
+        });
+    }
+
+    private function locked(PaymentVoucher $voucher, PaymentVoucherStatus $expected, string $message): PaymentVoucher
+    {
+        $voucher = PaymentVoucher::query()->lockForUpdate()->findOrFail($voucher->id);
+        if ($voucher->status !== $expected) {
+            throw ValidationException::withMessages(['status' => $message]);
+        }
+
+        return $voucher;
+    }
+
+    private function user(): User
+    {
+        $user = auth()->user();
+
+        return $user instanceof User ? $user : throw new AuthorizationException;
     }
 
     private function authorize(string $permission): void

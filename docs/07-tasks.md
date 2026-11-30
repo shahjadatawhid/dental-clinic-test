@@ -159,7 +159,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 ### M08 Expenses
 - [x] **M08-01** (S) expense_categories, payees migrations + CRUD; seed categories · _M01-10_
 - [x] **M08-02** (M) payment_vouchers migration; PV number via sequence · _M08-01, M01-11_
-- [ ] **M08-03** (M) PV form + workflow (draft → approved → paid → void) 🧪 · _M08-02_
+- [x] **M08-03** (M) PV form + workflow (draft → approved → paid → void) 🧪 · _M08-02_
 - [ ] **M08-04** (S) PV print · _M08-03_
 - [ ] **M08-05** (S) Expense list with filters · _M08-03_
 - [ ] **M08-06** (S) Include cash PVs in daily closing expected cash 🧪 · _M08-03, M09-02_

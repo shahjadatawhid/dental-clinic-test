@@ -49,6 +49,7 @@ final class Menu
             [
                 'heading' => 'Expenses',
                 'items' => [
+                    new MenuItem('Payment vouchers', 'document-minus', 'expenses.vouchers', 'expenses.voucher*', ['expenses.view']),
                     new MenuItem('Expense setup', 'tag', 'expenses.setup', 'expenses.setup', ['expenses.view']),
                 ],
             ],

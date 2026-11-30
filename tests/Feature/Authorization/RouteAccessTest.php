@@ -6,6 +6,7 @@ use App\Models\Doctor;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\PatientFile;
+use App\Models\PaymentVoucher;
 use App\Models\Prescription;
 use App\Models\Receipt;
 use App\Models\Staff;
@@ -65,6 +66,7 @@ function urlFor(Route $route): string
         'file' => fn () => PatientFile::create(['patient_id' => Patient::factory()->create()->id, 'kind' => 'xray', 'taken_on' => '2026-11-30'])->id,
         'variant' => fn () => 'thumb',
         'prescription' => fn () => Prescription::factory()->create()->id,
+        'voucher' => fn () => PaymentVoucher::factory()->create()->id,
     ];
 
     $params = [];
