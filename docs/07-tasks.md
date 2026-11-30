@@ -161,7 +161,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M08-02** (M) payment_vouchers migration; PV number via sequence · _M08-01, M01-11_
 - [x] **M08-03** (M) PV form + workflow (draft → approved → paid → void) 🧪 · _M08-02_
 - [x] **M08-04** (S) PV print · _M08-03_
-- [ ] **M08-05** (S) Expense list with filters · _M08-03_
+- [x] **M08-05** (S) Expense list with filters · _M08-03_
 - [ ] **M08-06** (S) Include cash PVs in daily closing expected cash 🧪 · _M08-03, M09-02_
 
 ### M09 Accounting periods

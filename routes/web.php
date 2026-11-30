@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Billing\PrintController;
 use App\Http\Controllers\Clinical\FileController;
+use App\Http\Controllers\Expenses\ExpenseExportController;
 use App\Http\Controllers\Expenses\VoucherBillController;
 use App\Http\Controllers\Expenses\VoucherPrintController;
 use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
@@ -76,6 +77,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('closing', 'closing.index')->middleware('permission:closing.view')->name('closing.index');
     Route::get('closing/{date}/print', [PrintController::class, 'day'])->middleware('permission:closing.view')->name('closing.print');
     Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
+    Volt::route('expenses', 'expenses.index')->middleware('permission:expenses.view')->name('expenses.index');
+    Route::get('expenses/export', ExpenseExportController::class)->middleware('permission:expenses.export')->name('expenses.export');
     Volt::route('expenses/setup', 'expenses.setup')->middleware('permission:expenses.view')->name('expenses.setup');
     Volt::route('expenses/vouchers', 'expenses.vouchers')->middleware('permission:expenses.view')->name('expenses.vouchers');
     Volt::route('expenses/vouchers/{voucher}', 'expenses.voucher')->middleware('permission:expenses.view')->name('expenses.voucher');
