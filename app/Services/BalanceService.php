@@ -7,7 +7,6 @@ use App\Enums\InvoiceStatus;
 use App\Enums\ReceiptStatus;
 use App\Models\Invoice;
 use App\Models\Patient;
-use App\Models\PaymentAllocation;
 use App\Models\Receipt;
 use App\Support\Money;
 
@@ -29,10 +28,10 @@ class BalanceService
     /**
      * Where a patient stands:
      *   due    = Σ balances of issued, unpaid bills
-     *   credit = money received but not on any bill yet (advances, overpayments)
+     *   credit = money received that is not on any bill and not being refunded
+     *            (advances, overpayments) — see freeOnReceipts()
      *   net    = due − credit (what the patient really owes; negative = clinic owes them)
-     * Void receipts and void/draft bills don't count. (Opening balances, write-offs and
-     * refunds join this in phase 3.)
+     * Void receipts and void/draft bills don't count. Opening balances are bills (M07-15).
      *
      * @return array{due: string, credit: string, net: string}
      */
@@ -43,19 +42,40 @@ class BalanceService
             ->whereIn('status', [InvoiceStatus::Issued->value, InvoiceStatus::PartiallyPaid->value])
             ->pluck('balance')->map(fn ($b) => (string) $b)->all());
 
-        $received = Money::add('0.00', ...Receipt::query()
-            ->where('patient_id', $patient->id)->where('status', ReceiptStatus::Issued->value)
-            ->pluck('amount')->map(fn ($a) => (string) $a)->all());
-        $allocated = Money::add('0.00', ...PaymentAllocation::query()
-            ->whereHas('receipt', fn ($q) => $q->where('patient_id', $patient->id)->where('status', ReceiptStatus::Issued->value))
-            ->pluck('amount')->map(fn ($a) => (string) $a)->all());
-        $credit = Money::fromPaisa(Money::toPaisa($received) - Money::toPaisa($allocated));
+        $credit = Money::fromPaisa(array_sum($this->freeOnReceipts($patient->id)));
 
         return [
             'due' => $due,
             'credit' => $credit,
             'net' => Money::fromPaisa(Money::toPaisa($due) - Money::toPaisa($credit)),
         ];
+    }
+
+    /**
+     * Money still free on each of a patient's issued receipts, oldest first:
+     * amount − what is on bills − what is being or was refunded (M07-13).
+     *
+     * @return array<int, int> receipt id => paisa (only receipts with something free)
+     */
+    public function freeOnReceipts(int $patientId): array
+    {
+        $receipts = Receipt::query()->where('patient_id', $patientId)->where('status', ReceiptStatus::Issued->value)
+            ->withSum('allocations', 'amount')
+            ->withSum(['refunds' => fn ($q) => $q->holding()], 'amount')
+            ->orderBy('receipt_date')->orderBy('id')
+            ->get(['id', 'amount', 'receipt_date']);
+
+        $free = [];
+        foreach ($receipts as $r) {
+            $left = Money::toPaisa((string) $r->amount)
+                - Money::toPaisa(Money::normalize((string) ($r->allocations_sum_amount ?? '0')) ?? '0.00')
+                - Money::toPaisa(Money::normalize((string) ($r->refunds_sum_amount ?? '0')) ?? '0.00');
+            if ($left > 0) {
+                $free[$r->id] = $left;
+            }
+        }
+
+        return $free;
     }
 
     public function refreshInvoice(Invoice $invoice): Invoice

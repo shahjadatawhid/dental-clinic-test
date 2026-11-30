@@ -3,7 +3,6 @@
 namespace App\Actions\Billing;
 
 use App\Enums\InvoiceStatus;
-use App\Enums\ReceiptStatus;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\PaymentAllocation;
@@ -40,18 +39,10 @@ class ApplyCredit
         return DB::transaction(function () use ($patient, $invoice, $amount) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();
 
-            // Receipts with money not yet on a bill, oldest first; $free[i] = paisa left on $sources[i].
-            $sources = [];
-            $free = [];
-            foreach (Receipt::query()->where('patient_id', $patient->id)->where('status', ReceiptStatus::Issued->value)
-                ->withSum('allocations', 'amount')
-                ->orderBy('receipt_date')->orderBy('id')->lockForUpdate()->get() as $r) {
-                $left = Money::toPaisa((string) $r->amount) - Money::toPaisa(Money::normalize((string) ($r->allocations_sum_amount ?? '0')) ?? '0.00');
-                if ($left > 0) {
-                    $sources[] = $r;
-                    $free[] = $left;
-                }
-            }
+            // Receipts with money free (not on a bill, not being refunded), oldest first.
+            $freeById = $this->balances->freeOnReceipts($patient->id);
+            $sources = Receipt::query()->whereIn('id', array_keys($freeById))->lockForUpdate()->get()->sortBy(fn (Receipt $r) => array_search($r->id, array_keys($freeById), true))->values()->all();
+            $free = array_map(fn (Receipt $r) => $freeById[$r->id], $sources);
             $credit = array_sum($free);
             if ($sources === []) {
                 throw ValidationException::withMessages(['credit' => __(':name has no advance to use.', ['name' => $patient->full_name])]);

@@ -150,6 +150,12 @@ new class extends Component {
         $this->redirectRoute('billing.invoice', $drafts->standalone($this->patient), navigate: true);
     }
 
+    #[On('refund-requested')]
+    public function refundRequested(): void
+    {
+        $this->tab = 'billing';
+    }
+
     #[On('payment-recorded')]
     public function paymentRecorded(): void
     {
@@ -418,6 +424,9 @@ new class extends Component {
             @error('credit')
                 <flux:callout variant="danger" icon="x-circle" :heading="$message" />
             @enderror
+            @can('refunds.request')
+                <livewire:billing.refund-form />
+            @endcan
             @if ($canOpeningBalance)
                 <flux:modal name="opening-balance" class="w-full max-w-md">
                     <form wire:submit="saveOpeningBalance" class="flex flex-col gap-4">
@@ -445,6 +454,9 @@ new class extends Component {
                             @if ($canTakePayment && \App\Support\Money::toPaisa($balance['due']) > 0)
                                 <div class="self-end"><flux:button size="sm" icon="arrows-right-left" wire:click="applyCredit">{{ __('Use advance on bills') }}</flux:button></div>
                             @endif
+                            @can('refunds.request')
+                                <div class="self-end"><flux:button size="sm" variant="ghost" icon="arrow-uturn-left" x-on:click="$wire.dispatch('open-refund', { patientId: {{ $patient->id }} })">{{ __('Refund') }}</flux:button></div>
+                            @endcan
                         @endif
                     </div>
                 @endif

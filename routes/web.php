@@ -84,6 +84,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('expenses/vouchers/{voucher}', 'expenses.voucher')->middleware('permission:expenses.view')->name('expenses.voucher');
     Route::get('expenses/vouchers/{voucher}/print', VoucherPrintController::class)->middleware('permission:expenses.view')->name('expenses.voucher.print');
     Route::get('expenses/vouchers/{voucher}/bill/{variant?}', VoucherBillController::class)->whereIn('variant', ['thumb'])->middleware('permission:expenses.view')->name('expenses.voucher.bill');
+    Volt::route('refunds', 'billing.refunds')->middleware('permission:refunds.request|refunds.approve')->name('billing.refunds');
     Volt::route('dues', 'billing.dues')->middleware('permission:invoices.view')->name('billing.dues');
     Route::get('dues/export', DuesExportController::class)->middleware('permission:reports.export')->name('billing.dues.export');
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');

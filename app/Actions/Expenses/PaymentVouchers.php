@@ -2,6 +2,7 @@
 
 namespace App\Actions\Expenses;
 
+use App\Actions\Billing\Refunds;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentVoucherStatus;
 use App\Enums\SequenceSeries;
@@ -9,6 +10,7 @@ use App\Models\ExpenseCategory;
 use App\Models\PatientFile;
 use App\Models\Payee;
 use App\Models\PaymentVoucher;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\NumberSequenceService;
 use App\Support\Audit;
@@ -46,7 +48,7 @@ class PaymentVouchers
         if ($source === null) {
             $this->authorize('expenses.create');
         }
-        $data = $this->validate($input);
+        $data = $this->validate($input, referenceLater: $source !== null);
         $date = Carbon::parse($data['voucher_date'] ?? today());
         ClosedPeriodGuard::assertOpen($date, 'voucher_date');
 
@@ -79,8 +81,12 @@ class PaymentVouchers
         }
     }
 
-    /** @param  array<string, mixed>  $input @return array<string, mixed> */
-    public function validate(array $input): array
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  bool  $referenceLater  a draft written by another module (e.g. a bKash refund) gets its TrxID before it is paid
+     * @return array<string, mixed>
+     */
+    public function validate(array $input, bool $referenceLater = false): array
     {
         $input = array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $input);
         $raw = $input['amount'] ?? null;
@@ -104,9 +110,9 @@ class PaymentVouchers
             'amount.*' => __('Enter the amount paid in taka, e.g. 1500.'),
             'description.required' => __('Say what it was for, e.g. "November electricity bill".'),
         ]);
-        $validator->after(function ($v) use ($input) {
+        $validator->after(function ($v) use ($input, $referenceLater) {
             $method = PaymentMethod::tryFrom((string) ($input['method'] ?? ''));
-            if ($method?->needsReference() && empty($input['reference'])) {
+            if (! $referenceLater && $method?->needsReference() && empty($input['reference'])) {
                 $v->errors()->add('reference', __(':method needs its transaction reference.', ['method' => $method->label()]));
             }
         });
@@ -179,8 +185,14 @@ class PaymentVouchers
 
         return DB::transaction(function () use ($voucher, $date) {
             $voucher = $this->locked($voucher, PaymentVoucherStatus::Approved, __('Only an approved voucher can be paid.'));
+            if ($voucher->method->needsReference() && blank($voucher->reference)) {
+                throw ValidationException::withMessages(['status' => __(':method needs its transaction reference — add it to the voucher before marking it paid.', ['method' => $voucher->method->label()])]);
+            }
             $voucher->forceFill(['status' => PaymentVoucherStatus::Paid, 'paid_at' => now(), 'paid_by' => auth()->id(), 'voucher_date' => $date->toDateString()])->save();
             Audit::record('paid', $voucher, "Voucher {$voucher->voucher_no} paid: ".Money::format($voucher->amount).' by '.$voucher->method->label());
+            if ($voucher->source instanceof Refund) {
+                app(Refunds::class)->voucherPaid($voucher->source);
+            }
 
             return $voucher;
         });
@@ -206,6 +218,9 @@ class PaymentVouchers
             $was = $voucher->status;
             $voucher->forceFill(['status' => PaymentVoucherStatus::Void, 'voided_at' => now(), 'voided_by' => auth()->id(), 'void_reason' => mb_substr($reason, 0, 255)])->save();
             Audit::record('voided', $voucher, "Voucher {$voucher->voucher_no} voided (was {$was->value})", reason: $reason);
+            if ($voucher->source instanceof Refund) {
+                app(Refunds::class)->voucherVoided($voucher->source, $reason); // the money is the patient's credit again
+            }
 
             return $voucher;
         });

@@ -91,7 +91,7 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | `receipts` (Receipt Voucher RV) | voucher_no UQ, legacy_voucher_no IDX, patient_id, receipt_date, amount, status (issued/void), notes, received_by, closing_id nullable (FK in M09), voided_at/by, void_reason |
 | `receipt_methods` | receipt_id, method (cash/bkash/nagad/card/bank), amount, reference |
 | `payment_allocations` | receipt_id, invoice_id, amount (sum ≤ receipt amount; remainder = patient credit); UQ (receipt_id, invoice_id) |
-| `refunds` | patient_id, receipt_id, invoice_id nullable, amount, method, reason, approved_by, refund_date, payment_voucher_id nullable |
+| `refunds` | patient_id, receipt_id, invoice_id nullable, amount, method, reason, status (requested/approved/paid/rejected/cancelled), requested_on, decided_at/by, decision_note, payment_voucher_id UQ nullable, userstamps |
 | `write_offs` | invoice_id, amount, reason, approved_by, date |
 | `opening_balances` | patient_id (several allowed: dues from different dates), invoice_id UQ (its OB bill), amount, as_of, source_ref, notes, created_by (who entered the verified figure) |
 

@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\ReceiptStatus;
+use App\Enums\RefundStatus;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\PaymentAllocation;
 use App\Models\Receipt;
+use App\Models\Refund;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -116,13 +118,20 @@ class DuesReport
             ->selectRaw('receipts.patient_id as patient_id, sum(payment_allocations.amount) as allocated')
             ->groupBy('receipts.patient_id')->toBase()->get()->keyBy('patient_id');
 
+        // Money being or already refunded is no longer the patient's credit (M07-13).
+        $refunded = Refund::query()->whereIn('refunds.patient_id', $ids)->whereIn('refunds.status', RefundStatus::holdingValues())
+            ->join('receipts', 'receipts.id', '=', 'refunds.receipt_id')->where('receipts.status', ReceiptStatus::Issued->value)
+            ->selectRaw('refunds.patient_id as patient_id, sum(refunds.amount) as refunded')
+            ->groupBy('refunds.patient_id')->toBase()->get()->keyBy('patient_id');
+
         foreach ($ids as $id) {
             $r = $receipts->get($id);
             if ($r === null) {
                 continue;
             }
             $credit = Money::toPaisa(Money::normalize((string) $r->received) ?? '0.00')
-                - Money::toPaisa(Money::normalize((string) ($allocated->get($id)->allocated ?? '0')) ?? '0.00');
+                - Money::toPaisa(Money::normalize((string) ($allocated->get($id)->allocated ?? '0')) ?? '0.00')
+                - Money::toPaisa(Money::normalize((string) ($refunded->get($id)->refunded ?? '0')) ?? '0.00');
             $rows[$id]['credit'] = Money::fromPaisa(max(0, $credit));
             $rows[$id]['last_paid'] = $r->last_paid ? Carbon::parse($r->last_paid) : null;
         }

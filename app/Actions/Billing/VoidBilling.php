@@ -43,6 +43,9 @@ class VoidBilling
             if ($receipt->status === ReceiptStatus::Void) {
                 throw ValidationException::withMessages(['void_reason' => __(':no is already void.', ['no' => $receipt->voucher_no])]);
             }
+            if ($receipt->refunds()->holding()->exists()) {
+                throw ValidationException::withMessages(['void_reason' => __('Money from :no is being refunded. Reject or cancel that refund first.', ['no' => $receipt->voucher_no])]);
+            }
 
             $receipt->forceFill([
                 'status' => ReceiptStatus::Void, 'voided_at' => now(), 'voided_by' => auth()->id(), 'void_reason' => $reason,

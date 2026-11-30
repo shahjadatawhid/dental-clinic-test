@@ -42,6 +42,7 @@ final class Menu
                 'items' => [
                     new MenuItem('Bills', 'banknotes', 'billing.invoices', 'billing.invoice*', ['invoices.view']),
                     new MenuItem('Dues', 'clock', 'billing.dues', 'billing.dues', ['invoices.view']),
+                    new MenuItem('Refunds', 'arrow-uturn-left', 'billing.refunds', 'billing.refunds', ['refunds.request', 'refunds.approve']),
                     new MenuItem('Daily closing', 'lock-closed', 'closing.index', 'closing.*', ['closing.view']),
                 ],
             ],

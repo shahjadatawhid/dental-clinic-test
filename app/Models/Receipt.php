@@ -63,6 +63,12 @@ class Receipt extends Model
         return $this->hasMany(ReceiptMethod::class);
     }
 
+    /** @return HasMany<Refund, $this> */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class);
+    }
+
     /** @return HasMany<PaymentAllocation, $this> */
     public function allocations(): HasMany
     {

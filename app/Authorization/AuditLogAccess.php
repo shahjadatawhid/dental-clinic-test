@@ -38,6 +38,7 @@ final class AuditLogAccess
         'invoices' => 'invoices.view',
         'invoice_items' => 'invoices.view',
         'receipts' => 'payments.view',
+        'refunds' => 'payments.view',
         'opening_balances' => 'invoices.view',
         // M09 daily closing (cash counts, differences)
         'daily_closings' => 'closing.view',
