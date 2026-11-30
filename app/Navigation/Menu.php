@@ -47,6 +47,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Expenses',
+                'items' => [
+                    new MenuItem('Expense setup', 'tag', 'expenses.setup', 'expenses.setup', ['expenses.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Reports',
                 'items' => [
                     new MenuItem('Collection', 'chart-bar', 'reports.collection', 'reports.collection', ['reports.daily']),

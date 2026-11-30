@@ -8,6 +8,7 @@ Record every taka paid out with its own voucher series.
 ## Features
 - Expense categories (hierarchical; confirm list — Q12): rent, utilities, salary, lab, supplies, maintenance, doctor settlement, refund, misc.
 - Payees/suppliers list.
+- Built (M08-01): Expenses → Expense setup (`expenses.view`). Categories two levels deep, unique per level, switched off not deleted, managed by manager/accountant (`expenses.approve` or `expenses.update`). System categories carry a fixed code for automatic vouchers — `refund`, `settlement`, `lab`, `purchase` — they can be renamed but stay in use and top-level. `ExpenseCategorySeeder` runs in every environment with a proposed list (Q12): Rent; Utilities (Electricity, Water, Gas, Internet & phone); Salary & wages; Lab bills; Dental supplies; Maintenance & repairs (Equipment, Building); Doctor settlement; Refund to patient; Office & cleaning; Miscellaneous — re-running never overwrites the clinic's edits. Payees (`expenses.create`): name + type unique (supplier/lab/doctor/utility/staff/other), phone tidied (hotlines allowed), notes, in use.
 - Create Payment Voucher: date, payee, category, amount, method, reference, description, attachment (bill photo).
 - Workflow: draft → approved → paid; void with reason.
 - PVs automatically created (as draft) from: doctor settlement payout (M10), lab bill (M11), purchase (M12), refund (M07).
