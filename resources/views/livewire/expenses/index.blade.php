@@ -31,6 +31,9 @@ new #[Title('Expenses')] class extends Component {
     #[Url]
     public string $search = '';
 
+    #[Url]
+    public string $groupBy = 'category'; // category | payee
+
     public function mount(): void
     {
         Gate::authorize('expenses.view');
@@ -119,10 +122,16 @@ new #[Title('Expenses')] class extends Component {
                 </div>
             </flux:card>
             <flux:card class="lg:col-span-2">
-                <div class="mb-2 text-sm text-zinc-500">{{ __('By category') }}</div>
+                <div class="mb-2 flex items-center justify-between">
+                    <span class="text-sm text-zinc-500">{{ $groupBy === 'payee' ? __('By payee') : __('By category') }}</span>
+                    <flux:radio.group wire:model.live="groupBy" variant="segmented" size="sm">
+                        <flux:radio value="category" :label="__('Category')" />
+                        <flux:radio value="payee" :label="__('Payee')" />
+                    </flux:radio.group>
+                </div>
                 <div class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                    @forelse ($result['by_category'] as $row)
-                        <div class="flex justify-between"><span>{{ $row['name'] }}</span><span class="font-medium tabular-nums">{{ Money::format($row['total']) }}</span></div>
+                    @forelse ($result[$groupBy === 'payee' ? 'by_payee' : 'by_category'] as $row)
+                        <div class="flex justify-between"><span>{{ $row['name'] }}{{ isset($row['count']) ? ' ('.$row['count'].')' : '' }}</span><span class="font-medium tabular-nums">{{ Money::format($row['total']) }}</span></div>
                     @empty
                         <flux:text class="text-sm">{{ __('Nothing paid out in these dates.') }}</flux:text>
                     @endforelse

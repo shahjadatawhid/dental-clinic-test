@@ -22,7 +22,7 @@ class ExpenseReport
 
     /**
      * @param  Filters  $filters
-     * @return array{vouchers: Collection<int, PaymentVoucher>, total: string, count: int, by_category: list<array{name: string, total: string}>, by_method: array<string, string>}
+     * @return array{vouchers: Collection<int, PaymentVoucher>, total: string, count: int, by_category: list<array{name: string, total: string}>, by_payee: list<array{name: string, total: string, count: int}>, by_method: array<string, string>}
      */
     public function between(CarbonInterface $from, CarbonInterface $to, array $filters = []): array
     {
@@ -51,6 +51,11 @@ class ExpenseReport
             ->sortByDesc(fn ($row) => Money::toPaisa($row['total']))
             ->values()->all();
 
+        $byPayee = $vouchers->groupBy('payee_name')
+            ->map(fn (Collection $list, string $name) => ['name' => $name, 'total' => Money::add('0.00', ...$list->pluck('amount')->map(fn ($a) => (string) $a)->all()), 'count' => $list->count()])
+            ->sortByDesc(fn ($row) => Money::toPaisa($row['total']))
+            ->values()->all();
+
         $byMethod = [];
         foreach (PaymentMethod::cases() as $m) {
             $sum = Money::add('0.00', ...$vouchers->where('method', $m)->pluck('amount')->map(fn ($a) => (string) $a)->all());
@@ -64,6 +69,7 @@ class ExpenseReport
             'total' => Money::add('0.00', ...$vouchers->pluck('amount')->map(fn ($a) => (string) $a)->all()),
             'count' => $vouchers->count(),
             'by_category' => $byCategory,
+            'by_payee' => $byPayee,
             'by_method' => $byMethod,
         ];
     }

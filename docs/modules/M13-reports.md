@@ -15,7 +15,7 @@
 | New vs returning patients | 1 | date range |
 | Income by doctor / procedure / payment method | 3 | period — built (M13-05): Reports → Income (`reports.finance`; `IncomeReport`). Billed = active lines of treatment bills issued in the range (after discounts; opening balances and void bills out). Collected = money put on treatment bills in the range (receipt day, or the day an advance is used), shared over the bill's lines by amount (last line takes the paisa), per doctor (line doctor, else bill doctor) and per procedure. Also: money received per method, advances not on a bill, collected on old dues, refunds paid, write-offs approved. |
 | Expenses by category / payee | 3 | period |
-| Income vs expense summary (daily/monthly/custom) | 3 | period |
+| Income vs expense summary (daily/monthly/custom) | 3 | period — built (M13-06): Reports → Income vs expenses (`reports.finance`; `CashFlowReport`): came in = issued receipts by receipt date, went out = paid vouchers (refunds included) by the day paid, left = in − out; per month or per day (up to two months), every period listed even when empty; totals by method and money out by category. The expenses page (M08-05) also totals by payee. |
 | Patient dues & aging | 3 | as of date |
 | Discounts, refunds, write-offs, voids | 3 | period, user |
 | Doctor settlement summary | 3 | period |
