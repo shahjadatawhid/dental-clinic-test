@@ -93,7 +93,7 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | `payment_allocations` | receipt_id, invoice_id, amount (sum ≤ receipt amount; remainder = patient credit); UQ (receipt_id, invoice_id) |
 | `refunds` | patient_id, receipt_id, invoice_id nullable, amount, method, reason, approved_by, refund_date, payment_voucher_id nullable |
 | `write_offs` | invoice_id, amount, reason, approved_by, date |
-| `opening_balances` | patient_id UQ, amount, as_of_date, source (import), verified_by |
+| `opening_balances` | patient_id (several allowed: dues from different dates), invoice_id UQ (its OB bill), amount, as_of, source_ref, notes, created_by (who entered the verified figure) |
 
 Balance = opening_balance + Σ invoice totals (non-void) − Σ allocations − write-offs + refunds. Store `paid_total/balance` on invoices as cached values recalculated by `BalanceService` inside the same transaction.
 
