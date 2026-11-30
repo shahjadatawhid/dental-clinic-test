@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentVoucherStatus;
 use App\Enums\ReceiptStatus;
+use App\Models\PaymentVoucher;
 use App\Models\Receipt;
 use App\Models\ReceiptMethod;
 use App\Support\Money;
@@ -11,10 +13,12 @@ use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * What the books say came in on a day — the "expected" side of the daily closing:
- * money on issued receipts dated that day, per payment method. Voided receipts are
- * listed but not counted. (Refunds and cash paid out — M08 payment vouchers — will reduce
- * expected cash once those modules exist.)
+ * What the books say the day's money should be — the "expected" side of the daily
+ * closing, per payment method:
+ *   money on issued receipts dated that day (voided receipts listed, not counted)
+ *   minus cash paid out on payment vouchers paid that day (M08-06).
+ * Vouchers paid by bKash, card or bank don't touch the cash drawer: they are listed with
+ * the day's payments out but don't change what is counted.
  */
 class DaySummary
 {
@@ -26,6 +30,9 @@ class DaySummary
      *   receipt_count: int,
      *   void_count: int,
      *   receipts: Collection<int, Receipt>,
+     *   received: array<string, string>,
+     *   cash_out: string,
+     *   vouchers: Collection<int, PaymentVoucher>,
      * }
      */
     public function for(CarbonInterface $day): array
@@ -48,9 +55,22 @@ class DaySummary
             $expected[$line->method->value] = Money::add($expected[$line->method->value], $line->amount);
         }
 
+        $received = $expected;
+
+        // Cash that left the drawer on payment vouchers paid this day.
+        $vouchers = PaymentVoucher::query()->with('category.parent')
+            ->where('status', PaymentVoucherStatus::Paid->value)
+            ->whereDate('voucher_date', $date)
+            ->orderBy('id')->get();
+        $cashOut = Money::add('0.00', ...$vouchers->where('method', PaymentMethod::Cash)->pluck('amount')->map(fn ($a) => (string) $a)->all());
+        $expected[PaymentMethod::Cash->value] = Money::fromPaisa(Money::toPaisa($expected[PaymentMethod::Cash->value]) - Money::toPaisa($cashOut));
+
         return [
             'date' => $date,
             'expected' => $expected,
+            'received' => $received,
+            'cash_out' => $cashOut,
+            'vouchers' => $vouchers,
             'expected_total' => Money::add(...array_values($expected)),
             'receipt_count' => $issued->count(),
             'void_count' => $receipts->count() - $issued->count(),

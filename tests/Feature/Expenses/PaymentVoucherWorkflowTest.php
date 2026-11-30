@@ -101,7 +101,7 @@ describe('voiding', function () {
         $this->actingAs($this->manager);
         $this->vouchers->approve($this->pv);
         $this->vouchers->pay($this->pv, '2026-12-03');
-        app(CloseDay::class)->handle('2026-12-03', ['cash' => '0']);
+        app(CloseDay::class)->handle('2026-12-03', ['cash' => '0'], 'Bill paid from money brought from the bank'); // the paid voucher makes expected cash −4,250
 
         $this->actingAs($this->accountant);
         expect(fn () => $this->vouchers->void($this->pv->fresh(), 'Mistake'))->toThrow(ValidationException::class, 'is closed');

@@ -70,5 +70,23 @@
         </tbody>
     </table>
 
+    @if ($summary['vouchers']->isNotEmpty())
+        <table>
+            <thead><tr><th>{{ __('Paid out') }}</th><th>{{ __('To') }}</th><th>{{ __('For') }}</th><th>{{ __('Paid by') }}</th><th class="num">{{ __('Amount') }}</th></tr></thead>
+            <tbody>
+                @foreach ($summary['vouchers'] as $pv)
+                    <tr>
+                        <td>{{ $pv->voucher_no }}</td>
+                        <td>{{ $pv->payee_name }}</td>
+                        <td>{{ $pv->category->fullName() }}</td>
+                        <td>{{ $pv->method->label() }}</td>
+                        <td class="num">−{{ Money::format($pv->amount) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <p class="muted">{{ __('Cash: :in received − :out paid out = :left expected.', ['in' => Money::format($summary['received']['cash']), 'out' => Money::format($summary['cash_out']), 'left' => Money::format($summary['expected']['cash'])]) }}</p>
+    @endif
+
     <div class="sign"><div>{{ __('Cashier') }}</div><div>{{ __('Manager') }}</div></div>
 @endsection

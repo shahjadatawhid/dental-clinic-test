@@ -189,6 +189,15 @@ new #[Title('Daily closing')] class extends Component {
                 {{ trans_choice(':count receipt|:count receipts', $summary['receipt_count'], ['count' => $summary['receipt_count']]) }}
                 @if ($summary['void_count'] > 0) · {{ trans_choice(':count void receipt not counted|:count void receipts not counted', $summary['void_count'], ['count' => $summary['void_count']]) }} @endif
             </flux:text>
+            @if (Money::toPaisa($summary['cash_out']) > 0)
+                <flux:text class="text-sm">
+                    {{ __('Cash: :in received − :out paid out on vouchers = :left expected in the drawer.', [
+                        'in' => Money::format($summary['received']['cash']),
+                        'out' => Money::format($summary['cash_out']),
+                        'left' => Money::format($summary['expected']['cash']),
+                    ]) }}
+                </flux:text>
+            @endif
         </flux:card>
 
         @if ($canClose)
@@ -222,6 +231,25 @@ new #[Title('Daily closing')] class extends Component {
             @endforelse
         </flux:card>
     </section>
+
+    @if ($summary['vouchers']->isNotEmpty())
+        <section class="flex flex-col gap-2">
+            <flux:heading size="lg">{{ __('The day’s payments out') }}</flux:heading>
+            <flux:card class="flex flex-col divide-y divide-zinc-100 p-0 dark:divide-zinc-800">
+                @foreach ($summary['vouchers'] as $pv)
+                    <div class="flex justify-between gap-2 px-4 py-2 text-sm" wire:key="pv{{ $pv->id }}">
+                        <span>
+                            <span class="font-mono">{{ $pv->voucher_no }}</span> · {{ $pv->payee_name }} · {{ $pv->category->fullName() }} · {{ $pv->method->label() }}
+                            @if ($pv->method !== \App\Enums\PaymentMethod::Cash)
+                                <span class="text-zinc-500">({{ __('not from the drawer') }})</span>
+                            @endif
+                        </span>
+                        <span class="font-medium">−{{ Money::format($pv->amount) }}</span>
+                    </div>
+                @endforeach
+            </flux:card>
+        </section>
+    @endif
 
     <section class="flex flex-col gap-2">
         <flux:heading size="lg">{{ __('Recent closings') }}</flux:heading>

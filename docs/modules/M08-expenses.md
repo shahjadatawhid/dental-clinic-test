@@ -17,7 +17,7 @@ Record every taka paid out with its own voucher series.
 
 ## Business rules
 - PV number assigned when approved/paid (decide: at creation vs. approval — default at creation, voided numbers kept). Built (M08-02) with the default: `PaymentVouchers::create` numbers the voucher when written (PV-YYYY-NNNNNN by its date's year), as a draft. Payee from the list (its name copied onto the voucher) or typed for a one-off; category must be in use; every method except cash needs its reference; closed days refused; optional bill photo/PDF (`bill` media, private disk). Other modules pass their record as `source` (morph) and use their own permission; otherwise `expenses.create`.
-- Cash PVs reduce expected cash in daily closing.
+- Cash PVs reduce expected cash in daily closing. Built (M08-06): `DaySummary` — expected cash = cash received − cash on vouchers paid that day (voucher date = day paid); vouchers paid by bKash/card/bank are listed but leave the drawer count alone; drafts and void vouchers don't count. Expected cash can go below zero (paid out more than came in); the count cannot, so the difference needs a note. Closing screen: "Cash: X received − Y paid out = Z expected" and "The day’s payments out"; same on the printed day sheet.
 - Closed day/period rules apply as in M09.
 
 ## Screens
