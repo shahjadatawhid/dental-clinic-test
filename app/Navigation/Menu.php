@@ -64,6 +64,7 @@ final class Menu
                     new MenuItem('Appointments report', 'presentation-chart-line', 'reports.appointments', 'reports.appointments', ['reports.daily']),
                     new MenuItem('Income', 'arrow-trending-up', 'reports.income', 'reports.income', ['reports.finance']),
                     new MenuItem('Income vs expenses', 'scale', 'reports.cash-flow', 'reports.cash-flow', ['reports.finance']),
+                    new MenuItem('Discounts, refunds & voids', 'shield-exclamation', 'reports.adjustments', 'reports.adjustments', ['reports.finance']),
                     new MenuItem('Follow-ups', 'phone-arrow-up-right', 'reports.follow-ups', 'reports.follow-ups', ['reports.daily']),
                 ],
             ],

@@ -99,6 +99,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->group(function () {
     Volt::route('collection', 'reports.collection')->middleware('permission:reports.daily')->name('collection');
     Volt::route('appointments', 'reports.appointments')->middleware('permission:reports.daily')->name('appointments');
+    Volt::route('adjustments', 'reports.adjustments')->middleware('permission:reports.finance')->name('adjustments');
     Volt::route('cash-flow', 'reports.cash-flow')->middleware('permission:reports.finance')->name('cash-flow');
     Volt::route('income', 'reports.income')->middleware('permission:reports.finance')->name('income');
     Volt::route('follow-ups', 'reports.follow-ups')->middleware('permission:reports.daily')->name('follow-ups');
