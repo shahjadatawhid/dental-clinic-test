@@ -13,7 +13,7 @@
 | Daily collection (by method, by receptionist) | 1 | date |
 | Appointments (booked/completed/cancelled/no-show) | 1 | date range, doctor |
 | New vs returning patients | 1 | date range |
-| Income by doctor / procedure / payment method | 3 | period |
+| Income by doctor / procedure / payment method | 3 | period — built (M13-05): Reports → Income (`reports.finance`; `IncomeReport`). Billed = active lines of treatment bills issued in the range (after discounts; opening balances and void bills out). Collected = money put on treatment bills in the range (receipt day, or the day an advance is used), shared over the bill's lines by amount (last line takes the paisa), per doctor (line doctor, else bill doctor) and per procedure. Also: money received per method, advances not on a bill, collected on old dues, refunds paid, write-offs approved. |
 | Expenses by category / payee | 3 | period |
 | Income vs expense summary (daily/monthly/custom) | 3 | period |
 | Patient dues & aging | 3 | as of date |

@@ -62,6 +62,7 @@ final class Menu
                 'items' => [
                     new MenuItem('Collection', 'chart-bar', 'reports.collection', 'reports.collection', ['reports.daily']),
                     new MenuItem('Appointments report', 'presentation-chart-line', 'reports.appointments', 'reports.appointments', ['reports.daily']),
+                    new MenuItem('Income', 'arrow-trending-up', 'reports.income', 'reports.income', ['reports.finance']),
                     new MenuItem('Follow-ups', 'phone-arrow-up-right', 'reports.follow-ups', 'reports.follow-ups', ['reports.daily']),
                 ],
             ],

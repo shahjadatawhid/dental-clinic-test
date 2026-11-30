@@ -176,7 +176,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [ ] **M10-05** (S) Statement print; doctor "My settlements" · _M10-04_
 
 ### M13 Finance reports
-- [ ] **M13-05** (M) Income by doctor / procedure / method · _M07-04_
+- [x] **M13-05** (M) Income by doctor / procedure / method · _M07-04_
 - [ ] **M13-06** (M) Expenses by category/payee; income vs expense summary · _M08-03_
 - [ ] **M13-07** (S) Discounts/refunds/write-offs/voids report · _M07-14_
 - [ ] **M13-08** (S) Settlement summary report · _M10-04_
