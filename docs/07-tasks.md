@@ -180,7 +180,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M13-06** (M) Expenses by category/payee; income vs expense summary · _M08-03_
 - [x] **M13-07** (S) Discounts/refunds/write-offs/voids report · _M07-14_
 - [ ] **M13-08** (S) Settlement summary report · _M10-04_
-- [ ] **M13-09** (S) Reconciliation test: reports == daily closing totals 🧪 · _M13-06_
+- [x] **M13-09** (S) Reconciliation test: reports == daily closing totals 🧪 · _M13-06_
 - [ ] **P3-01** (M) Accountant checks a sample month; fix differences
 
 ---

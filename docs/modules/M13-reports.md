@@ -28,3 +28,6 @@
 - Every report: on-screen table + export to Excel/PDF (export permission + audit log).
 - Report queries read only non-void records unless "include void" chosen.
 - Finance report numbers must reconcile with daily closing totals (test).
+
+## Reconciliation (M13-09)
+`tests/Feature/Reports/ReconciliationTest.php` plays three weeks of mixed activity (fixed seed: split payments, advances, voided receipts, refunds, cash/bank vouchers, a voided voucher, advances used on bills, write-offs) and checks: per day and per method, the daily closing (`DaySummary`) = the collection report = income vs expenses; expected cash = cash in − cash paid out on vouchers; over the range, income vs expenses = the income report = the collection report (money in) and = the expense list (money out); patients' credit = issued receipts − allocations − refunds in progress; every bill's balance = total − paid − written off. Any report change that breaks these fails the build.
