@@ -188,7 +188,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 ## Phase 4 — Lab & inventory
 
 ### M11 Lab
-- [ ] **M11-01** (S) labs, lab_orders migrations; lab CRUD · _M08-01_
+- [x] **M11-01** (S) labs, lab_orders migrations; lab CRUD · _M08-01_
 - [ ] **M11-02** (M) Lab order form from visit/treatment; status flow · _M11-01, M05-05_
 - [ ] **M11-03** (S) Overdue list + dashboard alert · _M11-02_
 - [ ] **M11-04** (M) Lab bill payment → PV; payment status · _M11-02, M08-03_

@@ -30,6 +30,8 @@ final class AuditLogAccess
         'treatment_plans' => 'visits.view',
         'treatment_plan_items' => 'visits.view',
         'tooth_records' => 'visits.view',
+        'lab_orders' => 'lab.view',
+        'labs' => 'lab.view',
         'patient_files' => 'visits.view',
         // M06 prescriptions
         'prescriptions' => 'prescriptions.view',

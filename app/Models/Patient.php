@@ -124,6 +124,12 @@ class Patient extends Model
         return $this->hasMany(ToothRecord::class);
     }
 
+    /** @return HasMany<LabOrder, $this> */
+    public function labOrders(): HasMany
+    {
+        return $this->hasMany(LabOrder::class);
+    }
+
     /** @return HasMany<Refund, $this> */
     public function refunds(): HasMany
     {

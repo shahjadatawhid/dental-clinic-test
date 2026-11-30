@@ -78,6 +78,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Lab',
+                'items' => [
+                    new MenuItem('Labs', 'beaker', 'lab.labs', 'lab.labs', ['lab.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Staff & schedules',
                 'items' => [
                     new MenuItem('Staff', 'identification', 'staff.index', 'staff.*', ['staff.view']),

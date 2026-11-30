@@ -127,8 +127,8 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 
 | Table | Key columns |
 |-------|-------------|
-| `labs` | name, contact, phone, payee_id FK |
-| `lab_orders` | order_no UQ, patient_id, doctor_id, visit_id, treatment_id nullable, lab_id, work_type, tooth_numbers, shade, sent_on, due_on, received_on, delivered_on, status (created/sent/received/fitted/remake/cancelled), cost, payment_status, payment_voucher_id |
+| `labs` | name UQ, contact_person, phone, address, notes, payee_id FK (type lab), is_active, userstamps |
+| `lab_orders` | order_no UQ (LAB-YYYY-NNNNN), patient_id, doctor_id, visit_id nullable, treatment_id nullable, lab_id, work_type, tooth_numbers, shade, instructions, status (created/sent/received/fitted/cancelled), sent_on, due_on, received_on, fitted_on, cost, paid_total, payment_status (unpaid/partial/paid; vouchers link back as source), remake_of_id + remake_reason, cancelled_at + cancel_reason, userstamps |
 
 ## M12 Inventory
 
