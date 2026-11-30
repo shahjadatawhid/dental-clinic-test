@@ -3,11 +3,35 @@
 use App\Http\Controllers\Billing\PrintController;
 use App\Http\Controllers\Clinical\FileController;
 use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
+use App\Http\Controllers\Prescriptions\SharedPrescriptionController;
 use App\Http\Controllers\Reports\CollectionExportController;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\SignOutIdleSessions;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Livewire\Volt\Volt;
 
 Route::redirect('/', '/dashboard')->name('home');
+
+// Public: a patient's prescription behind an expiring share link (M06-06). No sign-in,
+// no session or cookies (nothing to log out of, nothing left on the patient's phone);
+// rate-limited so tokens can't be guessed.
+Route::get('p/{token}', SharedPrescriptionController::class)
+    ->middleware('throttle:30,1')
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        ValidateCsrfToken::class,
+        EnsureUserIsActive::class,
+        SignOutIdleSessions::class,
+    ])
+    ->name('prescriptions.shared');
 
 Volt::route('dashboard', 'dashboard.home')
     ->middleware(['auth', 'verified'])

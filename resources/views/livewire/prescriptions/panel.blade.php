@@ -2,6 +2,7 @@
 
 use App\Actions\Prescriptions\Prescriptions;
 use App\Actions\Prescriptions\PrintPrescription;
+use App\Actions\Prescriptions\ShareLinks;
 use App\Authorization\VisitAccess;
 use App\Enums\AlertType;
 use App\Enums\MedicineRoute;
@@ -36,6 +37,9 @@ new class extends Component {
     public ?array $acting = null;
 
     public string $reason = '';
+
+    /** The link just made — shown once (only its hash is stored): ['rx' => id, 'url' => …, 'expires' => …]. */
+    public ?array $newLink = null;
 
     public const FREQUENCIES = ['1+0+1', '1+1+1', '0+0+1', '1+0+0', '1+1+1+1'];
 
@@ -204,6 +208,30 @@ new class extends Component {
         }
     }
 
+    public function share(int $id, ShareLinks $links): void
+    {
+        $this->resetErrorBag();
+        try {
+            ['share' => $share, 'url' => $url] = $links->create($this->visit->prescriptions()->findOrFail($id));
+        } catch (ValidationException $e) {
+            $this->addError('prescription', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->newLink = ['rx' => $id, 'url' => $url, 'expires' => $share->expires_at?->format('j M Y')];
+    }
+
+    public function revokeLink(int $shareId, ShareLinks $links): void
+    {
+        $share = \App\Models\PrescriptionShare::query()
+            ->whereHas('prescription', fn ($q) => $q->where('visit_id', $this->visit->id))
+            ->findOrFail($shareId);
+        $links->revoke($share);
+        if ($this->newLink && $this->newLink['rx'] === $share->prescription_id) {
+            $this->newLink = null;
+        }
+    }
+
     public function discard(Prescriptions $rx): void
     {
         $draft = $this->draft();
@@ -246,6 +274,7 @@ new class extends Component {
                 ->latest('id')->get(),
             'mayPrint' => $issued->mapWithKeys(fn (Prescription $p) => [$p->id => app(PrintPrescription::class)->mayPrint($user, $p)])->all(),
             'canAskPrint' => setting('prescriptions.printing_enabled') && $user?->can('prescriptions.print'),
+            'canShare' => (bool) $user?->can('prescriptions.print'),
             'results' => mb_strlen($term) >= 2
                 ? Medicine::query()->active()->search($term)->orderBy('generic_name')->orderBy('strength')->limit(12)->get()
                 : collect(),
@@ -302,6 +331,9 @@ new class extends Component {
                     @elseif ($canAskPrint && $p->status->isCurrent() && ! $p->wants_print)
                         <flux:button size="xs" variant="ghost" icon="printer" wire:click="wantPrint({{ $p->id }})">{{ __('Patient wants a printed copy') }}</flux:button>
                     @endif
+                    @if ($canShare && $p->status->isCurrent())
+                        <flux:button size="xs" variant="ghost" icon="link" wire:click="share({{ $p->id }})">{{ __('Share link') }}</flux:button>
+                    @endif
                 </span>
                 @if ($canVoid && $p->status->isCurrent() && ! $draft)
                     <span class="flex gap-1">
@@ -321,6 +353,28 @@ new class extends Component {
             @if ($p->follow_up_on)
                 <div class="mt-1 text-xs">{{ __('Follow-up: :date', ['date' => $p->follow_up_on->format('D j M Y')]) }}</div>
             @endif
+            @if ($newLink && $newLink['rx'] === $p->id)
+                <div class="mt-2 flex flex-col gap-1 rounded-md bg-sky-50 p-2 dark:bg-sky-950" x-data="{ copied: false }">
+                    <div class="text-xs">{{ __('Send this link to the patient. It works until :date and is shown only now.', ['date' => $newLink['expires']]) }}</div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" readonly value="{{ $newLink['url'] }}" class="w-full rounded border border-zinc-300 bg-white px-2 py-1 font-mono text-xs dark:border-zinc-600 dark:bg-zinc-900" onclick="this.select()">
+                        <flux:button size="xs" icon="clipboard" x-on:click="navigator.clipboard.writeText('{{ $newLink['url'] }}'); copied = true">
+                            <span x-text="copied ? '{{ __('Copied') }}' : '{{ __('Copy') }}'">{{ __('Copy') }}</span>
+                        </flux:button>
+                    </div>
+                </div>
+            @endif
+            @php $links = $p->shares->where('channel', \App\Enums\ShareChannel::Link)->whereNull('revoked_at')->filter(fn ($l) => $l->expires_at?->isFuture()); @endphp
+            @foreach ($links as $l)
+                <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-zinc-500" wire:key="sl-{{ $l->id }}">
+                    <flux:icon name="link" class="size-3" />
+                    {{ __('Link by :name, until :date', ['name' => $l->sharer?->name ?? '?', 'date' => $l->expires_at->format('j M')]) }}
+                    · {{ $l->open_count ? trans_choice('opened once|opened :count times', $l->open_count, ['count' => $l->open_count]) : __('not opened yet') }}
+                    @if ($canShare)
+                        <flux:button size="xs" variant="ghost" wire:click="revokeLink({{ $l->id }})" wire:confirm="{{ __('Switch this link off?') }}">{{ __('Revoke') }}</flux:button>
+                    @endif
+                </div>
+            @endforeach
             @php $prints = $p->shares->where('channel', \App\Enums\ShareChannel::Print); @endphp
             @if ($prints->isNotEmpty())
                 <div class="mt-1 text-xs text-zinc-500">
