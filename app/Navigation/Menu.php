@@ -40,7 +40,8 @@ final class Menu
             [
                 'heading' => 'Billing',
                 'items' => [
-                    new MenuItem('Bills', 'banknotes', 'billing.invoices', 'billing.*', ['invoices.view']),
+                    new MenuItem('Bills', 'banknotes', 'billing.invoices', 'billing.invoice*', ['invoices.view']),
+                    new MenuItem('Dues', 'clock', 'billing.dues', 'billing.dues', ['invoices.view']),
                     new MenuItem('Daily closing', 'lock-closed', 'closing.index', 'closing.*', ['closing.view']),
                 ],
             ],

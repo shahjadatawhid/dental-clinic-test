@@ -24,6 +24,7 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 - Refund linked to receipt + invoice (creates PV when cash leaves — M08).
 - Write-off with approval.
 - Opening balance (from migration). Built (M07-15): `OpeningBalances::record` (`invoices.opening_balance` — manager, accountant): amount, owed-as-of date, source reference, note. Stored in `opening_balances` and paid through its own bill of kind `opening_balance` (`invoices.kind`; numbered OB-YYYY-NNNNNN by the as-of year; one line "Opening balance from old records (ref)"), so it is in the patient's dues, paid oldest-first, takes advances and appears in the dues list. Same patient + amount + date twice is refused (unless the first was voided). A wrong one is voided like any bill. Marked "Opening balance" in bill lists. Reports and settlements built from treatments must use `kind = treatment`. Bulk import from the spreadsheets is M14.
+- Dues with aging (M07-16): Billing → Dues (`invoices.view`; `DuesReport`). One line per patient who owes: the balance of each unpaid bill (opening balances included) in buckets 0–30 / 31–60 / 61–90 / over 90 days by bill date, total due, oldest bill, number of bills, last payment, advance held (shown beside the due, not subtracted). Totals per bucket. Search by name / ID / phone; "owing more than 30 / 60 / 90 days"; sort by largest or oldest due. "Take payment" per line. CSV export (`reports.export`, audited).
 - Dues list: patients with outstanding balance, aging (0–30, 31–60, 60+ days).
 
 ## Business rules
