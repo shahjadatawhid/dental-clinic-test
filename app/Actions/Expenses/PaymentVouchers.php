@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Actions\Expenses;
+
+use App\Enums\PaymentMethod;
+use App\Enums\SequenceSeries;
+use App\Models\ExpenseCategory;
+use App\Models\PatientFile;
+use App\Models\Payee;
+use App\Models\PaymentVoucher;
+use App\Models\User;
+use App\Services\NumberSequenceService;
+use App\Support\ClosedPeriodGuard;
+use App\Support\Money;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Spatie\MediaLibrary\MediaCollections\Exceptions\FileUnacceptableForCollection;
+
+/**
+ * Payment vouchers (M08). A voucher is numbered when it is written (PV-YYYY-NNNNNN by its
+ * date's year) and starts as a draft; voided numbers stay used. Paid to a payee from the
+ * list, or to a name typed for a one-off. Every method except cash needs its reference.
+ * Dates of closed days are refused (M09).
+ *
+ * Other modules (refund M07-13, settlement M10, lab M11, purchase M12) create their draft
+ * vouchers through create() with their record as the source; their own permission check
+ * applies then, not expenses.create.
+ */
+class PaymentVouchers
+{
+    public function __construct(private NumberSequenceService $numbers) {}
+
+    /**
+     * @param  array<string, mixed>  $input  voucher_date?, payee_id? | payee_name, expense_category_id, amount, method, reference?, description, legacy_voucher_no?
+     */
+    public function create(array $input, ?Model $source = null, ?UploadedFile $bill = null): PaymentVoucher
+    {
+        if ($source === null) {
+            $this->authorize('expenses.create');
+        }
+        $data = $this->validate($input);
+        $date = Carbon::parse($data['voucher_date'] ?? today());
+        ClosedPeriodGuard::assertOpen($date, 'voucher_date');
+
+        return DB::transaction(function () use ($data, $date, $source, $bill) {
+            $voucher = new PaymentVoucher([...$data, 'voucher_date' => $date->toDateString()]);
+            $voucher->voucher_no = $this->numbers->next(SequenceSeries::PaymentVoucher, $date);
+            if ($source !== null) {
+                $voucher->source()->associate($source);
+            }
+            $voucher->save();
+            if ($bill !== null) {
+                $this->attachBill($voucher, $bill);
+            }
+
+            return $voucher;
+        });
+    }
+
+    public function attachBill(PaymentVoucher $voucher, UploadedFile $bill): void
+    {
+        $v = Validator::make(['bill' => $bill], ['bill' => ['file', 'mimetypes:'.implode(',', PatientFile::MIMES), 'max:10240']], [
+            'bill.mimetypes' => __('Upload a JPG, PNG or WebP image, or a PDF.'),
+            'bill.max' => __('The file is larger than 10 MB.'),
+        ]);
+        $v->validate();
+        try {
+            $voucher->addMedia($bill)->usingFileName('bill-'.$voucher->voucher_no.'.'.strtolower($bill->guessExtension() ?? 'bin'))->toMediaCollection('bill');
+        } catch (FileUnacceptableForCollection) {
+            throw ValidationException::withMessages(['bill' => __('Upload a JPG, PNG or WebP image, or a PDF.')]);
+        }
+    }
+
+    /** @param  array<string, mixed>  $input @return array<string, mixed> */
+    public function validate(array $input): array
+    {
+        $input = array_map(fn ($v) => is_string($v) ? (trim($v) === '' ? null : trim($v)) : $v, $input);
+        $raw = $input['amount'] ?? null;
+        $input['amount'] = $raw === null ? null : (Money::normalize((string) $raw) ?? 'invalid');
+        $input['payee_id'] = empty($input['payee_id']) ? null : (int) $input['payee_id'];
+
+        $validator = Validator::make($input, [
+            'voucher_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'payee_id' => ['nullable', 'integer', Rule::exists('payees', 'id')->where('is_active', true)],
+            'payee_name' => ['nullable', 'string', 'max:150', Rule::requiredIf($input['payee_id'] === null)],
+            'expense_category_id' => ['required', 'integer', Rule::exists('expense_categories', 'id')->where('is_active', true)],
+            'amount' => ['required', 'not_in:invalid', 'numeric', 'gt:0'],
+            'method' => ['required', Rule::enum(PaymentMethod::class)],
+            'reference' => ['nullable', 'string', 'max:100'],
+            'description' => ['required', 'string', 'max:500'],
+            'legacy_voucher_no' => ['nullable', 'string', 'max:30'],
+        ], [
+            'payee_name.required' => __('Choose a payee or type who was paid.'),
+            'expense_category_id.required' => __('Choose what the money was spent on.'),
+            'expense_category_id.exists' => __('Choose a category that is in use.'),
+            'amount.*' => __('Enter the amount paid in taka, e.g. 1500.'),
+            'description.required' => __('Say what it was for, e.g. "November electricity bill".'),
+        ]);
+        $validator->after(function ($v) use ($input) {
+            $method = PaymentMethod::tryFrom((string) ($input['method'] ?? ''));
+            if ($method?->needsReference() && empty($input['reference'])) {
+                $v->errors()->add('reference', __(':method needs its transaction reference.', ['method' => $method->label()]));
+            }
+        });
+        $data = $validator->validate();
+
+        if ($data['payee_id'] !== null) {
+            $data['payee_name'] = Payee::findOrFail($data['payee_id'])->name; // the name as it was when paid
+        }
+        ExpenseCategory::findOrFail($data['expense_category_id']);
+
+        return $data;
+    }
+
+    private function authorize(string $permission): void
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || ! $user->can($permission)) {
+            throw new AuthorizationException;
+        }
+    }
+}

@@ -16,7 +16,7 @@ Record every taka paid out with its own voucher series.
 - Expense list with filters (date, category, payee, method).
 
 ## Business rules
-- PV number assigned when approved/paid (decide: at creation vs. approval — default at creation, voided numbers kept).
+- PV number assigned when approved/paid (decide: at creation vs. approval — default at creation, voided numbers kept). Built (M08-02) with the default: `PaymentVouchers::create` numbers the voucher when written (PV-YYYY-NNNNNN by its date's year), as a draft. Payee from the list (its name copied onto the voucher) or typed for a one-off; category must be in use; every method except cash needs its reference; closed days refused; optional bill photo/PDF (`bill` media, private disk). Other modules pass their record as `source` (morph) and use their own permission; otherwise `expenses.create`.
 - Cash PVs reduce expected cash in daily closing.
 - Closed day/period rules apply as in M09.
 

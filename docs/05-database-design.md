@@ -105,7 +105,7 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 |-------|-------------|
 | `expense_categories` | name (UQ per parent), parent_id nullable (two levels), code UQ nullable (system: refund/settlement/lab/purchase), is_active, sort_order, userstamps |
 | `payees` | name (UQ per type), type (supplier/lab/doctor/utility/staff/other), phone, notes, is_active, userstamps |
-| `payment_vouchers` (PV) | voucher_no UQ, legacy_voucher_no, voucher_date, payee_id nullable, payee_name, expense_category_id, amount, method, reference, description, status (draft/approved/paid/void), approved_by, void_reason, source_type/source_id (morph: settlement, lab_order, purchase, refund) |
+| `payment_vouchers` (PV) | voucher_no UQ (given when written), legacy_voucher_no, voucher_date, payee_id nullable, payee_name, expense_category_id, amount, method, reference, description, status (draft/approved/paid/void), approved_at/by, paid_at/by, voided_at/by, void_reason, source_type/source_id (morph: settlement, lab_order, purchase, refund), userstamps; bill photo as media |
 
 ## M09 Closing & periods
 
