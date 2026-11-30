@@ -9,6 +9,7 @@ use App\Models\DailyClosing;
 use App\Models\Receipt;
 use App\Services\DaySummary;
 use App\Support\Audit;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -47,6 +48,8 @@ class CloseDay
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
+
+        ClosedPeriodGuard::assertPeriodOpen($day, 'date');
 
         return DB::transaction(function () use ($day, $amounts, $notes) {
             $closing = DailyClosing::query()->whereDate('closing_date', $day->toDateString())->lockForUpdate()->first();

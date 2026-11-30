@@ -166,7 +166,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ### M09 Accounting periods
 - [x] **M09-06** (M) accounting_periods: define, close, reopen with reason 🧪 · _M09-04_
-- [ ] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
+- [x] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
 
 ### M10 Settlements (only after Q4–Q6 confirmed)
 - [ ] **M10-01** (M) Plans + components migrations; plan form with effective dates · _M02-02_

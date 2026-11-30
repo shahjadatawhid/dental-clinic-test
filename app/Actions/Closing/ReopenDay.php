@@ -5,6 +5,7 @@ namespace App\Actions\Closing;
 use App\Enums\ClosingStatus;
 use App\Models\DailyClosing;
 use App\Support\Audit;
+use App\Support\ClosedPeriodGuard;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,6 +27,7 @@ class ReopenDay
             if (! $closing->isClosed()) {
                 throw ValidationException::withMessages(['reopen_reason' => __('This day is not closed.')]);
             }
+            ClosedPeriodGuard::assertPeriodOpen($closing->closing_date, 'reopen_reason');
 
             $closing->forceFill([
                 'status' => ClosingStatus::Reopened,

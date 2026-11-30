@@ -22,6 +22,7 @@ Make sure recorded money matches money actually received, and lock past records.
 ## Business rules
 - A `ClosedPeriodGuard` checked in every money action: if date is in a closed day/period and user lacks override permission → reject. Implemented as `App\Support\ClosedPeriodGuard::assertOpen($date)` in `RecordPayment` (receipt date) and `VoidBilling::receipt()`. No override: the day must be reopened (as the acceptance criterion describes). New money actions (refunds, PVs, …) must call it too.
 - Can't close a period while any day in it is still open (warning list).
+- Built (M09-07): `ClosedPeriodGuard::assertOpen($date)` (cash money: receipts, payment vouchers — create, change, pay, void) refuses a closed day **or** a closed period; `assertPeriodOpen($date)` (no cash count) refuses a closed period for: issuing and voiding bills (bill date), opening balances (as-of date), using an advance and approving a write-off (today), and closing or reopening a day. Today's work on old bills (new payments, advances, write-offs) goes on; reopening the period lifts the block.
 
 ## Screens
 Daily closing · Closing history · Accounting periods

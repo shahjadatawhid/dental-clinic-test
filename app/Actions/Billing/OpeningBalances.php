@@ -11,6 +11,7 @@ use App\Models\Patient;
 use App\Models\User;
 use App\Services\BalanceService;
 use App\Services\NumberSequenceService;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -57,6 +58,7 @@ class OpeningBalances
             'as_of.required' => __('Enter the date it was owed in the old records.'),
         ])->validate();
         $asOf = Carbon::parse($data['as_of']);
+        ClosedPeriodGuard::assertPeriodOpen($asOf, 'as_of');
 
         return DB::transaction(function () use ($patient, $data, $asOf) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();

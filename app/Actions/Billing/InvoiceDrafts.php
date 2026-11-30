@@ -17,6 +17,7 @@ use App\Models\Treatment;
 use App\Models\Visit;
 use App\Services\BalanceService;
 use App\Services\NumberSequenceService;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -150,6 +151,7 @@ class InvoiceDrafts
     {
         return DB::transaction(function () use ($invoice) {
             $invoice = $this->lockedDraft($invoice);
+            ClosedPeriodGuard::assertPeriodOpen($invoice->invoice_date, 'invoice');
             $items = $invoice->activeItems()->get();
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages(['invoice' => __('Add at least one line before issuing the bill.')]);

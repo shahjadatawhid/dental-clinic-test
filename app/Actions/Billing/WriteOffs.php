@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WriteOff;
 use App\Services\BalanceService;
 use App\Support\Audit;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -65,6 +66,7 @@ class WriteOffs
     public function approve(WriteOff $writeOff): WriteOff
     {
         $this->authorize('refunds.approve');
+        ClosedPeriodGuard::assertPeriodOpen(today(), 'write_off');
 
         return DB::transaction(function () use ($writeOff) {
             Patient::query()->whereKey($writeOff->patient_id)->lockForUpdate()->first();

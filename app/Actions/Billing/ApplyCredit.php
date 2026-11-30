@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Models\User;
 use App\Services\BalanceService;
 use App\Support\Audit;
+use App\Support\ClosedPeriodGuard;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,8 @@ class ApplyCredit
         if (! $user instanceof User || ! $user->can('payments.create')) {
             throw new AuthorizationException;
         }
+
+        ClosedPeriodGuard::assertPeriodOpen(today(), 'credit');
 
         return DB::transaction(function () use ($patient, $invoice, $amount) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();

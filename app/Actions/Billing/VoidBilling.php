@@ -74,6 +74,7 @@ class VoidBilling
             if ($invoice->status === InvoiceStatus::Void) {
                 throw ValidationException::withMessages(['void_reason' => __('This bill is already void.')]);
             }
+            ClosedPeriodGuard::assertPeriodOpen($invoice->invoice_date, 'void_reason');
             $this->balances->refreshInvoice($invoice);
             if (Money::toPaisa($invoice->paid_total) > 0) {
                 throw ValidationException::withMessages(['void_reason' => __(':paid has been paid on this bill. Void those receipts first.', ['paid' => Money::format($invoice->paid_total)])]);
