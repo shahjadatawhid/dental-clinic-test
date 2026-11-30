@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property-read Prescription|null $replaces
  * @property-read Prescription|null $replacement
  * @property-read Collection<int, PrescriptionItem> $items
+ * @property-read Collection<int, PrescriptionShare> $shares
  * @property-read User|null $creator
  */
 class Prescription extends Model
@@ -97,6 +98,12 @@ class Prescription extends Model
     public function replacement(): HasOne
     {
         return $this->hasOne(self::class, 'replaces_id');
+    }
+
+    /** Prints and shared links, oldest first. @return HasMany<PrescriptionShare, $this> */
+    public function shares(): HasMany
+    {
+        return $this->hasMany(PrescriptionShare::class)->orderBy('id');
     }
 
     public function isDraft(): bool

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Billing\PrintController;
 use App\Http\Controllers\Clinical\FileController;
+use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
 use App\Http\Controllers\Reports\CollectionExportController;
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
@@ -51,6 +52,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('bills/{invoice}', 'billing.invoice')->middleware('permission:invoices.view')->name('billing.invoice');
     Route::get('files/{file}/{variant?}', FileController::class)->whereIn('variant', ['thumb', 'download'])->middleware('permission:visits.view|patients.view_alerts|patients.view_clinical')->name('files.show');
     Route::get('bills/{invoice}/print', [PrintController::class, 'invoice'])->middleware('permission:invoices.view')->name('billing.invoice.print');
+    Route::get('prescriptions/{prescription}/print', PrescriptionPrintController::class)->middleware('permission:prescriptions.print')->name('prescriptions.print');
     Route::get('receipts/{receipt}/print', [PrintController::class, 'receipt'])->middleware('permission:payments.view')->name('billing.receipt.print');
 });
 

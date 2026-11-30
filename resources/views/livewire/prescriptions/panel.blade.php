@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Prescriptions\Prescriptions;
+use App\Actions\Prescriptions\PrintPrescription;
 use App\Authorization\VisitAccess;
 use App\Enums\AlertType;
 use App\Enums\MedicineRoute;
@@ -192,6 +193,17 @@ new class extends Component {
         $this->acting = null;
     }
 
+    /** The patient asks for a printed copy after it was issued. */
+    public function wantPrint(int $id, PrintPrescription $printing): void
+    {
+        $this->resetErrorBag();
+        try {
+            $printing->setWantsPrint($this->visit->prescriptions()->findOrFail($id), true);
+        } catch (ValidationException $e) {
+            $this->addError('prescription', collect($e->errors())->flatten()->first());
+        }
+    }
+
     public function discard(Prescriptions $rx): void
     {
         $draft = $this->draft();
@@ -229,7 +241,11 @@ new class extends Component {
 
         return [
             'draft' => $draft,
-            'issued' => $this->visit->prescriptions()->inHistory()->with(['items', 'replacement:id,replaces_id,prescription_no,status', 'replaces:id,prescription_no'])->latest('id')->get(),
+            'issued' => $issued = $this->visit->prescriptions()->inHistory()
+                ->with(['items', 'replacement:id,replaces_id,prescription_no,status', 'replaces:id,prescription_no', 'shares.sharer:id,name'])
+                ->latest('id')->get(),
+            'mayPrint' => $issued->mapWithKeys(fn (Prescription $p) => [$p->id => app(PrintPrescription::class)->mayPrint($user, $p)])->all(),
+            'canAskPrint' => setting('prescriptions.printing_enabled') && $user?->can('prescriptions.print'),
             'results' => mb_strlen($term) >= 2
                 ? Medicine::query()->active()->search($term)->orderBy('generic_name')->orderBy('strength')->limit(12)->get()
                 : collect(),
@@ -280,8 +296,15 @@ new class extends Component {
                 @if ($p->status === \App\Enums\PrescriptionStatus::Cancelled)
                     <span class="text-xs text-zinc-500">{{ __('Cancelled: :reason', ['reason' => $p->cancel_reason]) }}</span>
                 @endif
+                <span class="ms-auto flex gap-1">
+                    @if ($mayPrint[$p->id])
+                        <flux:button size="xs" icon="printer" :href="route('prescriptions.print', $p)" target="_blank">{{ __('Print') }}</flux:button>
+                    @elseif ($canAskPrint && $p->status->isCurrent() && ! $p->wants_print)
+                        <flux:button size="xs" variant="ghost" icon="printer" wire:click="wantPrint({{ $p->id }})">{{ __('Patient wants a printed copy') }}</flux:button>
+                    @endif
+                </span>
                 @if ($canVoid && $p->status->isCurrent() && ! $draft)
-                    <span class="ms-auto flex gap-1">
+                    <span class="flex gap-1">
                         <flux:button size="xs" variant="ghost" wire:click="ask('replace', {{ $p->id }})">{{ __('Replace') }}</flux:button>
                         <flux:button size="xs" variant="ghost" wire:click="ask('cancel', {{ $p->id }})">{{ __('Cancel') }}</flux:button>
                     </span>
@@ -297,6 +320,13 @@ new class extends Component {
             @endif
             @if ($p->follow_up_on)
                 <div class="mt-1 text-xs">{{ __('Follow-up: :date', ['date' => $p->follow_up_on->format('D j M Y')]) }}</div>
+            @endif
+            @php $prints = $p->shares->where('channel', \App\Enums\ShareChannel::Print); @endphp
+            @if ($prints->isNotEmpty())
+                <div class="mt-1 text-xs text-zinc-500">
+                    {{ trans_choice('Printed once|Printed :count times', $prints->count(), ['count' => $prints->count()]) }}
+                    · {{ __('last :when by :name', ['when' => $prints->last()->shared_at->format('j M, H:i'), 'name' => $prints->last()->sharer?->name ?? '?']) }}
+                </div>
             @endif
             @if ($acting && $acting['id'] === $p->id)
                 <form wire:submit="confirm" class="mt-2 flex flex-wrap items-end gap-2 border-t border-zinc-200 pt-2 dark:border-zinc-700">
