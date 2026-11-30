@@ -27,6 +27,8 @@ use Illuminate\Support\Carbon;
  * @property InvoiceStatus $status
  * @property string $subtotal
  * @property string $discount_total
+ * @property int|null $discount_approved_by
+ * @property Carbon|null $discount_approved_at
  * @property string $total
  * @property string $paid_total
  * @property string $balance
@@ -39,6 +41,7 @@ use Illuminate\Support\Carbon;
  * @property-read Patient $patient
  * @property-read Visit|null $visit
  * @property-read Doctor|null $doctor
+ * @property-read User|null $discountApprover
  */
 class Invoice extends Model
 {
@@ -57,6 +60,7 @@ class Invoice extends Model
             'status' => InvoiceStatus::class,
             'subtotal' => 'decimal:2',
             'discount_total' => 'decimal:2',
+            'discount_approved_at' => 'datetime',
             'total' => 'decimal:2',
             'paid_total' => 'decimal:2',
             'balance' => 'decimal:2',
@@ -87,6 +91,12 @@ class Invoice extends Model
     public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function discountApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'discount_approved_by');
     }
 
     /** @return HasMany<InvoiceItem, $this> */

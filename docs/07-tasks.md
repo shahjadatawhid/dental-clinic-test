@@ -149,7 +149,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 ## Phase 3 — Finance controls
 
 ### M07 Billing (advanced)
-- [ ] **M07-11** (M) Discounts per item/invoice with reason; approval above limit 🧪 · _M07-02_
+- [x] **M07-11** (M) Discounts per item/invoice with reason; approval above limit 🧪 · _M07-02_
 - [ ] **M07-12** (M) Deposit / advance as patient credit; allocate later 🧪 · _M07-04_
 - [ ] **M07-13** (M) Refund linked to receipt/invoice (+ draft PV) 🧪 · _M07-04, M08-03_
 - [ ] **M07-14** (S) Write-off with approval 🧪 · _M07-06_

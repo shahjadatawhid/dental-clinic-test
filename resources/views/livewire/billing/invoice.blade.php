@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Billing\Discounts;
 use App\Actions\Billing\InvoiceDrafts;
 use App\Models\Invoice;
 use App\Models\Procedure;
@@ -58,6 +59,55 @@ new class extends Component {
 
         try {
             $this->invoice = $drafts->removeItem($this->invoice->items()->findOrFail($itemId));
+        } catch (ValidationException $e) {
+            $this->addError('invoice', collect($e->errors())->flatten()->first());
+        }
+    }
+
+    /** Discount form (M07-11): on one line (item id) or on the whole bill (null). */
+    public ?int $discountItemId = null;
+
+    public array $discount = ['mode' => 'amount', 'value' => '', 'reason' => ''];
+
+    public function openDiscount(?int $itemId = null): void
+    {
+        Gate::authorize('invoices.update');
+        $this->discountItemId = $itemId;
+        $item = $itemId ? $this->invoice->activeItems()->findOrFail($itemId) : null;
+        $this->discount = [
+            'mode' => 'amount',
+            'value' => $item && $item->discount_amount !== '0.00' ? $item->discount_amount : '',
+            'reason' => (string) $item?->discount_reason,
+        ];
+        $this->resetErrorBag();
+        $this->modal('discount')->show();
+    }
+
+    public function saveDiscount(Discounts $discounts): void
+    {
+        Gate::authorize('invoices.update');
+        $this->resetErrorBag();
+        $input = [$this->discount['mode'] === 'percent' ? 'percent' : 'amount' => $this->discount['value'], 'reason' => $this->discount['reason']];
+        try {
+            $this->invoice = $this->discountItemId
+                ? $discounts->onLine($this->invoice->activeItems()->findOrFail($this->discountItemId), $input)
+                : $discounts->onBill($this->invoice, $input);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError(in_array($field, ['amount', 'percent'], true) ? 'discount.value' : 'discount.'.$field, $messages[0]);
+            }
+
+            return;
+        }
+        $this->modal('discount')->close();
+    }
+
+    public function approveDiscount(Discounts $discounts): void
+    {
+        Gate::authorize('invoices.approve_discount');
+        $this->resetErrorBag();
+        try {
+            $this->invoice = $discounts->approve($this->invoice);
         } catch (ValidationException $e) {
             $this->addError('invoice', collect($e->errors())->flatten()->first());
         }
@@ -134,7 +184,8 @@ new class extends Component {
 
     public function with(): array
     {
-        $invoice = $this->invoice->loadMissing(['patient', 'doctor.staff:id,full_name', 'visit:id,visit_date']);
+        $invoice = $this->invoice->loadMissing(['patient', 'doctor.staff:id,full_name', 'visit:id,visit_date', 'discountApprover:id,name']);
+        $discounts = app(Discounts::class);
 
         return [
             'items' => $invoice->items()->with('doctor.staff:id,full_name')->get(),
@@ -149,6 +200,10 @@ new class extends Component {
                 ? $invoice->allocations()->with('receipt.methods')->get()
                 : collect(),
             'procedures' => $invoice->isDraft() ? Procedure::active()->orderBy('name')->get(['id', 'name', 'code']) : collect(),
+            'needsApproval' => $invoice->isDraft() && $discounts->needsApproval($invoice),
+            'largestDiscount' => $invoice->isDraft() ? $discounts->largestPercent($invoice) : 0,
+            'discountLimit' => $discounts->limit(),
+            'canApprove' => Gate::allows('invoices.approve_discount'),
         ];
     }
 
@@ -207,6 +262,19 @@ new class extends Component {
         </flux:callout>
     @endif
 
+    @if ($needsApproval)
+        <flux:callout variant="warning" icon="shield-exclamation"
+            :heading="__('Discount of :pct% is above the :limit% limit — a manager must approve it before the bill is issued.', ['pct' => round($largestDiscount, 1), 'limit' => rtrim(rtrim(number_format($discountLimit, 2), '0'), '.')])">
+            @if ($canApprove)
+                <x-slot name="actions">
+                    <flux:button size="sm" variant="primary" wire:click="approveDiscount">{{ __('Approve discount') }}</flux:button>
+                </x-slot>
+            @endif
+        </flux:callout>
+    @elseif ($isDraft && $invoice->discount_approved_by)
+        <flux:callout icon="shield-check" :heading="__('Discount approved by :name', ['name' => $invoice->discountApprover?->name ?? '?'])" />
+    @endif
+
     @error('invoice')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror
@@ -234,6 +302,9 @@ new class extends Component {
                             @if ($item->doctor)
                                 <div class="text-xs text-zinc-500">{{ $item->doctor->staff->full_name }}</div>
                             @endif
+                            @if ($item->discount_amount !== '0.00')
+                                <div class="text-xs text-emerald-700 dark:text-emerald-400">{{ __('Discount −:amount · :reason', ['amount' => Money::format($item->discount_amount), 'reason' => $item->discount_reason]) }}</div>
+                            @endif
                         </flux:table.cell>
                         <flux:table.cell>{{ $item->tooth_number ?? '—' }}</flux:table.cell>
                         <flux:table.cell align="end">{{ $item->qty }}</flux:table.cell>
@@ -241,6 +312,9 @@ new class extends Component {
                         <flux:table.cell align="end" class="font-medium">{{ Money::format($item->line_total) }}</flux:table.cell>
                         @if ($canEdit)
                             <flux:table.cell align="end">
+                                @if ($item->status === \App\Enums\InvoiceItemStatus::Active)
+                                    <flux:button size="xs" variant="ghost" wire:click="openDiscount({{ $item->id }})">{{ __('Discount') }}</flux:button>
+                                @endif
                                 <flux:button size="xs" variant="ghost" icon="x-mark" wire:click="removeLine({{ $item->id }})" :aria-label="__('Remove')" />
                             </flux:table.cell>
                         @endif
@@ -252,6 +326,10 @@ new class extends Component {
                 @endforelse
             </flux:table.rows>
         </flux:table>
+
+        @if ($canEdit && $items->where('status', \App\Enums\InvoiceItemStatus::Active)->isNotEmpty())
+            <flux:button size="sm" variant="ghost" icon="receipt-percent" class="self-start" wire:click="openDiscount">{{ __('Discount on the whole bill') }}</flux:button>
+        @endif
 
         <dl class="ms-auto grid w-full max-w-xs grid-cols-2 gap-y-1 text-sm">
             <dt class="text-zinc-500">{{ __('Subtotal') }}</dt><dd class="text-right">{{ Money::format($invoice->subtotal) }}</dd>
@@ -351,6 +429,30 @@ new class extends Component {
                     <flux:modal.close><flux:button variant="ghost">{{ __('Not yet') }}</flux:button></flux:modal.close>
                 </div>
             </div>
+        </flux:modal>
+    @endif
+    @if ($canEdit)
+        <flux:modal name="discount" class="w-full max-w-md">
+            <form wire:submit="saveDiscount" class="flex flex-col gap-4">
+                <flux:heading size="lg">{{ $discountItemId ? __('Discount on this line') : __('Discount on the whole bill') }}</flux:heading>
+                @unless ($discountItemId)
+                    <flux:text class="text-sm">{{ __('Spread over the lines by their price; replaces discounts already on the lines.') }}</flux:text>
+                @endunless
+                <div class="grid grid-cols-3 gap-3">
+                    <flux:select wire:model.live="discount.mode" :label="__('As')">
+                        <flux:select.option value="amount">{{ __('Taka') }}</flux:select.option>
+                        <flux:select.option value="percent">%</flux:select.option>
+                    </flux:select>
+                    <div class="col-span-2">
+                        <flux:input wire:model="discount.value" :label="$discount['mode'] === 'percent' ? __('Percent') : __('Amount (৳)')" inputmode="decimal" :placeholder="$discount['mode'] === 'percent' ? '10' : '500'" />
+                    </div>
+                </div>
+                <flux:input wire:model="discount.reason" :label="__('Reason')" :placeholder="__('e.g. staff family, second visit free')" />
+                <flux:text class="text-xs">{{ __('Above :limit% a manager approves before the bill is issued. Enter 0 to remove.', ['limit' => rtrim(rtrim(number_format($discountLimit, 2), '0'), '.')]) }}</flux:text>
+                <flux:error name="discount.value" />
+                <flux:error name="discount.reason" />
+                <flux:button type="submit" variant="primary" class="self-start">{{ __('Save discount') }}</flux:button>
+            </form>
         </flux:modal>
     @endif
 </div>

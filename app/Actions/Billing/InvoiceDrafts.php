@@ -154,6 +154,10 @@ class InvoiceDrafts
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages(['invoice' => __('Add at least one line before issuing the bill.')]);
             }
+            $discounts = app(Discounts::class);
+            if ($discounts->needsApproval($invoice)) {
+                throw ValidationException::withMessages(['invoice' => __('A discount above :limit% needs a manager\'s approval before the bill is issued.', ['limit' => rtrim(rtrim(number_format($discounts->limit(), 2), '0'), '.')])]);
+            }
 
             $treatmentIds = $items->pluck('treatment_id')->filter()->all();
             $alreadyBilled = InvoiceItem::query()

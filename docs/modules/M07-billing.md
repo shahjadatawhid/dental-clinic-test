@@ -18,7 +18,7 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 - Void receipt / invoice with reason (permission-based); voided number stays. `VoidBilling` (reason ≥ 5 chars, who/when kept, audited): voiding a receipt makes the bills it paid due again (allocation rows kept for history; `payments.void`); a bill can be voided only when nothing is paid on it (`invoices.void`), and its visit goes back to "ready for billing". Lock order: patient, then money rows.
 
 ### Phase 3
-- Item and invoice discounts with reason; above limit needs approval.
+- Item and invoice discounts with reason; above limit needs approval. Built (M07-11): `App\Actions\Billing\Discounts`, drafts only (`invoices.update`). Line discount in taka or %, reason required, never above the line; 0 removes it. A whole-bill discount is spread over the lines by price (last line takes the leftover paisa) and replaces earlier line discounts, so settlements can work per line. If any line is discounted above `billing.discount_approval_percent` (default 10%, Q3 to confirm), issuing is blocked until someone with `invoices.approve_discount` (manager) approves (`invoices.discount_approved_by/at`, lines' `discount_approved_by`); a discount given by an approver counts as approved; any later change clears the approval. Every discount and approval is audited with its reason. Bill screen: "Discount" per line, "Discount on the whole bill", a warning with "Approve discount" for managers, "Discount approved by …".
 - Deposit/advance (receipt with no allocation → patient credit; allocate later).
 - Refund linked to receipt + invoice (creates PV when cash leaves — M08).
 - Write-off with approval.
