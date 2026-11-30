@@ -21,7 +21,7 @@ new class extends Component {
     /** @var list<array{method: string, amount: string, reference: string}> */
     public array $methods = [];
 
-    public string $mode = 'oldest'; // oldest | choose
+    public string $mode = 'oldest'; // oldest | choose | advance (keep it all as credit, M07-12)
 
     /** @var array<int|string, string> invoice id => amount to put on it (choose mode) */
     public array $toBill = [];
@@ -76,7 +76,10 @@ new class extends Component {
             : null;
 
         try {
-            $receipt = $action->handle($patient, ['methods' => $this->methods, 'allocations' => $allocations, 'notes' => $this->notes]);
+            $receipt = $action->handle($patient, [
+                'methods' => $this->methods, 'allocations' => $allocations, 'notes' => $this->notes,
+                'as_advance' => $this->mode === 'advance',
+            ]);
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
                 $this->addError($field, $messages[0]);
@@ -112,7 +115,9 @@ new class extends Component {
         // RecordPayment reports them properly on save.
         $paisa = fn (?string $v) => ($n = Money::normalize((string) $v)) ? Money::toPaisa($n) : 0;
         $received = array_sum(array_map(fn ($m) => $paisa($m['amount'] ?? ''), $this->methods));
-        if ($this->mode === 'choose') {
+        if ($this->mode === 'advance') {
+            $allocated = 0;
+        } elseif ($this->mode === 'choose') {
             $allocated = array_sum(array_map($paisa, $this->toBill));
         } else {
             $left = $received;
@@ -203,7 +208,11 @@ new class extends Component {
                                 <flux:radio.group wire:model.live="mode" variant="segmented" size="sm" :label="__('Pay')">
                                     <flux:radio value="oldest" :label="__('Oldest bills first')" />
                                     <flux:radio value="choose" :label="__('Choose bills')" />
+                                    <flux:radio value="advance" :label="__('As advance')" />
                                 </flux:radio.group>
+                                @if ($mode === 'advance')
+                                    <flux:text class="text-sm">{{ __('Kept as the patient\'s advance (e.g. a deposit before treatment); use it on a bill later.') }}</flux:text>
+                                @endif
                                 <div class="flex flex-col divide-y divide-zinc-100 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-700">
                                     @foreach ($unpaid as $inv)
                                         <div class="flex items-center justify-between gap-3 px-3 py-2 text-sm" wire:key="bill-{{ $inv->id }}">

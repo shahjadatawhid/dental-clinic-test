@@ -102,6 +102,21 @@ new class extends Component {
         $this->modal('discount')->close();
     }
 
+    /** Pay this bill from the patient's advance (M07-12). */
+    public function useAdvance(\App\Actions\Billing\ApplyCredit $action): void
+    {
+        Gate::authorize('payments.create');
+        $this->resetErrorBag();
+        try {
+            $action->handle($this->invoice->patient, $this->invoice);
+        } catch (ValidationException $e) {
+            $this->addError('invoice', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->invoice->refresh();
+    }
+
     public function approveDiscount(Discounts $discounts): void
     {
         Gate::authorize('invoices.approve_discount');
@@ -204,6 +219,9 @@ new class extends Component {
             'largestDiscount' => $invoice->isDraft() ? $discounts->largestPercent($invoice) : 0,
             'discountLimit' => $discounts->limit(),
             'canApprove' => Gate::allows('invoices.approve_discount'),
+            'patientCredit' => $invoice->status->isOwed() && Gate::allows('payments.create')
+                ? app(\App\Services\BalanceService::class)->forPatient($invoice->patient)['credit']
+                : '0.00',
         ];
     }
 
@@ -237,6 +255,11 @@ new class extends Component {
             @can('patients.view')
                 <flux:button icon="user" :href="route('patients.show', $patient)" wire:navigate>{{ __('Patient') }}</flux:button>
             @endcan
+            @if ($canTakePayment && Money::toPaisa($patientCredit) > 0)
+                <flux:button icon="arrows-right-left" wire:click="useAdvance" wire:confirm="{{ __('Use the patient\'s advance of :amount on this bill?', ['amount' => Money::format($patientCredit)]) }}">
+                    {{ __('Use advance (:amount)', ['amount' => Money::format($patientCredit)]) }}
+                </flux:button>
+            @endif
             @if ($canTakePayment)
                 <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }}, invoiceId: {{ $invoice->id }} })">{{ __('Take payment') }}</flux:button>
             @endif

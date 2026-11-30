@@ -26,6 +26,8 @@ use Illuminate\Validation\ValidationException;
  *    needs its reference (TrxID, slip, bank ref);
  *  - applied to the bills reception chose, or — if none chosen — to the oldest unpaid
  *    bills first; whatever is left stays as the patient's credit (advance);
+ *  - or kept whole as an advance (as_advance), e.g. a deposit before a treatment, even
+ *    when older bills are unpaid — applied to bills later with ApplyCredit (M07-12);
  *  - a bill is never paid beyond what is due, and the chosen amounts never exceed the
  *    money received.
  *
@@ -41,7 +43,8 @@ class RecordPayment
      * @param  array{
      *   methods: list<array{method: string, amount: string|int, reference?: string|null}>,
      *   allocations?: list<array{invoice_id: int, amount: string|int}>|null,
-     *   receipt_date?: string|null, notes?: string|null, legacy_voucher_no?: string|null
+     *   receipt_date?: string|null, notes?: string|null, legacy_voucher_no?: string|null,
+     *   as_advance?: bool
      * }  $input
      */
     public function handle(Patient $patient, array $input): Receipt
@@ -51,7 +54,8 @@ class RecordPayment
         if (Money::toPaisa($amount) <= 0) {
             throw ValidationException::withMessages(['methods' => __('Enter the amount received.')]);
         }
-        $chosen = $data['allocations'] ?? [];
+        $asAdvance = (bool) ($input['as_advance'] ?? false);
+        $chosen = $asAdvance ? [] : ($data['allocations'] ?? []);
         if ($chosen !== [] && Money::toPaisa(Money::add(...array_column($chosen, 'amount'))) > Money::toPaisa($amount)) {
             throw ValidationException::withMessages(['allocations' => __('The amounts for the bills add up to more than the :amount received.', ['amount' => Money::format($amount)])]);
         }
@@ -62,10 +66,14 @@ class RecordPayment
         $date = Carbon::parse($data['receipt_date'] ?? today());
         ClosedPeriodGuard::assertOpen($date, 'receipt_date');
 
-        return DB::transaction(function () use ($patient, $data, $amount, $chosen, $date) {
+        return DB::transaction(function () use ($patient, $data, $amount, $chosen, $date, $asAdvance) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();
 
-            $plan = $chosen !== [] ? $this->checkChosen($patient, $chosen) : $this->oldestFirst($patient, $amount);
+            $plan = match (true) {
+                $asAdvance => [],
+                $chosen !== [] => $this->checkChosen($patient, $chosen),
+                default => $this->oldestFirst($patient, $amount),
+            };
 
             $receipt = Receipt::create([
                 'voucher_no' => $this->numbers->next(SequenceSeries::ReceiptVoucher, $date),

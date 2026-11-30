@@ -98,6 +98,23 @@ new class extends Component {
         ];
     }
 
+    public ?string $creditMessage = null;
+
+    /** Use the advance held on the oldest unpaid bills (M07-12). */
+    public function applyCredit(\App\Actions\Billing\ApplyCredit $action): void
+    {
+        Gate::authorize('payments.create');
+        $this->resetErrorBag();
+        try {
+            $applied = $action->handle($this->patient);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->addError('credit', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->creditMessage = __(':amount of the advance used on the oldest bills.', ['amount' => \App\Support\Money::format($applied)]);
+    }
+
     public function newBill(\App\Actions\Billing\InvoiceDrafts $drafts): void
     {
         Gate::authorize('invoices.create');
@@ -366,12 +383,21 @@ new class extends Component {
         <livewire:patients.consents :patient="$patient" :key="'consents-'.$patient->id" />
     @elseif ($tab === 'billing')
         <div class="flex flex-col gap-6">
+            @if ($creditMessage)
+                <flux:callout variant="success" icon="check-circle" :heading="$creditMessage" />
+            @endif
+            @error('credit')
+                <flux:callout variant="danger" icon="x-circle" :heading="$message" />
+            @enderror
             <div class="flex flex-wrap items-center justify-between gap-4">
                 @if ($balance)
                     <div class="flex flex-wrap gap-6">
                         <div><div class="text-sm text-zinc-500">{{ __('Due') }}</div><div class="text-2xl font-semibold">{{ \App\Support\Money::format($balance['due']) }}</div></div>
                         @if (\App\Support\Money::toPaisa($balance['credit']) > 0)
                             <div><div class="text-sm text-zinc-500">{{ __('Advance held') }}</div><div class="text-2xl font-semibold text-green-700">{{ \App\Support\Money::format($balance['credit']) }}</div></div>
+                            @if ($canTakePayment && \App\Support\Money::toPaisa($balance['due']) > 0)
+                                <div class="self-end"><flux:button size="sm" icon="arrows-right-left" wire:click="applyCredit">{{ __('Use advance on bills') }}</flux:button></div>
+                            @endif
                         @endif
                     </div>
                 @endif
