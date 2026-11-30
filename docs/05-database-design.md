@@ -112,7 +112,7 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 | Table | Key columns |
 |-------|-------------|
 | `daily_closings` | closing_date UQ, status (closed/reopened), expected json + counted json (per payment method), expected_total, counted_total, difference (counted − expected), receipt_count, notes, closed_at/by, reopened_at/by, reopen_reason — one row per day, updated on re-close; history in the audit log. `receipts.closing_id` → FK |
-| `accounting_periods` | name, starts_on, ends_on, status (open/closed), closed_by, closed_at, reopen history via activity log |
+| `accounting_periods` | name, starts_on UQ, ends_on UQ (no overlaps), status (open/closed), closed_at/by, close_note, reopened_at/by, reopen_reason (latest; every reopen in the activity log), userstamps |
 
 ## M10 Settlements
 

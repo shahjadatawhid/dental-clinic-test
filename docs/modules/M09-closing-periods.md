@@ -17,6 +17,7 @@ Make sure recorded money matches money actually received, and lock past records.
 - Admin defines periods (default monthly; cutoff configurable — Q7).
 - Accountant closes period; closed period blocks edits/voids dated in it.
 - Reopen (privileged) or post correction in the current period with reason.
+- Built (M09-06): Billing → Accounting periods (`periods.view`; `AccountingPeriods`). The accountant (`periods.manage`) adds calendar months with one click (the last three months offered) or a custom start/end (cutoff open, Q7); periods never overlap. Close only after the period has ended and every day with money in it (issued receipts, paid vouchers) has its daily closing ("Close these days first: …"); optional note. Reopen with a reason by `periods.manage` or `closing.reopen` (manager). Close/reopen audited. Blocking money in closed periods is M09-07.
 
 ## Business rules
 - A `ClosedPeriodGuard` checked in every money action: if date is in a closed day/period and user lacks override permission → reject. Implemented as `App\Support\ClosedPeriodGuard::assertOpen($date)` in `RecordPayment` (receipt date) and `VoidBilling::receipt()`. No override: the day must be reopened (as the acceptance criterion describes). New money actions (refunds, PVs, …) must call it too.

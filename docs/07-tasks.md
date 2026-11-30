@@ -165,7 +165,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M08-06** (S) Include cash PVs in daily closing expected cash 🧪 · _M08-03, M09-02_
 
 ### M09 Accounting periods
-- [ ] **M09-06** (M) accounting_periods: define, close, reopen with reason 🧪 · _M09-04_
+- [x] **M09-06** (M) accounting_periods: define, close, reopen with reason 🧪 · _M09-04_
 - [ ] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
 
 ### M10 Settlements (only after Q4–Q6 confirmed)

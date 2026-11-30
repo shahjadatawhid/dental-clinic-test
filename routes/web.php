@@ -75,6 +75,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 // M07 Billing
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('closing', 'closing.index')->middleware('permission:closing.view')->name('closing.index');
+    Volt::route('periods', 'closing.periods')->middleware('permission:periods.view')->name('closing.periods');
     Route::get('closing/{date}/print', [PrintController::class, 'day'])->middleware('permission:closing.view')->name('closing.print');
     Volt::route('bills', 'billing.invoices')->middleware('permission:invoices.view')->name('billing.invoices');
     Volt::route('expenses', 'expenses.index')->middleware('permission:expenses.view')->name('expenses.index');

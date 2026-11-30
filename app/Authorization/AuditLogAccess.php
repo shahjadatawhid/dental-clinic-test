@@ -43,6 +43,7 @@ final class AuditLogAccess
         'opening_balances' => 'invoices.view',
         // M09 daily closing (cash counts, differences)
         'daily_closings' => 'closing.view',
+        'accounting_periods' => 'periods.view',
         // M10 settlements
         'settlements' => 'settlements.view',
         'settlement_plans' => 'settlements.view',
