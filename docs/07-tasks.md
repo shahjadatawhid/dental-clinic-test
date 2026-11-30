@@ -137,7 +137,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M06-04** (M) Cancel / replace prescription keeping history 🧪 · _M06-03_
 - [x] **M06-05** (M) Print layout + clinic print setting + `wants_print` flag + print log 🧪 · _M06-03_
 - [x] **M06-06** (M) Expiring share link (hashed token, public minimal page, share log) 🧪 · _M06-03_
-- [ ] **M06-07** (S) Doctor Rx templates/favourites (optional) · _M06-03_
+- [x] **M06-07** (S) Doctor Rx templates/favourites (optional) · _M06-03_
 - [ ] **M06-08** (S) Prescriptions tab on patient profile · _M06-03_
 
 ### M13 / wrap-up

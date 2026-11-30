@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Prescriptions\Prescriptions;
+use App\Actions\Prescriptions\PrescriptionTemplates;
 use App\Actions\Prescriptions\PrintPrescription;
 use App\Actions\Prescriptions\ShareLinks;
 use App\Authorization\VisitAccess;
@@ -40,6 +41,15 @@ new class extends Component {
 
     /** The link just made — shown once (only its hash is stored): ['rx' => id, 'url' => …, 'expires' => …]. */
     public ?array $newLink = null;
+
+    /** Templates (M06-07) */
+    public string $templateId = '';
+
+    public string $templateName = '';
+
+    public bool $savingTemplate = false;
+
+    public bool $managingTemplates = false;
 
     public const FREQUENCIES = ['1+0+1', '1+1+1', '0+0+1', '1+0+0', '1+1+1+1'];
 
@@ -232,6 +242,55 @@ new class extends Component {
         }
     }
 
+    public function applyTemplate(PrescriptionTemplates $templates, Prescriptions $rx): void
+    {
+        $this->resetErrorBag();
+        $this->flash = null;
+        $template = $templates->mine()->firstWhere('id', (int) $this->templateId);
+        if ($template === null) {
+            $this->addError('template', __('Choose one of your templates.'));
+
+            return;
+        }
+        try {
+            $result = $templates->apply($template, $this->draft() ?? $rx->draftFor($this->visit));
+        } catch (ValidationException $e) {
+            $this->addError('template', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->templateId = '';
+        $this->loadDetails();
+        $this->flash = trans_choice(':count line added from ":name" — check each one before issuing.|:count lines added from ":name" — check each one before issuing.', $result['added'], ['count' => $result['added'], 'name' => $template->name])
+            .($result['skipped'] ? ' '.__('Left out (no longer in use): :list.', ['list' => implode(', ', $result['skipped'])]) : '');
+    }
+
+    public function saveTemplate(PrescriptionTemplates $templates): void
+    {
+        $this->resetErrorBag();
+        $draft = $this->draft();
+        if ($draft === null) {
+            return;
+        }
+        try {
+            $t = $templates->saveFrom($draft, $this->templateName);
+        } catch (ValidationException $e) {
+            $this->addError('templateName', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->savingTemplate = false;
+        $this->templateName = '';
+        $this->flash = __('Saved as template ":name".', ['name' => $t->name]);
+    }
+
+    public function deleteTemplate(int $id, PrescriptionTemplates $templates): void
+    {
+        $template = $templates->mine()->firstWhere('id', $id);
+        abort_if($template === null, 404);
+        $templates->delete($template);
+    }
+
     public function discard(Prescriptions $rx): void
     {
         $draft = $this->draft();
@@ -275,6 +334,7 @@ new class extends Component {
             'mayPrint' => $issued->mapWithKeys(fn (Prescription $p) => [$p->id => app(PrintPrescription::class)->mayPrint($user, $p)])->all(),
             'canAskPrint' => setting('prescriptions.printing_enabled') && $user?->can('prescriptions.print'),
             'canShare' => (bool) $user?->can('prescriptions.print'),
+            'templates' => app(PrescriptionTemplates::class)->mine(),
             'results' => mb_strlen($term) >= 2
                 ? Medicine::query()->active()->search($term)->orderBy('generic_name')->orderBy('strength')->limit(12)->get()
                 : collect(),
@@ -419,6 +479,44 @@ new class extends Component {
                     </div>
                 @endforeach
             </div>
+        @endif
+
+        {{-- Templates: fill the draft from a saved set; still reviewed line by line --}}
+        @if ($templates->isNotEmpty() || ($draft && $draft->items->isNotEmpty()))
+            <div class="flex flex-wrap items-end gap-2">
+                @if ($templates->isNotEmpty())
+                    <flux:select wire:model="templateId" size="sm" :label="__('Use a template')" class="min-w-56">
+                        <flux:select.option value="">{{ __('Choose…') }}</flux:select.option>
+                        @foreach ($templates as $t)
+                            <flux:select.option :value="$t->id">{{ $t->name }} ({{ count($t->lines) }})</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:button size="sm" wire:click="applyTemplate">{{ __('Add its medicines') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="$toggle('managingTemplates')">{{ __('My templates') }}</flux:button>
+                @endif
+                @if ($draft && $draft->items->isNotEmpty() && ! $savingTemplate)
+                    <flux:button size="sm" variant="ghost" icon="bookmark" wire:click="$set('savingTemplate', true)">{{ __('Save as template') }}</flux:button>
+                @endif
+            </div>
+            <flux:error name="template" />
+            @if ($savingTemplate)
+                <form wire:submit="saveTemplate" class="flex flex-wrap items-end gap-2">
+                    <flux:input wire:model="templateName" size="sm" :label="__('Template name')" :placeholder="__('e.g. Extraction aftercare')" class="min-w-56" />
+                    <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="$set('savingTemplate', false)">{{ __('Cancel') }}</flux:button>
+                    <div class="w-full"><flux:error name="templateName" /></div>
+                </form>
+            @endif
+            @if ($managingTemplates)
+                <div class="flex flex-col divide-y divide-zinc-100 rounded border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-700">
+                    @foreach ($templates as $t)
+                        <div class="flex items-center justify-between px-3 py-1.5" wire:key="tpl-{{ $t->id }}">
+                            <span>{{ $t->name }} <span class="text-xs text-zinc-500">{{ trans_choice(':count medicine|:count medicines', count($t->lines), ['count' => count($t->lines)]) }} · {{ __('used :n times', ['n' => $t->times_used]) }}</span></span>
+                            <flux:button size="xs" variant="ghost" icon="trash" wire:click="deleteTemplate({{ $t->id }})" wire:confirm="{{ __('Delete this template?') }}" :aria-label="__('Delete')" />
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         @endif
 
         {{-- Add / edit a line --}}

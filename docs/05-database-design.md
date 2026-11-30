@@ -79,6 +79,7 @@ Double-booking guard (MySQL) — `App\Actions\Appointments\SlotGuard::claim()`, 
 | `medicines` | generic_name IDX, brand_name IDX, strength, form (tablet/capsule/syrup/suspension/mouthwash/gel/ointment/paste/drops/injection/spray/other), route (oral/topical/rinse/sublingual/im/iv/local/other), manufacturer, is_active, notes, dedupe_key UQ (generic+brand+strength+form), userstamps |
 | `prescriptions` | prescription_no UQ (RX-YYYY-NNNNNN, given when issued), patient_id, visit_id, doctor_id, status (draft/issued/cancelled/replaced), issued_at, replaces_id FK nullable, replace_reason, advice, follow_up_on, wants_print bool, printed_at, printed_by, cancelled_at/by + cancel_reason, userstamps |
 | `prescription_items` | prescription_id, medicine_id (restrict delete), medicine_snapshot json (generic_name, brand_name, strength, form, route, label — copied when the line is written), dose, frequency, duration, quantity, route (only if not the usual), instructions, sort |
+| `prescription_templates` | doctor_id, name (UQ per doctor), lines json (medicine_id, dose, frequency, duration, quantity, route, instructions), advice, times_used — a doctor's working aid, deletable |
 | `prescription_shares` | prescription_id, channel (print/link), token_hash UQ (links), expires_at, shared_by, shared_at, first_opened_at, last_opened_at, open_count, revoked_at — the print/share log |
 
 ## M07 Billing
