@@ -12,7 +12,7 @@ Record every taka paid out with its own voucher series.
 - Create Payment Voucher: date, payee, category, amount, method, reference, description, attachment (bill photo).
 - Workflow: draft → approved → paid; void with reason. Built (M08-03): Expenses → Payment vouchers (`expenses.view`): list by "To approve / pay", Paid, Void, All; "New voucher" form (payee from the list or typed, category, amount, method with reference, what for, paper voucher no., bill photo/PDF); voucher page with amount in words, who wrote / approved / paid it and when. Draft changed by its writer (`expenses.create`) or an accountant (`expenses.update`); approved by `expenses.approve` (manager); marked paid by manager or accountant, on a chosen day that becomes the voucher date (the day cash left; closed days refused, no future); voided with a reason by `expenses.void` (accountant) — a paid one only while its day is open. Each step audited. Bill served from the private disk (`/expenses/vouchers/{id}/bill`).
 - PVs automatically created (as draft) from: doctor settlement payout (M10), lab bill (M11), purchase (M12), refund (M07).
-- PV print.
+- PV print. Built (M08-04): `/expenses/vouchers/{id}/print` (`expenses.view`), clinic header, PV no./date/old no., paid to, category, method + reference, description, amount and in words, signature lines Prepared by / Approved by / Received by; drafts marked "not approved", void marked void; every print audited.
 - Expense list with filters (date, category, payee, method).
 
 ## Business rules

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Billing\PrintController;
 use App\Http\Controllers\Clinical\FileController;
 use App\Http\Controllers\Expenses\VoucherBillController;
+use App\Http\Controllers\Expenses\VoucherPrintController;
 use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
 use App\Http\Controllers\Prescriptions\SharedPrescriptionController;
 use App\Http\Controllers\Reports\CollectionExportController;
@@ -78,6 +79,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('expenses/setup', 'expenses.setup')->middleware('permission:expenses.view')->name('expenses.setup');
     Volt::route('expenses/vouchers', 'expenses.vouchers')->middleware('permission:expenses.view')->name('expenses.vouchers');
     Volt::route('expenses/vouchers/{voucher}', 'expenses.voucher')->middleware('permission:expenses.view')->name('expenses.voucher');
+    Route::get('expenses/vouchers/{voucher}/print', VoucherPrintController::class)->middleware('permission:expenses.view')->name('expenses.voucher.print');
     Route::get('expenses/vouchers/{voucher}/bill/{variant?}', VoucherBillController::class)->whereIn('variant', ['thumb'])->middleware('permission:expenses.view')->name('expenses.voucher.bill');
     Volt::route('dues', 'billing.dues')->middleware('permission:invoices.view')->name('billing.dues');
     Route::get('dues/export', DuesExportController::class)->middleware('permission:reports.export')->name('billing.dues.export');

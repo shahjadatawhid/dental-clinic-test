@@ -103,6 +103,7 @@ new class extends Component {
             <flux:subheading>{{ $pv->voucher_date->format('D j M Y') }}{{ $pv->legacy_voucher_no ? ' · '.__('paper no. :no', ['no' => $pv->legacy_voucher_no]) : '' }}</flux:subheading>
         </div>
         <div class="flex flex-wrap gap-2">
+            <flux:button icon="printer" :href="route('expenses.voucher.print', $pv)" target="_blank">{{ __('Print') }}</flux:button>
             @if ($canEdit)
                 <flux:button icon="pencil-square" x-on:click="$wire.dispatch('open-voucher-form', { voucherId: {{ $pv->id }} })">{{ __('Change') }}</flux:button>
             @endif
