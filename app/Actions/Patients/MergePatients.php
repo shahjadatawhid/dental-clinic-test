@@ -5,6 +5,7 @@ namespace App\Actions\Patients;
 use App\Models\Appointment;
 use App\Models\Invoice;
 use App\Models\MedicalHistoryEntry;
+use App\Models\OpeningBalance;
 use App\Models\Patient;
 use App\Models\PatientAlert;
 use App\Models\PatientConsent;
@@ -23,7 +24,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Two records turned out to be one person (patients.merge, managers). Everything of the
  * duplicate moves to the record that is kept — appointments, visits, treatments, bills,
- * receipts, alerts, history, waitlist, dental chart, treatment plans, files, consents, prescriptions — and the duplicate is closed: inactive and
+ * receipts, alerts, history, waitlist, dental chart, treatment plans, files, consents, prescriptions, opening balances — and the duplicate is closed: inactive and
  * pointing to the kept record. Its code is never reused; opening it leads to the kept
  * record. Empty details on the kept record (phone, birthday…) are filled from the
  * duplicate. One audited entry lists what moved and why.
@@ -40,7 +41,7 @@ class MergePatients
     /** Records that belong to a patient and move with the merge. @var list<class-string<\Illuminate\Database\Eloquent\Model>> */
     private const OWNED = [
         Appointment::class, Visit::class, Treatment::class, Invoice::class, Receipt::class,
-        PatientAlert::class, MedicalHistoryEntry::class, WaitlistEntry::class, ToothRecord::class, TreatmentPlan::class, PatientFile::class, PatientConsent::class, Prescription::class,
+        PatientAlert::class, MedicalHistoryEntry::class, WaitlistEntry::class, ToothRecord::class, TreatmentPlan::class, PatientFile::class, PatientConsent::class, Prescription::class, OpeningBalance::class,
     ];
 
     /** @return array<string, int> how many records of each kind moved */

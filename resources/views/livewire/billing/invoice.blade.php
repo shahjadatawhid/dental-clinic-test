@@ -238,6 +238,9 @@ new class extends Component {
             <div class="mt-2 flex flex-wrap items-center gap-3">
                 <flux:heading size="xl" level="1">{{ $invoice->invoice_no ?? __('Draft bill') }}</flux:heading>
                 <flux:badge :color="$invoice->status->color()">{{ $invoice->status->label() }}</flux:badge>
+                @if ($invoice->isOpeningBalance())
+                    <flux:badge color="zinc">{{ __('Opening balance — from old records') }}</flux:badge>
+                @endif
             </div>
             <flux:subheading class="mt-1 flex flex-wrap gap-x-3">
                 <span class="font-medium text-zinc-800 dark:text-zinc-100">{{ $patient->summary() }}</span>

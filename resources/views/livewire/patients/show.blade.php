@@ -95,10 +95,39 @@ new class extends Component {
             'balance' => $seesAll ? app(\App\Services\BalanceService::class)->forPatient($this->patient) : null,
             'canNewBill' => Gate::allows('invoices.create') && $this->patient->merged_into_id === null,
             'canTakePayment' => Gate::allows('payments.create') && $this->patient->merged_into_id === null,
+            'canOpeningBalance' => Gate::allows('invoices.opening_balance') && $this->patient->merged_into_id === null,
         ];
     }
 
     public ?string $creditMessage = null;
+
+    /** Dues carried over from the old records (M07-15). */
+    public array $opening = ['amount' => '', 'as_of' => '', 'source_ref' => '', 'notes' => ''];
+
+    public function openOpeningBalance(): void
+    {
+        Gate::authorize('invoices.opening_balance');
+        $this->opening = ['amount' => '', 'as_of' => '', 'source_ref' => '', 'notes' => ''];
+        $this->resetErrorBag();
+        $this->modal('opening-balance')->show();
+    }
+
+    public function saveOpeningBalance(\App\Actions\Billing\OpeningBalances $action): void
+    {
+        Gate::authorize('invoices.opening_balance');
+        $this->resetErrorBag();
+        try {
+            $ob = $action->record($this->patient, $this->opening);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError('opening.'.$field, $messages[0]);
+            }
+
+            return;
+        }
+        $this->modal('opening-balance')->close();
+        $this->creditMessage = __('Opening balance :amount added (:no).', ['amount' => \App\Support\Money::format($ob->amount), 'no' => $ob->invoice->invoice_no]);
+    }
 
     /** Use the advance held on the oldest unpaid bills (M07-12). */
     public function applyCredit(\App\Actions\Billing\ApplyCredit $action): void
@@ -389,6 +418,24 @@ new class extends Component {
             @error('credit')
                 <flux:callout variant="danger" icon="x-circle" :heading="$message" />
             @enderror
+            @if ($canOpeningBalance)
+                <flux:modal name="opening-balance" class="w-full max-w-md">
+                    <form wire:submit="saveOpeningBalance" class="flex flex-col gap-4">
+                        <flux:heading size="lg">{{ __('Opening balance') }}</flux:heading>
+                        <flux:text class="text-sm">{{ __('What :name already owed in the old records. Enter verified figures only.', ['name' => $patient->full_name]) }}</flux:text>
+                        <div class="grid grid-cols-2 gap-3">
+                            <flux:input wire:model="opening.amount" :label="__('Amount owed (৳)')" inputmode="decimal" />
+                            <flux:input type="date" wire:model="opening.as_of" :label="__('Owed as of')" />
+                        </div>
+                        <flux:input wire:model="opening.source_ref" :label="__('Where it comes from')" :placeholder="__('e.g. Ledger 2025 p. 41, old V. No. 0208')" />
+                        <flux:input wire:model="opening.notes" :label="__('Note')" :placeholder="__('optional')" />
+                        @foreach (['amount', 'as_of', 'source_ref', 'notes'] as $f)
+                            <flux:error :name="'opening.'.$f" />
+                        @endforeach
+                        <flux:button type="submit" variant="primary" class="self-start">{{ __('Add opening balance') }}</flux:button>
+                    </form>
+                </flux:modal>
+            @endif
             <div class="flex flex-wrap items-center justify-between gap-4">
                 @if ($balance)
                     <div class="flex flex-wrap gap-6">
@@ -404,6 +451,9 @@ new class extends Component {
                 <div class="flex gap-2">
                     @if ($canNewBill)
                         <flux:button icon="plus" wire:click="newBill">{{ __('New bill') }}</flux:button>
+                    @endif
+                    @if ($canOpeningBalance)
+                        <flux:button variant="ghost" icon="archive-box" wire:click="openOpeningBalance">{{ __('Add opening balance') }}</flux:button>
                     @endif
                     @if ($canTakePayment)
                         <flux:button variant="primary" icon="banknotes" x-on:click="$wire.dispatch('take-payment', { patientId: {{ $patient->id }} })">{{ __('Take payment') }}</flux:button>
@@ -430,6 +480,9 @@ new class extends Component {
                                     @else
                                         <span class="font-mono">{{ $b->invoice_no }}</span>
                                     @endcan
+                                    @if ($b->isOpeningBalance())
+                                        <flux:badge size="sm" color="zinc">{{ __('Opening balance') }}</flux:badge>
+                                    @endif
                                 </flux:table.cell>
                                 <flux:table.cell>{{ $b->invoice_date->format('j M Y') }}</flux:table.cell>
                                 <flux:table.cell align="end">{{ \App\Support\Money::format($b->total) }}</flux:table.cell>

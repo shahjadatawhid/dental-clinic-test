@@ -81,6 +81,9 @@ new #[Title('Bills')] class extends Component {
                 <flux:table.row :key="$inv->id">
                     <flux:table.cell>
                         <flux:link :href="route('billing.invoice', $inv)" wire:navigate class="font-mono">{{ $inv->invoice_no ?? __('Draft') }}</flux:link>
+                        @if ($inv->isOpeningBalance())
+                            <flux:badge size="sm" color="zinc">{{ __('Opening balance') }}</flux:badge>
+                        @endif
                     </flux:table.cell>
                     <flux:table.cell>
                         {{ $inv->patient->full_name }} <span class="font-mono text-xs text-zinc-500">{{ $inv->patient->patient_code }}</span>

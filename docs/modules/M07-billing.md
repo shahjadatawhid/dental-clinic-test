@@ -23,7 +23,7 @@ Show clearly what was billed, what was paid, and what remains due — with a rel
 - Deposit/advance (receipt with no allocation → patient credit; allocate later).
 - Refund linked to receipt + invoice (creates PV when cash leaves — M08).
 - Write-off with approval.
-- Opening balance (from migration).
+- Opening balance (from migration). Built (M07-15): `OpeningBalances::record` (`invoices.opening_balance` — manager, accountant): amount, owed-as-of date, source reference, note. Stored in `opening_balances` and paid through its own bill of kind `opening_balance` (`invoices.kind`; numbered OB-YYYY-NNNNNN by the as-of year; one line "Opening balance from old records (ref)"), so it is in the patient's dues, paid oldest-first, takes advances and appears in the dues list. Same patient + amount + date twice is refused (unless the first was voided). A wrong one is voided like any bill. Marked "Opening balance" in bill lists. Reports and settlements built from treatments must use `kind = treatment`. Bulk import from the spreadsheets is M14.
 - Dues list: patients with outstanding balance, aging (0–30, 31–60, 60+ days).
 
 ## Business rules

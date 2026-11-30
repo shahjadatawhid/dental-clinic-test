@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property string|null $invoice_no
+ * @property string $kind treatment | opening_balance (M07-15)
  * @property int $patient_id
  * @property int|null $visit_id
  * @property int|null $doctor_id
@@ -42,6 +44,7 @@ use Illuminate\Support\Carbon;
  * @property-read Visit|null $visit
  * @property-read Doctor|null $doctor
  * @property-read User|null $discountApprover
+ * @property-read OpeningBalance|null $openingBalance
  */
 class Invoice extends Model
 {
@@ -51,7 +54,12 @@ class Invoice extends Model
     /** Number, status, totals and issue/void details are set by the M07 actions only. */
     protected $fillable = ['patient_id', 'visit_id', 'doctor_id', 'invoice_date', 'notes'];
 
-    protected $attributes = ['status' => 'draft'];
+    protected $attributes = ['status' => 'draft', 'kind' => self::KIND_TREATMENT];
+
+    public const KIND_TREATMENT = 'treatment';
+
+    /** Dues carried over from the old records (M07-15). */
+    public const KIND_OPENING_BALANCE = 'opening_balance';
 
     protected function casts(): array
     {
@@ -91,6 +99,17 @@ class Invoice extends Model
     public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function isOpeningBalance(): bool
+    {
+        return $this->kind === self::KIND_OPENING_BALANCE;
+    }
+
+    /** @return HasOne<OpeningBalance, $this> */
+    public function openingBalance(): HasOne
+    {
+        return $this->hasOne(OpeningBalance::class);
     }
 
     /** @return BelongsTo<User, $this> */
