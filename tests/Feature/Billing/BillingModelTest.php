@@ -17,7 +17,7 @@ use Illuminate\Database\QueryException;
 
 describe('enums', function () {
     it('knows which invoice states the patient owes', function () {
-        expect(InvoiceStatus::owedValues())->toBe(['issued', 'partially_paid', 'paid'])
+        expect(InvoiceStatus::owedValues())->toBe(['issued', 'partially_paid', 'paid', 'written_off'])
             ->and(InvoiceStatus::Draft->isOwed())->toBeFalse()
             ->and(InvoiceStatus::Void->isOwed())->toBeFalse()
             ->and(InvoiceStatus::Issued->label())->toBe('Unpaid');

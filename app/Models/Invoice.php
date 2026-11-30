@@ -33,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $discount_approved_at
  * @property string $total
  * @property string $paid_total
+ * @property string $written_off_total
  * @property string $balance
  * @property string|null $notes
  * @property Carbon|null $issued_at
@@ -71,6 +72,7 @@ class Invoice extends Model
             'discount_approved_at' => 'datetime',
             'total' => 'decimal:2',
             'paid_total' => 'decimal:2',
+            'written_off_total' => 'decimal:2',
             'balance' => 'decimal:2',
             'issued_at' => 'datetime',
             'voided_at' => 'datetime',
@@ -116,6 +118,12 @@ class Invoice extends Model
     public function discountApprover(): BelongsTo
     {
         return $this->belongsTo(User::class, 'discount_approved_by');
+    }
+
+    /** @return HasMany<WriteOff, $this> */
+    public function writeOffs(): HasMany
+    {
+        return $this->hasMany(WriteOff::class);
     }
 
     /** @return HasMany<InvoiceItem, $this> */

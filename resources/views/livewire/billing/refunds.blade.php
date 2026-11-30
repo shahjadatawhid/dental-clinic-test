@@ -72,9 +72,24 @@ new #[Title('Refunds')] class extends Component {
         $this->flash = __('Refund rejected; the money is the patient\'s credit again.');
     }
 
+    public function approveWriteOff(int $id, \App\Actions\Billing\WriteOffs $writeOffs): void
+    {
+        $this->resetErrorBag();
+        try {
+            $w = $writeOffs->approve(\App\Models\WriteOff::findOrFail($id));
+        } catch (ValidationException $e) {
+            $this->addError('refund', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->flash = __(':amount written off.', ['amount' => Money::format($w->amount)]);
+    }
+
     public function with(): array
     {
         return [
+            'writeOffsWaiting' => \App\Models\WriteOff::query()->with(['patient:id,full_name,patient_code', 'invoice:id,invoice_no,balance', 'creator:id,name'])
+                ->where('status', \App\Models\WriteOff::REQUESTED)->latest('id')->get(),
             'refunds' => Refund::query()->with(['patient:id,full_name,patient_code', 'receipt:id,voucher_no', 'invoice:id,invoice_no', 'voucher:id,voucher_no,status', 'creator:id,name', 'decider:id,name'])
                 ->when($this->status === 'closed', fn ($q) => $q->whereIn('status', [RefundStatus::Rejected->value, RefundStatus::Cancelled->value]))
                 ->when(in_array($this->status, ['requested', 'approved', 'paid'], true), fn ($q) => $q->where('status', $this->status))
@@ -87,9 +102,32 @@ new #[Title('Refunds')] class extends Component {
 
 <div class="flex flex-col gap-6 p-6">
     <div>
-        <flux:heading size="xl" level="1">{{ __('Refunds') }}</flux:heading>
+        <flux:heading size="xl" level="1">{{ __('Refunds & write-offs') }}</flux:heading>
         <flux:subheading>{{ __('Money given back to patients from what they paid that is not on a bill. Asked for from the patient\'s Billing tab.') }}</flux:subheading>
     </div>
+
+    @if ($writeOffsWaiting->isNotEmpty())
+        <flux:card class="flex flex-col gap-2">
+            <flux:heading>{{ __('Write-offs waiting (:n)', ['n' => $writeOffsWaiting->count()]) }}</flux:heading>
+            @foreach ($writeOffsWaiting as $w)
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm" wire:key="wow{{ $w->id }}">
+                    <span>
+                        <span class="font-medium">{{ Money::format($w->amount) }}</span>
+                        · <flux:link :href="route('billing.invoice', $w->invoice_id)" wire:navigate class="font-mono">{{ $w->invoice->invoice_no }}</flux:link>
+                        ({{ __('due :due', ['due' => Money::format($w->invoice->balance)]) }})
+                        · {{ $w->patient->full_name }} · {{ $w->reason }}
+                        <span class="text-xs text-zinc-500">· {{ __('asked by :name', ['name' => $w->creator?->name ?? '?']) }}</span>
+                    </span>
+                    @if ($canApprove)
+                        <span class="flex gap-1">
+                            <flux:button size="xs" variant="primary" wire:click="approveWriteOff({{ $w->id }})" wire:confirm="{{ __('Write off :amount?', ['amount' => Money::format($w->amount)]) }}">{{ __('Approve') }}</flux:button>
+                            <flux:button size="xs" variant="ghost" :href="route('billing.invoice', $w->invoice_id)" wire:navigate>{{ __('Open bill to reject') }}</flux:button>
+                        </span>
+                    @endif
+                </div>
+            @endforeach
+        </flux:card>
+    @endif
 
     <flux:radio.group wire:model.live="status" variant="segmented" size="sm">
         <flux:radio value="requested" :label="__('Waiting (:n)', ['n' => $waiting])" />

@@ -117,6 +117,65 @@ new class extends Component {
         $this->invoice->refresh();
     }
 
+    /** Write-offs (M07-14) */
+    public string $writeOffAmount = '';
+
+    public string $writeOffReason = '';
+
+    public ?int $rejectingWriteOffId = null;
+
+    public string $writeOffRejectReason = '';
+
+    public function openWriteOff(): void
+    {
+        abort_unless(Gate::any(['refunds.request', 'refunds.approve']), 403);
+        $this->writeOffAmount = Money::fromPaisa(max(0, app(\App\Actions\Billing\WriteOffs::class)->room($this->invoice->fresh())));
+        $this->writeOffReason = '';
+        $this->resetErrorBag();
+        $this->modal('write-off')->show();
+    }
+
+    public function requestWriteOff(\App\Actions\Billing\WriteOffs $writeOffs): void
+    {
+        $this->resetErrorBag();
+        try {
+            $writeOffs->request($this->invoice, $this->writeOffAmount, $this->writeOffReason);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $f => $m) {
+                $this->addError($f === 'reason' ? 'writeOffReason' : 'writeOffAmount', $m[0]);
+            }
+
+            return;
+        }
+        $this->modal('write-off')->close();
+    }
+
+    public function approveWriteOff(int $id, \App\Actions\Billing\WriteOffs $writeOffs): void
+    {
+        $this->resetErrorBag();
+        try {
+            $writeOffs->approve($this->invoice->writeOffs()->findOrFail($id));
+        } catch (ValidationException $e) {
+            $this->addError('invoice', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->invoice->refresh();
+    }
+
+    public function rejectWriteOff(\App\Actions\Billing\WriteOffs $writeOffs): void
+    {
+        $this->resetErrorBag();
+        try {
+            $writeOffs->reject($this->invoice->writeOffs()->findOrFail($this->rejectingWriteOffId), $this->writeOffRejectReason);
+        } catch (ValidationException $e) {
+            $this->addError('writeOffRejectReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->rejectingWriteOffId = null;
+    }
+
     public function approveDiscount(Discounts $discounts): void
     {
         Gate::authorize('invoices.approve_discount');
@@ -219,6 +278,9 @@ new class extends Component {
             'largestDiscount' => $invoice->isDraft() ? $discounts->largestPercent($invoice) : 0,
             'discountLimit' => $discounts->limit(),
             'canApprove' => Gate::allows('invoices.approve_discount'),
+            'writeOffs' => $invoice->writeOffs()->with(['creator:id,name', 'decider:id,name'])->latest('id')->get(),
+            'canAskWriteOff' => Gate::any(['refunds.request', 'refunds.approve']) && app(\App\Actions\Billing\WriteOffs::class)->room($invoice) > 0,
+            'canDecideWriteOff' => Gate::allows('refunds.approve'),
             'patientCredit' => $invoice->status->isOwed() && Gate::allows('payments.create')
                 ? app(\App\Services\BalanceService::class)->forPatient($invoice->patient)['credit']
                 : '0.00',
@@ -269,6 +331,9 @@ new class extends Component {
             @unless ($isDraft)
                 <flux:button icon="printer" :href="route('billing.invoice.print', $invoice)" target="_blank">{{ __('Print') }}</flux:button>
             @endunless
+            @if ($canAskWriteOff)
+                <flux:button variant="ghost" icon="scissors" wire:click="openWriteOff">{{ __('Write off') }}</flux:button>
+            @endif
             @if ($canVoid)
                 <flux:modal.trigger name="void-invoice">
                     <flux:button variant="ghost" icon="no-symbol">{{ __('Void bill') }}</flux:button>
@@ -304,6 +369,35 @@ new class extends Component {
     @error('invoice')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror
+
+    @if ($writeOffs->isNotEmpty())
+        <flux:card class="flex flex-col gap-2">
+            <flux:heading>{{ __('Write-offs') }}</flux:heading>
+            @foreach ($writeOffs as $w)
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm" wire:key="wo{{ $w->id }}">
+                    <span>
+                        <span class="font-medium">{{ Money::format($w->amount) }}</span>
+                        <flux:badge size="sm" :color="match ($w->status) { 'approved' => 'zinc', 'rejected' => 'red', default => 'amber' }">{{ __(ucfirst($w->status)) }}</flux:badge>
+                        · {{ $w->reason }}
+                        <span class="text-xs text-zinc-500">· {{ __('asked by :name', ['name' => $w->creator?->name ?? '?']) }}{{ $w->decider ? ' · '.__('decided by :name', ['name' => $w->decider->name]) : '' }}{{ $w->decision_note ? ' · '.$w->decision_note : '' }}</span>
+                    </span>
+                    @if ($canDecideWriteOff && $w->status === 'requested')
+                        <span class="flex gap-1">
+                            <flux:button size="xs" variant="primary" wire:click="approveWriteOff({{ $w->id }})" wire:confirm="{{ __('Write off :amount? It will no longer be collected.', ['amount' => Money::format($w->amount)]) }}">{{ __('Approve') }}</flux:button>
+                            <flux:button size="xs" variant="ghost" wire:click="$set('rejectingWriteOffId', {{ $w->id }})">{{ __('Reject') }}</flux:button>
+                        </span>
+                    @endif
+                </div>
+                @if ($rejectingWriteOffId === $w->id)
+                    <form wire:submit="rejectWriteOff" class="flex flex-wrap items-end gap-2">
+                        <flux:input wire:model="writeOffRejectReason" size="sm" :label="__('Why not?')" class="min-w-64" />
+                        <flux:button type="submit" size="sm" variant="danger">{{ __('Reject') }}</flux:button>
+                        <div class="w-full"><flux:error name="writeOffRejectReason" /></div>
+                    </form>
+                @endif
+            @endforeach
+        </flux:card>
+    @endif
     @error('voidReason')
         <flux:callout variant="danger" icon="x-circle" :heading="$message" />
     @enderror
@@ -478,6 +572,19 @@ new class extends Component {
                 <flux:error name="discount.value" />
                 <flux:error name="discount.reason" />
                 <flux:button type="submit" variant="primary" class="self-start">{{ __('Save discount') }}</flux:button>
+            </form>
+        </flux:modal>
+    @endif
+    @if ($canAskWriteOff)
+        <flux:modal name="write-off" class="w-full max-w-md">
+            <form wire:submit="requestWriteOff" class="flex flex-col gap-4">
+                <flux:heading size="lg">{{ __('Write off part of :no', ['no' => $invoice->invoice_no]) }}</flux:heading>
+                <flux:text class="text-sm">{{ __('For dues that will not be collected. A manager or accountant approves it; then it comes off the bill.') }}</flux:text>
+                <flux:input wire:model="writeOffAmount" :label="__('Amount (৳)')" inputmode="decimal" />
+                <flux:error name="writeOffAmount" />
+                <flux:input wire:model="writeOffReason" :label="__('Why')" :placeholder="__('e.g. patient passed away, hardship, small balance')" />
+                <flux:error name="writeOffReason" />
+                <flux:button type="submit" variant="primary" class="self-start">{{ __('Ask to write off') }}</flux:button>
             </form>
         </flux:modal>
     @endif

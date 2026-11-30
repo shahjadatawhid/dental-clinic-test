@@ -152,7 +152,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M07-11** (M) Discounts per item/invoice with reason; approval above limit 🧪 · _M07-02_
 - [x] **M07-12** (M) Deposit / advance as patient credit; allocate later 🧪 · _M07-04_
 - [x] **M07-13** (M) Refund linked to receipt/invoice (+ draft PV) 🧪 · _M07-04, M08-03_
-- [ ] **M07-14** (S) Write-off with approval 🧪 · _M07-06_
+- [x] **M07-14** (S) Write-off with approval 🧪 · _M07-06_
 - [x] **M07-15** (S) Opening balances table + inclusion in balance 🧪 · _M07-06_
 - [x] **M07-16** (M) Dues list with aging · _M07-15_
 

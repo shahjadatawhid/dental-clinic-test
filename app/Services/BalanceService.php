@@ -8,6 +8,7 @@ use App\Enums\ReceiptStatus;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\Receipt;
+use App\Models\WriteOff;
 use App\Support\Money;
 
 /**
@@ -91,11 +92,15 @@ class BalanceService
         $paid = Money::add('0.00', ...$invoice->allocations()
             ->whereHas('receipt', fn ($q) => $q->where('status', ReceiptStatus::Issued->value))
             ->pluck('amount')->map(fn ($a) => (string) $a)->all());
-        $balance = Money::fromPaisa(Money::toPaisa($total) - Money::toPaisa($paid));
+        // Approved write-offs (M07-14) come off what is still due.
+        $writtenOff = Money::add('0.00', ...WriteOff::query()->where('invoice_id', $invoice->id)->where('status', WriteOff::APPROVED)
+            ->pluck('amount')->map(fn ($a) => (string) $a)->all());
+        $balance = Money::fromPaisa(Money::toPaisa($total) - Money::toPaisa($paid) - Money::toPaisa($writtenOff));
 
         $status = $invoice->status;
         if ($status->isOwed()) {
             $status = match (true) {
+                Money::toPaisa($balance) <= 0 && Money::toPaisa($writtenOff) > 0 => InvoiceStatus::WrittenOff,
                 Money::toPaisa($paid) === 0 && Money::toPaisa($total) > 0 => InvoiceStatus::Issued,
                 Money::toPaisa($balance) <= 0 => InvoiceStatus::Paid,
                 default => InvoiceStatus::PartiallyPaid,
@@ -107,6 +112,7 @@ class BalanceService
             'discount_total' => $discount,
             'total' => $total,
             'paid_total' => $paid,
+            'written_off_total' => $writtenOff,
             'balance' => $balance,
             'status' => $status,
         ])->save();
