@@ -41,6 +41,7 @@ new class extends Component {
             'medical' => ['label' => __('Medical'), 'module' => null, 'can' => ['patients.view_alerts', 'patients.view_clinical']],
             'appointments' => ['label' => __('Appointments'), 'module' => 'M04', 'can' => ['appointments.view', 'appointments.view_own']],
             'visits' => ['label' => __('Visits'), 'module' => 'M05', 'can' => ['visits.view']],
+            'prescriptions' => ['label' => __('Prescriptions'), 'module' => null, 'can' => ['prescriptions.view']],
             'chart' => ['label' => __('Dental chart'), 'module' => null, 'can' => ['visits.view']],
             'plans' => ['label' => __('Plans'), 'module' => null, 'can' => ['visits.view']],
             'files' => ['label' => __('Files'), 'module' => null, 'can' => ['visits.view']],
@@ -357,6 +358,8 @@ new class extends Component {
         <livewire:clinical.dental-chart :patient="$patient" :key="'chart-'.$patient->id" />
     @elseif ($tab === 'plans')
         <livewire:clinical.treatment-plans :patient="$patient" :key="'plans-'.$patient->id" />
+    @elseif ($tab === 'prescriptions')
+        <livewire:prescriptions.history :patient="$patient" :key="'rxh-'.$patient->id" />
     @elseif ($tab === 'files')
         <livewire:clinical.files :patient="$patient" :key="'files-'.$patient->id" />
     @elseif ($tab === 'consents')
