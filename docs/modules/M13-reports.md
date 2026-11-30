@@ -19,7 +19,7 @@
 | Patient dues & aging | 3 | as of date |
 | Discounts, refunds, write-offs, voids | 3 | period, user |
 | Doctor settlement summary | 3 | period |
-| Missed visits / follow-ups due | 2 | date range |
+| Missed visits / follow-ups due | 2 | date range — built (M13-04): Reports → Follow-ups (`reports.daily`; `FollowUpsReport`). Follow-ups = current prescriptions with a follow-up date in the range, each **missed** (date passed, no later visit or booking), **due**, **booked** (appointment after the prescription; shows when) or **came** (later visit); default view "to call" = missed + due, default range last 30 days to next 7. No-shows = patients whose latest no-show in the range has no later visit or booking. Doctor filter; name, code, phone, doctor only (no clinical detail); "Book" opens the booking form for that patient and doctor. |
 | Lab bills due, lab turnaround | 4 | period, lab |
 | Stock levels, expiry, usage | 4 | item, date |
 | Audit report | 1 | user, model, date |

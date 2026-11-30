@@ -141,7 +141,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M06-08** (S) Prescriptions tab on patient profile · _M06-03_
 
 ### M13 / wrap-up
-- [ ] **M13-04** (S) Follow-ups due / missed visits report · _M06-03, M04-04_
+- [x] **M13-04** (S) Follow-ups due / missed visits report · _M06-03, M04-04_
 - [ ] **P2-01** (M) Demo to doctors; feedback fixes
 
 ---
