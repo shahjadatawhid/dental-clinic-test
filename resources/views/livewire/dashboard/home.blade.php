@@ -71,6 +71,14 @@ new #[Title('Dashboard')] class extends Component {
             ];
         }
 
+        if (Gate::allows('lab.view')) {
+            $data['lab'] = [
+                'overdue' => \App\Models\LabOrder::query()->overdue()->count(),
+                'dueToday' => \App\Models\LabOrder::query()->where('status', \App\Enums\LabOrderStatus::Sent->value)->whereDate('due_on', $today->toDateString())->count(),
+                'toFit' => \App\Models\LabOrder::query()->where('status', \App\Enums\LabOrderStatus::Received->value)->count(),
+            ];
+        }
+
         return $data;
     }
 
@@ -88,6 +96,23 @@ new #[Title('Dashboard')] class extends Component {
         <flux:heading size="xl" level="1">{{ $greeting }}</flux:heading>
         <flux:subheading>{{ now()->translatedFormat('l, j F Y') }} · {{ setting('clinic.name') }}</flux:subheading>
     </div>
+
+    @isset($lab)
+        @if ($lab['overdue'] > 0)
+            <flux:callout variant="danger" icon="truck" :heading="trans_choice(':count lab order is overdue — not back from the lab by its due date.|:count lab orders are overdue — not back from the lab by their due date.', $lab['overdue'], ['count' => $lab['overdue']])">
+                <x-slot name="actions">
+                    <flux:button size="sm" :href="route('lab.orders', ['status' => 'overdue'])" wire:navigate>{{ __('See overdue orders') }}</flux:button>
+                </x-slot>
+            </flux:callout>
+        @endif
+        @if ($lab['dueToday'] > 0 || $lab['toFit'] > 0)
+            <flux:text class="text-sm">
+                <flux:link :href="route('lab.orders')" wire:navigate>{{ __('Lab') }}</flux:link>:
+                {{ trans_choice(':count due back today|:count due back today', $lab['dueToday'], ['count' => $lab['dueToday']]) }}
+                · {{ trans_choice(':count back from the lab, waiting to be fitted|:count back from the lab, waiting to be fitted', $lab['toFit'], ['count' => $lab['toFit']]) }}
+            </flux:text>
+        @endif
+    @endisset
 
     @isset($closing)
         @if ($closing['yesterdayOpen'])
@@ -187,7 +212,7 @@ new #[Title('Dashboard')] class extends Component {
         </section>
     @endif
 
-    @if (! isset($doctor) && ! isset($frontDesk) && ! isset($billing) && ! isset($collection))
+    @if (! isset($doctor) && ! isset($frontDesk) && ! isset($billing) && ! isset($collection) && ! isset($lab))
         <flux:callout icon="information-circle" :heading="__('Use the menu on the left to get to your work.')" />
     @endif
 </div>
