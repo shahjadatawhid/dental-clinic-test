@@ -196,7 +196,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M11-06** (S) Lab tab on patient profile · _M11-02_
 
 ### M12 Inventory
-- [ ] **M12-01** (S) inventory_items, batches, movements migrations; item CRUD · _M01-10_
+- [x] **M12-01** (S) inventory_items, batches, movements migrations; item CRUD · _M01-10_
 - [ ] **M12-02** (M) `StockMovement` actions (receive/use/adjust/expire), no negative stock 🧪 · _M12-01_
 - [ ] **M12-03** (M) Purchases: form, receive into batches, PV · _M12-02, M08-03_
 - [ ] **M12-04** (S) Stock count / adjust screen · _M12-02_

@@ -6,7 +6,7 @@
 Know what supplies are on hand, what's expiring, and what to reorder.
 
 ## Features
-- Items: SKU, name, category, unit, reorder level, track expiry.
+- Items: SKU, name, category, unit, reorder level, track expiry. Built (M12-01): Stock → Stock (`inventory.view`; changes `inventory.manage` — inventory staff). `SaveItem`: name and code unique (code upper-cased, letters/numbers/dashes), category (consumables, materials, anaesthetic, medicine, instruments, PPE, sterilization, office, other), unit, reorder level, expiry tracking (can't be switched off while dated batches are in stock); stock is never typed in. List with search, category, "Running low (n)", on-hand in red when at/below the reorder level. Tables `stock_batches` (batch no., expiry, received, unit cost, cached qty) and `stock_movements` (type, ± qty, balance after, reason, visit, purchase, who, when) are in place for M12-02. Demo seeder: 12 generic supplies, no stock.
 - Purchases from suppliers → receive stock into batches (batch no, expiry) → PV for payment.
 - Stock movements: receive, use, adjust, expire, return — each with reason and user.
 - Optional: record supplies used on a visit.

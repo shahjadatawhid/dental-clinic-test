@@ -135,9 +135,9 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 
 | Table | Key columns |
 |-------|-------------|
-| `inventory_items` | sku UQ, name, category, unit, reorder_level, track_expiry bool, is_active |
-| `stock_batches` | item_id, batch_no, expiry_date, qty_on_hand |
-| `stock_movements` | item_id, batch_id, type (receive/use/adjust/expire/return), qty (+/-), reason, visit_id nullable, purchase_id nullable, moved_by, moved_at |
+| `inventory_items` | sku UQ nullable, name UQ, category, unit, reorder_level, track_expiry bool, qty_on_hand (cached Σ movements), notes, is_active, userstamps |
+| `stock_batches` | inventory_item_id, batch_no, expiry_on, received_on, unit_cost, qty_on_hand (cached) |
+| `stock_movements` | inventory_item_id, stock_batch_id nullable, type (receive/use/adjust/expire/return), qty (+/−), balance_after, reason, visit_id nullable, purchase_id nullable (FK in M12-03), moved_by, moved_at — never edited or deleted |
 | `suppliers` | (or reuse `payees` with type=supplier) |
 | `purchases` | purchase_no UQ, supplier_id, purchase_date, total, status, payment_voucher_id |
 | `purchase_items` | purchase_id, item_id, qty, unit_cost, batch_no, expiry_date |

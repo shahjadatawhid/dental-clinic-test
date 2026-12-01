@@ -87,6 +87,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Stock',
+                'items' => [
+                    new MenuItem('Stock', 'archive-box', 'inventory.items', 'inventory.items', ['inventory.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Staff & schedules',
                 'items' => [
                     new MenuItem('Staff', 'identification', 'staff.index', 'staff.*', ['staff.view']),
