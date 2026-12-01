@@ -168,7 +168,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M09-06** (M) accounting_periods: define, close, reopen with reason 🧪 · _M09-04_
 - [x] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
 
-### M10 Settlements (only after Q4–Q6 confirmed)
+### M10 Settlements (Q4–Q6 decided 2026-12-02: configurable rules + presets; redesign doc after M14)
 - [ ] **M10-01** (M) Plans + components migrations; plan form with effective dates · _M02-02_
 - [ ] **M10-02** (L) `SettlementCalculator` 🧪 with clinic's hand-calculated examples · _M10-01, M07-13_
 - [ ] **M10-03** (M) Generate statement screen; lines; adjustments · _M10-02_
@@ -212,14 +212,17 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ## Phase 5 — Migration, pilot, launch
 
-### M14 Migration
-- [ ] **M14-01** (M) Copy spreadsheets; fill column mapping table in M14 doc
-- [ ] **M14-02** (M) `import:patients` command with dry-run, idempotent, error file 🧪 · _M03-02_
-- [ ] **M14-03** (M) Duplicate review report for staff · _M14-02_
-- [ ] **M14-04** (M) `import:opening-balances` 🧪 · _M07-15_
-- [ ] **M14-05** (M) `import:receipts` / `import:expenses` with legacy voucher no (if wanted) · _M07-04, M08-03_
-- [ ] **M14-06** (M) Reconciliation report (counts, dues, monthly totals vs sheet) · _M14-05_
-- [ ] **M14-07** (S) Staff verify sample records
+### M14 Import (generic, any clinic — see M14 doc)
+- [ ] **M14-01** (M) Import framework: OpenSpout reader (xlsx/csv, sheets, header row), field definitions, value parsing (dates, money, phone), `import_batches` / `import_records` / `import_templates`, permissions 🧪
+- [ ] **M14-02** (L) Import wizard: upload → sheet/header → column mapping (suggested) → value mapping → options → preview (dry run) · _M14-01_
+- [ ] **M14-03** (M) Run in the background (queue, chunks, progress), idempotent, error file, saved templates, undo 🧪 · _M14-02_
+- [ ] **M14-04** (M) Importers: patients, doctors, staff 🧪 · _M14-03_
+- [ ] **M14-05** (M) Importers: procedures + prices, medicines (replace old CSV import), labs, suppliers/payees, stock items + opening stock 🧪 · _M14-03_
+- [ ] **M14-06** (M) Importer: patient dues → opening balances 🧪 · _M14-04, M07-15_
+- [ ] **M14-07** (M) History ledger (`legacy_transactions`) + income/expense history importers + "Before go-live" report section 🧪 · _M14-03_
+- [ ] **M14-08** (M) Patient duplicate review for staff · _M14-04_
+- [ ] **M14-09** (M) Reconciliation per batch (rows, created/skipped/failed, monthly totals) · _M14-07_
+- [ ] **M14-10** (S) Sample files + "how to import" guide; test with the pilot clinic's sheets · _M14-09_
 
 ### M15 Operations
 - [ ] **M15-01** (M) Provision server/hosting; HTTPS; queue + scheduler · _P0-07_
@@ -229,7 +232,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [ ] **M15-05** (M) Security checklist (M15 doc) incl. 2FA for privileged roles, login rate limit · _M15-02_
 - [ ] **M15-06** (S) Export/print audit logging check · _M01-10_
 - [ ] **M15-07** (M) Training: reception, doctors, accountant (short guides) 
-- [ ] **M15-08** (L) Parallel run 2–4 weeks; compare daily totals · _M14-06_
+- [ ] **M15-08** (L) Parallel run 2–4 weeks; compare daily totals · _M14-09_
 - [ ] **M15-09** (S) Arrange qualified privacy / security review
 - [ ] **M15-10** (S) Go-live checklist sign-off; spreadsheets set read-only archive
 
