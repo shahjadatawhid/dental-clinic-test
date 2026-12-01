@@ -1,8 +1,11 @@
 <?php
 
 use App\Actions\Inventory\SaveItem;
+use App\Actions\Inventory\StockMovements;
 use App\Enums\InventoryCategory;
 use App\Models\InventoryItem;
+use App\Models\StockBatch;
+use App\Models\StockMovement;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
@@ -10,7 +13,8 @@ use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
 use Livewire\WithPagination;
 
-/* Stock items (M12-01): what the clinic keeps, how much is on hand, what is running low. */
+/* Stock items (M12-01): what the clinic keeps, how much is on hand, what is running low.
+   The stock modal (M12-02) receives, uses, adjusts and writes off expired batches. */
 new #[Title('Stock')] class extends Component {
     use WithPagination;
 
@@ -28,6 +32,12 @@ new #[Title('Stock')] class extends Component {
     public array $form = [];
 
     public string $notice = '';
+
+    public ?int $stockId = null;
+
+    public string $mode = 'receive';
+
+    public array $move = [];
 
     public const UNITS = ['piece', 'box', 'pack', 'bottle', 'tube', 'cartridge', 'ml', 'g', 'pair', 'roll'];
 
@@ -79,6 +89,59 @@ new #[Title('Stock')] class extends Component {
         $this->notice = __(':name saved.', ['name' => $i->name]);
     }
 
+    public function openStock(int $id, string $mode = 'receive'): void
+    {
+        Gate::authorize('inventory.view');
+        $this->stockId = InventoryItem::findOrFail($id)->id;
+        $this->setMode(Gate::allows('inventory.adjust') ? $mode : 'history');
+        $this->modal('stock')->show();
+    }
+
+    public function setMode(string $mode): void
+    {
+        $this->mode = in_array($mode, ['receive', 'use', 'adjust', 'history'], true) ? $mode : 'receive';
+        $this->move = ['qty' => '', 'batch_no' => '', 'expiry_on' => '', 'unit_cost' => '', 'received_on' => today()->toDateString(), 'reason' => ''];
+        $this->resetErrorBag();
+    }
+
+    public function record(StockMovements $stock): void
+    {
+        $this->resetErrorBag();
+        $item = InventoryItem::findOrFail($this->stockId);
+        try {
+            match ($this->mode) {
+                'receive' => $stock->receive($item, $this->move),
+                'use' => $stock->use($item, $this->move['qty'], $this->move['reason'] ?: null),
+                'adjust' => $stock->adjust($item, $this->move['qty'], $this->move['reason']),
+                default => null,
+            };
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $f => $m) {
+                $this->addError("move.{$f}", $m[0]);
+            }
+
+            return;
+        }
+        $item->refresh();
+        $this->notice = __(':name: :qty on hand.', ['name' => $item->name, 'qty' => $item->qty()]);
+        $this->setMode($this->mode);
+    }
+
+    public function writeOff(int $batchId, StockMovements $stock): void
+    {
+        $batch = StockBatch::where('inventory_item_id', $this->stockId)->findOrFail($batchId);
+        try {
+            $stock->expire($batch, trim((string) ($this->move['reason'] ?? '')) ?: null);
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $m) {
+                $this->addError('move.reason', $m[0]);
+            }
+
+            return;
+        }
+        $this->notice = __('Batch written off.');
+    }
+
     public function with(): array
     {
         $term = trim($this->search);
@@ -94,6 +157,12 @@ new #[Title('Stock')] class extends Component {
             'categories' => InventoryCategory::cases(),
             'units' => self::UNITS,
             'canManage' => Gate::allows('inventory.manage'),
+            'canAdjust' => Gate::allows('inventory.adjust'),
+            'stockItem' => $this->stockId ? InventoryItem::find($this->stockId) : null,
+            'batches' => $this->stockId ? StockBatch::where('inventory_item_id', $this->stockId)->where('qty_on_hand', '>', 0)
+                ->orderByRaw('expiry_on is null')->orderBy('expiry_on')->orderBy('id')->get() : collect(),
+            'movements' => $this->stockId ? StockMovement::with('batch')->where('inventory_item_id', $this->stockId)
+                ->latest('moved_at')->latest('id')->limit(15)->get() : collect(),
         ];
     }
 }; ?>
@@ -151,6 +220,7 @@ new #[Title('Stock')] class extends Component {
                     <flux:table.cell align="end" @class(['font-medium', 'text-red-600' => $i->isLow()])>{{ $i->qty() }}</flux:table.cell>
                     <flux:table.cell align="end" class="text-zinc-500">{{ (float) $i->reorder_level > 0 ? $i->qty($i->reorder_level) : '—' }}</flux:table.cell>
                     <flux:table.cell align="end">
+                        <flux:button size="xs" variant="ghost" icon="arrows-up-down" wire:click="openStock({{ $i->id }})">{{ $canAdjust ? __('Stock') : __('History') }}</flux:button>
                         @if ($canManage)
                             <flux:button size="xs" variant="ghost" icon="pencil-square" wire:click="edit({{ $i->id }})" :aria-label="__('Edit')" />
                         @endif
@@ -163,6 +233,88 @@ new #[Title('Stock')] class extends Component {
             @endforelse
         </flux:table.rows>
     </flux:table>
+
+    <flux:modal name="stock" class="w-full max-w-2xl">
+        @if ($stockItem)
+            <div class="flex flex-col gap-4">
+                <div>
+                    <flux:heading size="lg">{{ $stockItem->name }}</flux:heading>
+                    <flux:subheading>{{ __('On hand: :qty', ['qty' => $stockItem->qty()]) }}</flux:subheading>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    @if ($canAdjust)
+                        @foreach (['receive' => __('Receive'), 'use' => __('Use'), 'adjust' => __('Adjust')] as $m => $label)
+                            <flux:button size="sm" :variant="$mode === $m ? 'primary' : 'outline'" wire:click="setMode('{{ $m }}')">{{ $label }}</flux:button>
+                        @endforeach
+                    @endif
+                    <flux:button size="sm" :variant="$mode === 'history' ? 'primary' : 'outline'" wire:click="setMode('history')">{{ __('History') }}</flux:button>
+                </div>
+
+                @if ($canAdjust && $mode !== 'history')
+                    <form wire:submit="record" class="flex flex-col gap-3">
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <flux:input wire:model="move.qty" :label="$mode === 'adjust' ? __('More (+) or less (−)') : __('Quantity')" inputmode="decimal" :placeholder="$mode === 'adjust' ? '-2' : '10'" />
+                            @if ($mode === 'receive')
+                                <flux:input wire:model="move.batch_no" :label="__('Batch no.')" :placeholder="__('optional')" />
+                                <flux:input type="date" wire:model="move.expiry_on" :label="$stockItem->track_expiry ? __('Expiry') : __('Expiry (optional)')" />
+                                <flux:input wire:model="move.unit_cost" :label="__('Cost per :unit', ['unit' => __($stockItem->unit)])" inputmode="decimal" :placeholder="__('optional')" />
+                                <flux:input type="date" wire:model="move.received_on" :label="__('Received on')" />
+                            @endif
+                        </div>
+                        <flux:input wire:model="move.reason" :label="$mode === 'adjust' ? __('Reason') : __('Note')" :placeholder="$mode === 'use' ? __('e.g. Room 2') : ($mode === 'adjust' ? __('e.g. counted 7 on the shelf') : __('optional'))" />
+                        @foreach (['qty', 'batch_no', 'expiry_on', 'unit_cost', 'received_on', 'reason'] as $f)
+                            <flux:error :name="'move.'.$f" />
+                        @endforeach
+                        <flux:button type="submit" variant="primary" class="self-start">{{ ['receive' => __('Receive'), 'use' => __('Take out'), 'adjust' => __('Adjust')][$mode] }}</flux:button>
+                    </form>
+                @endif
+
+                <div>
+                    <flux:heading size="sm" class="mb-1">{{ __('Batches in stock') }}</flux:heading>
+                    @forelse ($batches as $b)
+                        <div class="flex items-center justify-between gap-2 border-b border-zinc-100 py-1 text-sm dark:border-zinc-700">
+                            <span>
+                                {{ $b->batch_no ?: __('No batch no.') }}
+                                @if ($b->expiry_on)
+                                    <span @class(['text-red-600' => $b->isExpired(), 'text-zinc-500' => ! $b->isExpired()])>· {{ $b->isExpired() ? __('expired') : __('expires') }} {{ $b->expiry_on->format('j M Y') }}</span>
+                                @endif
+                            </span>
+                            <span class="flex items-center gap-2">
+                                <span class="font-medium">{{ $stockItem->qty($b->qty_on_hand) }}</span>
+                                @if ($canAdjust && $b->isExpired())
+                                    <flux:button size="xs" variant="danger" wire:click="writeOff({{ $b->id }})" wire:confirm="{{ __('Write off what is left of this batch?') }}">{{ __('Write off') }}</flux:button>
+                                @endif
+                            </span>
+                        </div>
+                    @empty
+                        <flux:text>{{ __('Nothing in stock.') }}</flux:text>
+                    @endforelse
+                </div>
+
+                <div>
+                    <flux:heading size="sm" class="mb-1">{{ __('Recent movements') }}</flux:heading>
+                    @forelse ($movements as $mv)
+                        <div class="flex justify-between gap-2 border-b border-zinc-100 py-1 text-sm dark:border-zinc-700">
+                            <span>
+                                <span class="text-zinc-500">{{ $mv->moved_at->format('j M, g:i a') }}</span>
+                                {{ $mv->type->label() }}
+                                @if ($mv->reason)
+                                    <span class="text-zinc-500">— {{ $mv->reason }}</span>
+                                @endif
+                            </span>
+                            <span class="whitespace-nowrap">
+                                <span @class(['font-medium', 'text-green-700' => (float) $mv->qty > 0, 'text-red-600' => (float) $mv->qty < 0])>{{ (float) $mv->qty > 0 ? '+' : '' }}{{ rtrim(rtrim($mv->qty, '0'), '.') }}</span>
+                                <span class="text-zinc-500">→ {{ $stockItem->qty($mv->balance_after) }}</span>
+                            </span>
+                        </div>
+                    @empty
+                        <flux:text>{{ __('No movements yet.') }}</flux:text>
+                    @endforelse
+                </div>
+            </div>
+        @endif
+    </flux:modal>
 
     @if ($canManage)
         <flux:modal name="item" class="w-full max-w-lg">

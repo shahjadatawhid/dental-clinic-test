@@ -187,7 +187,7 @@ class LabOrders
             'lab_id' => ['required', 'integer', Rule::exists('labs', 'id')->where('is_active', true)],
             'work_type' => ['required', Rule::enum(LabWorkType::class)],
             'doctor_id' => ['nullable', 'integer', Rule::exists('doctors', 'id')],
-            'treatment_id' => ['nullable', 'integer', Rule::exists('treatments', 'id')->where('visit_id', $visit?->id ?? 0)],
+            'treatment_id' => ['nullable', 'integer', Rule::exists('treatments', 'id')->where('visit_id', $visit === null ? 0 : $visit->id)],
             'tooth_numbers' => ['nullable', 'string', 'max:100', function ($a, $v, $fail) {
                 foreach (explode(', ', (string) $v) as $t) {
                     if (! Tooth::isValid($t)) {

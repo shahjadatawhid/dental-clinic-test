@@ -61,7 +61,7 @@ class Refunds
         return DB::transaction(function () use ($patient, $data) {
             Patient::query()->whereKey($patient->id)->lockForUpdate()->first();
             $receipt = Receipt::query()->where('patient_id', $patient->id)->lockForUpdate()->find($data['receipt_id']);
-            $free = $this->balances->freeOnReceipts($patient->id)[$receipt?->id ?? 0] ?? 0;
+            $free = $receipt === null ? 0 : ($this->balances->freeOnReceipts($patient->id)[$receipt->id] ?? 0);
             if ($receipt === null || $free <= 0) {
                 throw ValidationException::withMessages(['receipt_id' => __('Nothing is free to refund on that receipt: its money is on bills or already being refunded.')]);
             }

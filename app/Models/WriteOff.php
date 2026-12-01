@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * Changed only through App\Actions\Billing\WriteOffs.
  *
  * @property int $id
+ * @property int|null $created_by
  * @property int $patient_id
  * @property int $invoice_id
  * @property string $amount

@@ -88,6 +88,55 @@ describe('the stock page', function () {
             ->set('category', 'material')->assertViewHas('items', fn ($p) => $p->total() === 0);
     });
 
+    it('receives, uses and adjusts stock from the stock modal', function () {
+        $g = gloves();
+
+        Volt::test('inventory.items')
+            ->call('openStock', $g->id)
+            ->set('move.qty', '10')
+            ->set('move.batch_no', 'B-7')
+            ->call('record')
+            ->assertHasNoErrors()
+            ->assertSee('10 box on hand.')
+            ->assertSee('B-7')
+            ->call('setMode', 'use')
+            ->set('move.qty', '12')
+            ->call('record')
+            ->assertHasErrors('move.qty')
+            ->assertSee('Only 10 box left')
+            ->set('move.qty', '3')
+            ->set('move.reason', 'Room 2')
+            ->call('record')
+            ->assertHasNoErrors()
+            ->assertSee('7 box on hand.')
+            ->call('setMode', 'adjust')
+            ->set('move.qty', '-1')
+            ->call('record')
+            ->assertHasErrors('move.reason')
+            ->set('move.reason', 'Counted 6')
+            ->call('record')
+            ->assertHasNoErrors()
+            ->assertSee('6 box on hand.')
+            ->assertSee('Counted 6');
+
+        expect($g->fresh()->qty_on_hand)->toBe('6.00');
+    });
+
+    it('writes off an expired batch from the modal', function () {
+        $g = gloves(['name' => 'Etchant gel', 'sku' => 'ETC', 'track_expiry' => true]);
+        $b = StockBatch::create(['inventory_item_id' => $g->id, 'expiry_on' => today()->subDays(2)->toDateString(), 'received_on' => today()->subYear()->toDateString()]);
+        $b->forceFill(['qty_on_hand' => '2'])->save();
+        $g->forceFill(['qty_on_hand' => '2'])->save();
+
+        Volt::test('inventory.items')
+            ->call('openStock', $g->id)
+            ->assertSee('expired')
+            ->call('writeOff', $b->id)
+            ->assertSee('Batch written off.');
+
+        expect($g->fresh()->qty_on_hand)->toBe('0.00');
+    });
+
     it('lets the manager look but not change', function () {
         gloves();
         $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());

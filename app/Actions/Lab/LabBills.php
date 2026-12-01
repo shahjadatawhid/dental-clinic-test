@@ -61,10 +61,9 @@ class LabBills
         if (! $user instanceof User || ! $user->can('expenses.create') || ! $user->can('lab.view_cost')) {
             throw new AuthorizationException;
         }
-        if (! PaymentMethod::tryFrom((string) ($payment['method'] ?? ''))) {
+        if (! PaymentMethod::tryFrom($payment['method'])) {
             throw ValidationException::withMessages(['method' => __('Choose how the lab is paid.')]);
         }
-        $amounts = array_filter($amounts, fn ($a) => $a !== false);
         if ($amounts === []) {
             throw ValidationException::withMessages(['orders' => __('Choose the orders to pay.')]);
         }

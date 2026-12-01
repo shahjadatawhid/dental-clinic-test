@@ -24,6 +24,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * (private disk).
  *
  * @property int $id
+ * @property int|null $created_by
  * @property string $voucher_no
  * @property string|null $legacy_voucher_no
  * @property Carbon $voucher_date

@@ -149,7 +149,7 @@ class IncomeReport
         ];
     }
 
-    /** @return Collection<int, string> */
+    /** @return Collection<string, string> */
     public static function methodLabels(): Collection
     {
         return collect(PaymentMethod::cases())->mapWithKeys(fn ($m) => [$m->value => $m->label()]);

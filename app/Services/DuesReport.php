@@ -132,8 +132,10 @@ class DuesReport
             $credit = Money::toPaisa(Money::normalize((string) $r->received) ?? '0.00')
                 - Money::toPaisa(Money::normalize((string) ($allocated->get($id)->allocated ?? '0')) ?? '0.00')
                 - Money::toPaisa(Money::normalize((string) ($refunded->get($id)->refunded ?? '0')) ?? '0.00');
-            $rows[$id]['credit'] = Money::fromPaisa(max(0, $credit));
-            $rows[$id]['last_paid'] = $r->last_paid ? Carbon::parse($r->last_paid) : null;
+            $row = $rows[$id];
+            $row['credit'] = Money::fromPaisa(max(0, $credit));
+            $row['last_paid'] = $r->last_paid ? Carbon::parse($r->last_paid) : null;
+            $rows[$id] = $row;
         }
     }
 }

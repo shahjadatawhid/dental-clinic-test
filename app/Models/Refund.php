@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * Money given back to a patient (M07-13). Changed only through App\Actions\Billing\Refunds.
  *
  * @property int $id
+ * @property int|null $created_by
  * @property int $patient_id
  * @property int $receipt_id
  * @property int|null $invoice_id
