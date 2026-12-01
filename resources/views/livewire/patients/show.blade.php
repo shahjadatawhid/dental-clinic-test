@@ -45,6 +45,7 @@ new class extends Component {
             'chart' => ['label' => __('Dental chart'), 'module' => null, 'can' => ['visits.view']],
             'plans' => ['label' => __('Plans'), 'module' => null, 'can' => ['visits.view']],
             'files' => ['label' => __('Files'), 'module' => null, 'can' => ['visits.view']],
+            'lab' => ['label' => __('Lab'), 'module' => null, 'can' => ['lab.view']],
             'consents' => ['label' => __('Consents'), 'module' => null, 'can' => ['patients.view_alerts', 'patients.view_clinical']],
             'billing' => ['label' => __('Billing'), 'module' => 'M07', 'can' => ['invoices.view', 'invoices.view_own']],
         ];
@@ -414,6 +415,8 @@ new class extends Component {
         <livewire:prescriptions.history :patient="$patient" :key="'rxh-'.$patient->id" />
     @elseif ($tab === 'files')
         <livewire:clinical.files :patient="$patient" :key="'files-'.$patient->id" />
+    @elseif ($tab === 'lab')
+        <livewire:lab.patient-orders :patient="$patient" :key="'plab-'.$patient->id" />
     @elseif ($tab === 'consents')
         <livewire:patients.consents :patient="$patient" :key="'consents-'.$patient->id" />
     @elseif ($tab === 'billing')

@@ -193,7 +193,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M11-03** (S) Overdue list + dashboard alert · _M11-02_
 - [x] **M11-04** (M) Lab bill payment → PV; payment status · _M11-02, M08-03_
 - [x] **M11-05** (S) Lab coordinator limited patient view (policy) 🧪 · _M11-02_
-- [ ] **M11-06** (S) Lab tab on patient profile · _M11-02_
+- [x] **M11-06** (S) Lab tab on patient profile · _M11-02_
 
 ### M12 Inventory
 - [ ] **M12-01** (S) inventory_items, batches, movements migrations; item CRUD · _M01-10_

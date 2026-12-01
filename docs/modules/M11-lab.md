@@ -13,6 +13,8 @@ Track lab work (crowns, dentures, aligners…) from order to fitting, and what t
 - Lab bills: mark paid → creates PV (M08); payment status unpaid/partial/paid. Built (M11-04): Lab → Lab bills due (`lab.view_cost`; writing needs `expenses.create` too — the accountant). Per lab, orders with a charge not yet covered (charge − paid − on vouchers waiting); tick and optionally part-pay, then one draft voucher (category `lab`, payee = the lab's payee, source = the lab) with `lab_order_payments` lines per order. Approve → pay as usual; when paid or voided `LabBills::voucherChanged` updates each order's `paid_total` and payment status. Never beyond the charge; cancelled orders and orders without a charge are refused.
 - Lab coordinator view shows minimum patient identity only. Built (M11-05): `App\Authorization\PatientVisibility` — `patients.view` = full record; `patients.view_minimal` only = name and patient code, found by name/code (never by phone), no profile link. Used by the patient list and quick search (name only, no age/sex/phone) and by the lab pages. Tested end to end: the coordinator sees name + code on lab orders, no phone/address/age/sex/alerts/costs, gets 403 on the profile, visits, bills, dues, follow-ups, calendar, vouchers, lab bills and audit log, and can still do all lab work.
 
+- Lab tab on the patient profile (M11-06): `lab.patient-orders` (`lab.view`) — the patient's lab work newest first: order no., doctor, work / teeth / shade, lab, status (overdue flagged, cancel reason), sent/due/back/fitted dates, remake links both ways, and the charge with payment status for `lab.view_cost`; "Send to lab" with the patient chosen.
+
 ## Screens
 Lab orders board/list · Lab order form · Lab bills due
 
