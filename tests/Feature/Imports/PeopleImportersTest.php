@@ -31,7 +31,7 @@ beforeEach(function () {
 });
 
 it('offers the manager what the role may add, and the receptionist nothing', function () {
-    expect(array_keys(app(ImporterRegistry::class)->availableTo(auth()->user())))->toBe(['patients', 'doctors', 'staff', 'procedures', 'medicines', 'labs', 'payees', 'patient-dues'])
+    expect(array_keys(app(ImporterRegistry::class)->availableTo(auth()->user())))->toBe(['patients', 'doctors', 'staff', 'procedures', 'medicines', 'labs', 'payees', 'patient-dues', 'income-history', 'expense-history'])
         ->and(app(ImporterRegistry::class)->availableTo(User::factory()->withRole(RoleName::Receptionist)->create()))->toBe([]);
 });
 

@@ -54,6 +54,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('patients', 'patients.index')->middleware('permission:patients.view|patients.view_minimal')->name('patients.index');
     Volt::route('patients/register', 'patients.form')->middleware('permission:patients.create')->name('patients.create');
+    Volt::route('patients/duplicates', 'patients.duplicates')->middleware('permission:patients.merge')->name('patients.duplicates');
     Volt::route('patients/{patient}', 'patients.show')->middleware('permission:patients.view')->whereNumber('patient')->name('patients.show');
     Volt::route('patients/{patient}/edit', 'patients.form')->middleware('permission:patients.update')->name('patients.edit');
 });
@@ -113,6 +114,7 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
     Volt::route('follow-ups', 'reports.follow-ups')->middleware('permission:reports.daily')->name('follow-ups');
     Volt::route('labs', 'reports.labs')->middleware('permission:lab.view')->name('labs');
     Volt::route('stock', 'reports.stock')->middleware('permission:inventory.view')->name('stock');
+    Volt::route('before-go-live', 'reports.history')->middleware('permission:reports.finance')->name('history');
     Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 

@@ -68,6 +68,10 @@ need a bill, and vouchers would disturb the cash drawer, daily closings and lock
   batch.
 - Reports get a clearly marked **"Before go-live (imported)"** section or filter: income and expense by
   month, by doctor and by category. Live figures are never mixed with history.
+  Built as its own page, Reports → Before go-live (`reports.finance`).
+- Identical rows in one file are two real payments, not a duplicate. Each row is fingerprinted with its
+  values and how many identical rows came before it, so re-importing the same file adds nothing.
+- A file value can be matched to "Leave blank", e.g. a doctor column that says "Clinic".
 - What is still owed carries into the live system as **opening balances**: patient dues (M07-15) and
   the cash / bank balance at cut-over (M09).
 

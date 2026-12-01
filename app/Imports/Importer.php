@@ -84,12 +84,15 @@ abstract class Importer
     }
 
     /**
-     * Rows that carry nothing to import and are left out quietly, e.g. a due of 0.00.
-     * Asked after the cells are read and before required fields are checked.
+     * Rows that carry nothing to import and are left out quietly, e.g. a due of 0.00 —
+     * even when other cells on them could not be read. Asked after the cells are read and
+     * before required fields are checked; $failed names the fields whose cell could not be
+     * read (a bad amount is an error, not "no amount").
      *
      * @param  array<string, mixed>  $values
+     * @param  array<string, true>  $failed
      */
-    public function skips(array $values): bool
+    public function skips(array $values, array $failed = []): bool
     {
         return false;
     }

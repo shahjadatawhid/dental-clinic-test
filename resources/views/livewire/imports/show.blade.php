@@ -573,6 +573,12 @@ new #[Title('Import')] class extends Component {
                 </div>
             @endif
 
+            @if ($batch->importer === 'patients' && $batch->created_count > 0 && auth()->user()->can('patients.merge'))
+                <div>
+                    <flux:button icon="document-duplicate" :href="route('patients.duplicates', ['batch' => $batch->id])" wire:navigate>{{ __('Check the new patients for duplicates') }}</flux:button>
+                </div>
+            @endif
+
             @if ($batch->status === \App\Enums\ImportBatchStatus::Reverted)
                 <flux:callout icon="arrow-uturn-left" color="amber" :heading="__('This import was undone on :date.', ['date' => $batch->reverted_at?->format('j M Y, g:i a')])">
                     <flux:callout.text>

@@ -60,9 +60,9 @@ class OpeningBalanceImporter extends Importer
         ];
     }
 
-    public function skips(array $values): bool
+    public function skips(array $values, array $failed = []): bool
     {
-        return $values['amount'] === null || Money::toPaisa((string) $values['amount']) === 0;
+        return ! isset($failed['amount']) && ($values['amount'] === null || Money::toPaisa((string) $values['amount']) === 0);
     }
 
     public function check(array $values): array

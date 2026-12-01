@@ -441,6 +441,9 @@ class ImportBatches
                 $choices[ValueParser::CREATE] = __('+ Create new');
             }
         }
+        if (! $field->required) {
+            $choices[ValueParser::NONE] = __('Leave blank');
+        }
         $choices[ValueParser::SKIP] = __('Skip these rows');
 
         return $choices;

@@ -34,6 +34,7 @@ final class Menu
                     new MenuItem('Appointments', 'calendar', 'appointments.calendar', 'appointments.calendar', ['appointments.view', 'appointments.view_own']),
                     new MenuItem('Waitlist', 'clock', 'appointments.waitlist', 'appointments.waitlist', ['appointments.view']),
                     new MenuItem('Patients', 'user-group', 'patients.index', 'patients.*', ['patients.view', 'patients.view_minimal']),
+                    new MenuItem('Possible duplicates', 'document-duplicate', 'patients.duplicates', 'patients.duplicates', ['patients.merge']),
                 ],
             ],
 
@@ -68,6 +69,7 @@ final class Menu
                     new MenuItem('Follow-ups', 'phone-arrow-up-right', 'reports.follow-ups', 'reports.follow-ups', ['reports.daily']),
                     new MenuItem('Lab report', 'beaker', 'reports.labs', 'reports.labs', ['lab.view']),
                     new MenuItem('Stock report', 'archive-box', 'reports.stock', 'reports.stock', ['inventory.view']),
+                    new MenuItem('Before go-live', 'archive-box-arrow-down', 'reports.history', 'reports.history', ['reports.finance']),
                 ],
             ],
 

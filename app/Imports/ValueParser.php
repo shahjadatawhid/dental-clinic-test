@@ -21,6 +21,9 @@ final class ValueParser
     /** Value-map entry meaning "create a new record named after this value". */
     public const CREATE = '__create';
 
+    /** Value-map entry meaning "import the row, but leave this field blank" (e.g. "Clinic" as a doctor). */
+    public const NONE = '__none';
+
     /** Date formats staff can choose; 'auto' tries day-first, then the unambiguous ones. */
     public const DATE_FORMATS = [
         'auto' => 'Work it out (day before month)',
@@ -165,7 +168,11 @@ final class ValueParser
     {
         $key = self::key($text);
         if (array_key_exists($key, $valueMap) && $valueMap[$key] !== null && $valueMap[$key] !== '') {
-            return $valueMap[$key] === self::SKIP ? Parsed::skipRow() : Parsed::ok($valueMap[$key]);
+            return match ($valueMap[$key]) {
+                self::SKIP => Parsed::skipRow(),
+                self::NONE => Parsed::ok(null),
+                default => Parsed::ok($valueMap[$key]),
+            };
         }
 
         if ($field->type === FieldType::Choice) {

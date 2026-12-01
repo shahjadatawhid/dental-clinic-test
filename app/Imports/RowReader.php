@@ -64,7 +64,7 @@ final class RowReader
             }
         }
 
-        if ($errors === [] && $this->importer->skips($values)) {
+        if ($this->importer->skips($values, $failed)) {
             return ['values' => [], 'errors' => [], 'skip' => true];
         }
 

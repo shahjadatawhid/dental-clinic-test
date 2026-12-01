@@ -219,8 +219,8 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M14-04** (M) Importers: patients, doctors, staff 🧪 · _M14-03_ — `app/Imports/Importers/{Patient,Doctor,Staff}Importer`; gender short forms (M/F, পুরুষ/মহিলা) understood
 - [x] **M14-05** (M) Importers: procedures + prices, medicines (replace old CSV import), labs, suppliers/payees, stock items + opening stock 🧪 · _M14-03_ — Procedure/Medicine/Lab/Payee/StockItem importers; old medicine CSV import removed (Medicines → Import opens Import data); inventory staff may run imports
 - [x] **M14-06** (M) Importer: patient dues → opening balances 🧪 · _M14-04, M07-15_ — `OpeningBalanceImporter` (finds patients by number / old ID / mobile + name via `PatientFinder`; rows with no due skipped; undo voids unpaid bills)
-- [ ] **M14-07** (M) History ledger (`legacy_transactions`) + income/expense history importers + "Before go-live" report section 🧪 · _M14-03_
-- [ ] **M14-08** (M) Patient duplicate review for staff · _M14-04_
+- [x] **M14-07** (M) History ledger (`legacy_transactions`) + income/expense history importers + "Before go-live" report section 🧪 · _M14-03_ — `IncomeHistoryImporter` / `ExpenseHistoryImporter` (fingerprints keep identical rows apart and stop re-imports), `DoctorLookup` / `ExpenseCategoryLookup`, "Leave blank" value match, Reports → Before go-live (`/reports/before-go-live`)
+- [x] **M14-08** (M) Patient duplicate review for staff · _M14-04_ — Front desk → Possible duplicates (`patients.merge`): same old ID / same name + mobile / same name + similar age; merge or mark "different people" (`patient_duplicate_dismissals`); patient import result links to it filtered to that batch
 - [ ] **M14-09** (M) Reconciliation per batch (rows, created/skipped/failed, monthly totals) · _M14-07_
 - [ ] **M14-10** (S) Sample files + "how to import" guide; test with the pilot clinic's sheets · _M14-09_
 

@@ -1,6 +1,8 @@
 <?php
 
 use App\Imports\Importers\DoctorImporter;
+use App\Imports\Importers\ExpenseHistoryImporter;
+use App\Imports\Importers\IncomeHistoryImporter;
 use App\Imports\Importers\LabImporter;
 use App\Imports\Importers\MedicineImporter;
 use App\Imports\Importers\OpeningBalanceImporter;
@@ -25,6 +27,8 @@ return [
         PayeeImporter::class,
         StockItemImporter::class,
         OpeningBalanceImporter::class,
+        IncomeHistoryImporter::class,
+        ExpenseHistoryImporter::class,
     ],
 
     // Largest upload, in kilobytes.
