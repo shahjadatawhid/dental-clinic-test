@@ -277,6 +277,9 @@ new class extends Component {
             @can('appointments.view_own')
                 <flux:button icon="queue-list" :href="route('appointments.my-queue')" wire:navigate>{{ __('My queue') }}</flux:button>
             @endcan
+            @can('lab.create')
+                <flux:button icon="truck" x-on:click="$wire.dispatch('open-lab-order', { visitId: {{ $visit->id }} })">{{ __('Send to lab') }}</flux:button>
+            @endcan
             @if ($canEdit)
                 <flux:modal.trigger name="close-visit">
                     <flux:button variant="primary" icon="check-circle">{{ __('Close visit') }}</flux:button>
@@ -462,6 +465,10 @@ new class extends Component {
             @endif
         </flux:card>
 
+
+        @can('lab.create')
+            <livewire:lab.order-form />
+        @endcan
 
         @can('prescriptions.view')
             <flux:card>

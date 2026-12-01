@@ -80,6 +80,7 @@ final class Menu
             [
                 'heading' => 'Lab',
                 'items' => [
+                    new MenuItem('Lab orders', 'truck', 'lab.orders', 'lab.orders', ['lab.view']),
                     new MenuItem('Labs', 'beaker', 'lab.labs', 'lab.labs', ['lab.view']),
                 ],
             ],

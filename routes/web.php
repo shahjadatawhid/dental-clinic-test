@@ -67,6 +67,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // M05 Clinical
 Route::middleware(['auth', 'verified'])->group(function () {
+    Volt::route('lab/orders', 'lab.orders')->middleware('permission:lab.view')->name('lab.orders');
     Volt::route('lab/labs', 'lab.labs')->middleware('permission:lab.view')->name('lab.labs');
     Volt::route('procedures', 'procedures.index')->middleware('permission:procedures.view')->name('procedures.index');
     Volt::route('medicines', 'medicines.index')->middleware('permission:medicines.view')->name('medicines.index');
