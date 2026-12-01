@@ -69,6 +69,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('stock', 'inventory.items')->middleware('permission:inventory.view')->name('inventory.items');
     Volt::route('stock/purchases', 'inventory.purchases')->middleware('permission:inventory.view')->name('inventory.purchases');
+    Volt::route('stock/count', 'inventory.count')->middleware('permission:inventory.adjust')->name('inventory.count');
     Volt::route('lab/orders', 'lab.orders')->middleware('permission:lab.view')->name('lab.orders');
     Volt::route('lab/bills', 'lab.bills')->middleware('permission:lab.view_cost')->name('lab.bills');
     Volt::route('lab/labs', 'lab.labs')->middleware('permission:lab.view')->name('lab.labs');
