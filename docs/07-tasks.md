@@ -205,7 +205,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 
 ### M13
 - [x] **M13-10** (S) Lab bills due / turnaround report · _M11-04_
-- [ ] **M13-11** (S) Stock levels / expiry / usage report · _M12-02_
+- [x] **M13-11** (S) Stock levels / expiry / usage report · _M12-02_
 - [ ] **P4-01** (S) Demo to manager
 
 ---

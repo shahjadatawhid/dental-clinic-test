@@ -67,6 +67,7 @@ final class Menu
                     new MenuItem('Discounts, refunds & voids', 'shield-exclamation', 'reports.adjustments', 'reports.adjustments', ['reports.finance']),
                     new MenuItem('Follow-ups', 'phone-arrow-up-right', 'reports.follow-ups', 'reports.follow-ups', ['reports.daily']),
                     new MenuItem('Lab report', 'beaker', 'reports.labs', 'reports.labs', ['lab.view']),
+                    new MenuItem('Stock report', 'archive-box', 'reports.stock', 'reports.stock', ['inventory.view']),
                 ],
             ],
 
