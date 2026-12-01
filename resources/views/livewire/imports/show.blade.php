@@ -6,6 +6,8 @@ use App\Imports\SpreadsheetReader;
 use App\Imports\ValueParser;
 use App\Models\ImportBatch;
 use App\Models\ImportTemplate;
+use App\Services\ImportReconciliation;
+use App\Support\Money;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -49,6 +51,9 @@ new #[Title('Import')] class extends Component {
     public string $templateName = '';
 
     public string $revertReason = '';
+
+    /** The check against the file (M14-09), worked out on request: it reads the whole file. */
+    public ?array $reconciliation = null;
 
     public function mount(ImportBatch $batch): void
     {
@@ -172,6 +177,12 @@ new #[Title('Import')] class extends Component {
     public function start(): void
     {
         $this->attempt(fn ($b, $batch) => $b->start($batch));
+    }
+
+    public function reconcile(): void
+    {
+        Gate::authorize('imports.view');
+        $this->reconciliation = app(ImportReconciliation::class)->check($this->batch());
     }
 
     public function revert(): void
@@ -578,6 +589,64 @@ new #[Title('Import')] class extends Component {
                     <flux:button icon="document-duplicate" :href="route('patients.duplicates', ['batch' => $batch->id])" wire:navigate>{{ __('Check the new patients for duplicates') }}</flux:button>
                 </div>
             @endif
+
+            {{-- M14-09: check against the file --}}
+            <flux:card class="flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <flux:heading>{{ __('Check against the file') }}</flux:heading>
+                    <flux:button size="sm" icon="scale" wire:click="reconcile">{{ $reconciliation ? __('Check again') : __('Check') }}</flux:button>
+                </div>
+                <div wire:loading wire:target="reconcile" class="text-sm text-zinc-500">{{ __('Reading the file…') }}</div>
+                @if ($reconciliation)
+                    @php($rc = $reconciliation['rows'])
+                    @if ($rc['accounted'])
+                        <flux:callout variant="success" icon="check-circle" :heading="__('All :n rows are accounted for.', ['n' => number_format($rc['read'])])">
+                            <flux:callout.text>{{ __(':c added, :u filled in, :s left out, :f with errors.', ['c' => $rc['created'], 'u' => $rc['updated'], 's' => $rc['skipped'], 'f' => $rc['failed']]) }}</flux:callout.text>
+                        </flux:callout>
+                    @else
+                        <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('The counts do not add up to the rows read. The import probably stopped part way.')" />
+                    @endif
+                    <flux:text class="text-sm">
+                        {{ __(':n of the records it added are in the app now.', ['n' => number_format($rc['still_in'])]) }}
+                        @if ($rc['undone'] > 0) {{ __(':n were undone.', ['n' => number_format($rc['undone'])]) }} @endif
+                        @if ($rc['kept'] > 0) {{ __(':n stayed on undo because they were in use.', ['n' => number_format($rc['kept'])]) }} @endif
+                    </flux:text>
+
+                    @if ($reconciliation['money'])
+                        @php($mt = $reconciliation['money']['totals'])
+                        <flux:table>
+                            <flux:table.columns>
+                                <flux:table.column>{{ __('Month') }}</flux:table.column>
+                                <flux:table.column align="end">{{ __('In the file') }}</flux:table.column>
+                                <flux:table.column align="end">{{ __('Left out') }}</flux:table.column>
+                                <flux:table.column align="end">{{ __('With errors') }}</flux:table.column>
+                                <flux:table.column align="end">{{ __('Added now') }}</flux:table.column>
+                                <flux:table.column align="end">{{ __('Already in the app') }}</flux:table.column>
+                            </flux:table.columns>
+                            <flux:table.rows>
+                                @foreach ([...$reconciliation['money']['months'], $mt] as $m)
+                                    <flux:table.row :key="'rc'.$m['month']">
+                                        <flux:table.cell variant="strong">{{ $m['month'] === 'total' ? __('Total') : \Illuminate\Support\Carbon::parse($m['month'].'-01')->format('M Y') }}</flux:table.cell>
+                                        <flux:table.cell align="end">{{ Money::format($m['file']) }}</flux:table.cell>
+                                        <flux:table.cell align="end">{{ Money::format($m['left_out']) }}</flux:table.cell>
+                                        <flux:table.cell align="end" @class(['text-red-600' => $m['errors'] !== '0.00'])>{{ Money::format($m['errors']) }}</flux:table.cell>
+                                        <flux:table.cell align="end">{{ Money::format($m['added']) }}</flux:table.cell>
+                                        <flux:table.cell align="end">{{ Money::format($m['earlier']) }}</flux:table.cell>
+                                    </flux:table.row>
+                                @endforeach
+                            </flux:table.rows>
+                        </flux:table>
+                        <flux:text class="text-sm text-zinc-500">
+                            {{ __('In the file = left out + with errors + added now + already in the app. "Already in the app" is from an earlier import of the same rows, or rows repeated in the file.') }}
+                            @if ($reconciliation['money']['unreadable'] > 0)
+                                {{ __(':n rows had an amount that could not be read; they are listed in the error file.', ['n' => $reconciliation['money']['unreadable']]) }}
+                            @endif
+                        </flux:text>
+                    @elseif (! $reconciliation['file_kept'])
+                        <flux:text class="text-sm text-zinc-500">{{ __('The uploaded file is no longer kept, so amounts can\'t be checked against it.') }}</flux:text>
+                    @endif
+                @endif
+            </flux:card>
 
             @if ($batch->status === \App\Enums\ImportBatchStatus::Reverted)
                 <flux:callout icon="arrow-uturn-left" color="amber" :heading="__('This import was undone on :date.', ['date' => $batch->reverted_at?->format('j M Y, g:i a')])">

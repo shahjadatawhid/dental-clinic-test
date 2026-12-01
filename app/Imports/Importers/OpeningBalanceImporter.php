@@ -106,6 +106,18 @@ class OpeningBalanceImporter extends Importer
         ]);
     }
 
+    public function moneyFields(): ?array
+    {
+        return ['date' => 'as_of', 'amount' => 'amount'];
+    }
+
+    public function moneyOf(Model $record): ?array
+    {
+        assert($record instanceof OpeningBalance);
+
+        return [$record->as_of->toDateString(), (string) $record->amount];
+    }
+
     public function revert(Model $record, string $reason): ?string
     {
         assert($record instanceof OpeningBalance);

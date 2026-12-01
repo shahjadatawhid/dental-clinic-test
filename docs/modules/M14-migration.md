@@ -117,7 +117,8 @@ skipped.
 - Batch detail: counts, error file, undo.
 - Patient duplicate review.
 - Reconciliation per batch: rows in the file vs created / skipped / failed, and totals by month for
-  money importers.
+  money importers. On the batch page ("Check against the file"); for money imports:
+  in the file = left out + with errors + added now + already in the app. Totals only, so `imports.view` is enough.
 
 ## Acceptance criteria
 - A clinic can import patients from a file with its own header names. The columns are mapped in the

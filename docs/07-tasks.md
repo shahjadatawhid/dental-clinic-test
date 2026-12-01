@@ -221,7 +221,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M14-06** (M) Importer: patient dues → opening balances 🧪 · _M14-04, M07-15_ — `OpeningBalanceImporter` (finds patients by number / old ID / mobile + name via `PatientFinder`; rows with no due skipped; undo voids unpaid bills)
 - [x] **M14-07** (M) History ledger (`legacy_transactions`) + income/expense history importers + "Before go-live" report section 🧪 · _M14-03_ — `IncomeHistoryImporter` / `ExpenseHistoryImporter` (fingerprints keep identical rows apart and stop re-imports), `DoctorLookup` / `ExpenseCategoryLookup`, "Leave blank" value match, Reports → Before go-live (`/reports/before-go-live`)
 - [x] **M14-08** (M) Patient duplicate review for staff · _M14-04_ — Front desk → Possible duplicates (`patients.merge`): same old ID / same name + mobile / same name + similar age; merge or mark "different people" (`patient_duplicate_dismissals`); patient import result links to it filtered to that batch
-- [ ] **M14-09** (M) Reconciliation per batch (rows, created/skipped/failed, monthly totals) · _M14-07_
+- [x] **M14-09** (M) Reconciliation per batch (rows, created/skipped/failed, monthly totals) · _M14-07_ — `ImportReconciliation`; "Check against the file" on each finished import: every row accounted for, and for money imports the file's amounts by month split into left out / errors / added now / already in the app
 - [ ] **M14-10** (S) Sample files + "how to import" guide; test with the pilot clinic's sheets · _M14-09_
 
 ### M15 Operations

@@ -106,6 +106,27 @@ abstract class Importer
         return __('Records of this kind can\'t be undone automatically.');
     }
 
+    /**
+     * For money imports: which fields hold the date and the amount, so the reconciliation
+     * can total the file by month. Null for imports without money.
+     *
+     * @return array{date: string, amount: string}|null
+     */
+    public function moneyFields(): ?array
+    {
+        return null;
+    }
+
+    /**
+     * For money imports: the date and amount of a record this importer created.
+     *
+     * @return array{0: string, 1: string}|null [Y-m-d, "1500.00"]
+     */
+    public function moneyOf(Model $record): ?array
+    {
+        return null;
+    }
+
     public function allows(User $user): bool
     {
         return $user->can('imports.run') && $user->can($this->permission());

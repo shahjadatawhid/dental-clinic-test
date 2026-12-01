@@ -80,6 +80,18 @@ abstract class HistoryImporter extends Importer
         ]);
     }
 
+    public function moneyFields(): ?array
+    {
+        return ['date' => 'occurred_on', 'amount' => 'amount'];
+    }
+
+    public function moneyOf(Model $record): ?array
+    {
+        assert($record instanceof LegacyTransaction);
+
+        return [$record->occurred_on->toDateString(), (string) $record->amount];
+    }
+
     public function revert(Model $record, string $reason): ?string
     {
         assert($record instanceof LegacyTransaction);
