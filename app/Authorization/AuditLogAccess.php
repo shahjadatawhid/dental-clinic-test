@@ -32,6 +32,7 @@ final class AuditLogAccess
         'tooth_records' => 'visits.view',
         'lab_orders' => 'lab.view',
         'inventory_items' => 'inventory.view',
+        'purchases' => 'inventory.view',
         'labs' => 'lab.view',
         'patient_files' => 'visits.view',
         // M06 prescriptions

@@ -90,6 +90,7 @@ final class Menu
                 'heading' => 'Stock',
                 'items' => [
                     new MenuItem('Stock', 'archive-box', 'inventory.items', 'inventory.items', ['inventory.view']),
+                    new MenuItem('Purchases', 'shopping-cart', 'inventory.purchases', 'inventory.purchases', ['inventory.view']),
                 ],
             ],
 
