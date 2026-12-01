@@ -191,7 +191,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M11-01** (S) labs, lab_orders migrations; lab CRUD · _M08-01_
 - [x] **M11-02** (M) Lab order form from visit/treatment; status flow · _M11-01, M05-05_
 - [x] **M11-03** (S) Overdue list + dashboard alert · _M11-02_
-- [ ] **M11-04** (M) Lab bill payment → PV; payment status · _M11-02, M08-03_
+- [x] **M11-04** (M) Lab bill payment → PV; payment status · _M11-02, M08-03_
 - [ ] **M11-05** (S) Lab coordinator limited patient view (policy) 🧪 · _M11-02_
 - [ ] **M11-06** (S) Lab tab on patient profile · _M11-02_
 

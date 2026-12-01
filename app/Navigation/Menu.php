@@ -81,6 +81,7 @@ final class Menu
                 'heading' => 'Lab',
                 'items' => [
                     new MenuItem('Lab orders', 'truck', 'lab.orders', 'lab.orders', ['lab.view']),
+                    new MenuItem('Lab bills due', 'banknotes', 'lab.bills', 'lab.bills', ['lab.view_cost']),
                     new MenuItem('Labs', 'beaker', 'lab.labs', 'lab.labs', ['lab.view']),
                 ],
             ],

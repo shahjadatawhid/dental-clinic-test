@@ -3,6 +3,7 @@
 namespace App\Actions\Expenses;
 
 use App\Actions\Billing\Refunds;
+use App\Actions\Lab\LabBills;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentVoucherStatus;
 use App\Enums\SequenceSeries;
@@ -193,6 +194,7 @@ class PaymentVouchers
             if ($voucher->source instanceof Refund) {
                 app(Refunds::class)->voucherPaid($voucher->source);
             }
+            app(LabBills::class)->voucherChanged($voucher); // lab orders it pays (M11-04)
 
             return $voucher;
         });
@@ -221,6 +223,7 @@ class PaymentVouchers
             if ($voucher->source instanceof Refund) {
                 app(Refunds::class)->voucherVoided($voucher->source, $reason); // the money is the patient's credit again
             }
+            app(LabBills::class)->voucherChanged($voucher);
 
             return $voucher;
         });

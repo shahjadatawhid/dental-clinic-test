@@ -128,6 +128,7 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 | Table | Key columns |
 |-------|-------------|
 | `labs` | name UQ, contact_person, phone, address, notes, payee_id FK (type lab), is_active, userstamps |
+| `lab_order_payments` | lab_order_id, payment_voucher_id (UQ pair), amount — which orders a voucher pays (only paid vouchers count) |
 | `lab_orders` | order_no UQ (LAB-YYYY-NNNNN), patient_id, doctor_id, visit_id nullable, treatment_id nullable, lab_id, work_type, tooth_numbers, shade, instructions, status (created/sent/received/fitted/cancelled), sent_on, due_on, received_on, fitted_on, cost, paid_total, payment_status (unpaid/partial/paid; vouchers link back as source), remake_of_id + remake_reason, cancelled_at + cancel_reason, userstamps |
 
 ## M12 Inventory
