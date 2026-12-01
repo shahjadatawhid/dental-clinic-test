@@ -213,7 +213,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 ## Phase 5 — Migration, pilot, launch
 
 ### M14 Import (generic, any clinic — see M14 doc)
-- [ ] **M14-01** (M) Import framework: OpenSpout reader (xlsx/csv, sheets, header row), field definitions, value parsing (dates, money, phone), `import_batches` / `import_records` / `import_templates`, permissions 🧪
+- [x] **M14-01** (M) Import framework: OpenSpout reader (xlsx/csv, sheets, header row), field definitions, value parsing (dates, money, phone), `import_batches` / `import_records` / `import_templates`, permissions 🧪 — `app/Imports/*` (Importer, ImportField, ValueParser, SpreadsheetReader, ColumnMatcher, RowReader, ImporterRegistry), `config/imports.php`, `imports.view` / `imports.run`
 - [ ] **M14-02** (L) Import wizard: upload → sheet/header → column mapping (suggested) → value mapping → options → preview (dry run) · _M14-01_
 - [ ] **M14-03** (M) Run in the background (queue, chunks, progress), idempotent, error file, saved templates, undo 🧪 · _M14-02_
 - [ ] **M14-04** (M) Importers: patients, doctors, staff 🧪 · _M14-03_

@@ -146,6 +146,17 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 
 ---
 
+## M14 Import
+
+| Table | Key columns |
+|-------|-------------|
+| `import_batches` | importer, file_name, file_path (private, removed after 30 days), sheet_index/name, header_row, headers json, mapping json (column → field), value_map json, options json, status (uploaded/previewed/queued/running/done/failed/reverted), total/processed/created/updated/skipped/failed counts, error_file_path, failure, started/finished/files_removed/reverted at, reverted_by, revert_reason, userstamps |
+| `import_records` | import_batch_id, record (morph), action (created/updated), row_number, reverted_at, kept_reason |
+| `import_templates` | importer + name UQ, headers json, mapping json, value_map json, options json, userstamps |
+| `legacy_transactions` | (M14-07) direction income/expense, date, amount, doctor_id, patient_id, category, account text, method, voucher_no, note, import_batch_id |
+
+---
+
 ## Relationship summary
 
 ```

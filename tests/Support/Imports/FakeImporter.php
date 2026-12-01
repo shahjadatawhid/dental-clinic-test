@@ -1,0 +1,64 @@
+<?php
+
+namespace Tests\Support\Imports;
+
+use App\Imports\FieldType;
+use App\Imports\Importer;
+use App\Imports\ImportField;
+use App\Models\Setting;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A small importer for testing the shared import machinery without depending on a real
+ * module: it stores each row as a setting named after the code.
+ */
+class FakeImporter extends Importer
+{
+    public function key(): string
+    {
+        return 'fake';
+    }
+
+    public function label(): string
+    {
+        return 'Fake records';
+    }
+
+    public function description(): string
+    {
+        return 'For tests.';
+    }
+
+    public function permission(): string
+    {
+        return 'patients.create';
+    }
+
+    public function fields(): array
+    {
+        return [
+            ImportField::text('name', 'Name', required: true, aliases: ['patient name', 'full name']),
+            ImportField::text('code', 'Legacy code', aliases: ['patient id', 'id']),
+            ImportField::of(FieldType::Phone, 'phone', 'Phone', aliases: ['mobile', 'mobile no']),
+            ImportField::of(FieldType::Date, 'joined_on', 'Registered on', aliases: ['date']),
+            ImportField::of(FieldType::Money, 'amount', 'Amount', aliases: ['earnings']),
+            ImportField::choice('gender', 'Gender', ['male' => 'Male', 'female' => 'Female'], aliases: ['sex']),
+            ImportField::lookup('colour', 'Colour', FakeLookup::class),
+        ];
+    }
+
+    public function existing(array $values): ?Model
+    {
+        return null;
+    }
+
+    public function create(array $values): Model
+    {
+        return Setting::query()->create(['key' => 'fake.'.$values['code'], 'value' => $values]);
+    }
+
+    public function check(array $values): array
+    {
+        return $values['name'] === 'Nobody' ? ['"Nobody" is not a name.'] : [];
+    }
+}

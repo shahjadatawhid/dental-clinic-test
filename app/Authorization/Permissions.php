@@ -121,6 +121,10 @@ final class Permissions
         'reports.clinical' => 'View clinical activity reports',
         'reports.stock' => 'View stock reports',
         'reports.export' => 'Export reports (logged)',
+
+        // M14 Data import (each importer also needs its module's permission, e.g. patients.create)
+        'imports.view' => 'See past imports and their results',
+        'imports.run' => 'Import records from Excel/CSV and undo an import',
     ];
 
     /**
@@ -142,6 +146,7 @@ final class Permissions
         'Lab' => ['lab'],
         'Inventory' => ['inventory'],
         'Reports' => ['reports'],
+        'Data import' => ['imports'],
     ];
 
     /**
@@ -200,6 +205,7 @@ final class Permissions
                 'settlements.view', 'settlements.approve',
                 'lab.view', 'lab.view_cost', 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.clinical', 'reports.stock', 'reports.export',
+                'imports.view',
             ],
 
             RoleName::Manager->value => [
@@ -219,6 +225,7 @@ final class Permissions
                 'lab.view', 'lab.create', 'lab.update',
                 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.clinical', 'reports.stock', 'reports.export',
+                'imports.view', 'imports.run',
             ],
 
             RoleName::Receptionist->value => [
@@ -260,6 +267,7 @@ final class Permissions
                 'lab.view', 'lab.view_cost',
                 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.export',
+                'imports.view', 'imports.run',
             ],
 
             RoleName::LabCoordinator->value => [

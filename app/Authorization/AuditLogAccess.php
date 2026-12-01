@@ -51,6 +51,8 @@ final class AuditLogAccess
         // M10 settlements
         'settlements' => 'settlements.view',
         'settlement_plans' => 'settlements.view',
+        // M14 imports (file names and counts of patient / money imports)
+        'import_batches' => 'imports.view',
     ];
 
     /** @return list<string> log names this user may not see */
