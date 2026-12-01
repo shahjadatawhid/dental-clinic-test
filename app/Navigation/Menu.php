@@ -66,6 +66,7 @@ final class Menu
                     new MenuItem('Income vs expenses', 'scale', 'reports.cash-flow', 'reports.cash-flow', ['reports.finance']),
                     new MenuItem('Discounts, refunds & voids', 'shield-exclamation', 'reports.adjustments', 'reports.adjustments', ['reports.finance']),
                     new MenuItem('Follow-ups', 'phone-arrow-up-right', 'reports.follow-ups', 'reports.follow-ups', ['reports.daily']),
+                    new MenuItem('Lab report', 'beaker', 'reports.labs', 'reports.labs', ['lab.view']),
                 ],
             ],
 
