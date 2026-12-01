@@ -115,6 +115,12 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
     Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 
+// M14 Data import
+Route::middleware(['auth', 'verified'])->group(function () {
+    Volt::route('imports', 'imports.index')->middleware('permission:imports.view')->name('imports.index');
+    Volt::route('imports/{batch}', 'imports.show')->middleware('permission:imports.view')->whereNumber('batch')->name('imports.show');
+});
+
 // M02 Staff & schedules
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('staff', 'staff.index')->middleware('permission:staff.view')->name('staff.index');

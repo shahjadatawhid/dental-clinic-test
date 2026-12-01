@@ -115,6 +115,7 @@ final class Menu
                     new MenuItem('Roles & permissions', 'shield-check', 'admin.roles.index', 'admin.roles.*', ['roles.view']),
                     new MenuItem('Clinic settings', 'cog-6-tooth', 'admin.settings.index', 'admin.settings.*', ['settings.view']),
                     new MenuItem('Audit history', 'clipboard-document-list', 'admin.audit.index', 'admin.audit.*', ['audit.view']),
+                    new MenuItem('Import data', 'arrow-up-tray', 'imports.index', 'imports.*', ['imports.view']),
                 ],
             ],
         ];

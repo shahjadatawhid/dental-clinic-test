@@ -3,6 +3,7 @@
 use App\Authorization\Permissions;
 use App\Enums\RoleName;
 use App\Models\Doctor;
+use App\Models\ImportBatch;
 use App\Models\Invoice;
 use App\Models\Patient;
 use App\Models\PatientFile;
@@ -67,6 +68,7 @@ function urlFor(Route $route): string
         'variant' => fn () => 'thumb',
         'prescription' => fn () => Prescription::factory()->create()->id,
         'voucher' => fn () => PaymentVoucher::factory()->create()->id,
+        'batch' => fn () => ImportBatch::query()->create(['importer' => 'patients', 'file_name' => 'list.csv'])->id,
     ];
 
     $params = [];

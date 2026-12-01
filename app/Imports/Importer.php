@@ -38,6 +38,17 @@ abstract class Importer
     abstract public function existing(array $values): ?Model;
 
     /**
+     * A key that is the same for two rows meaning the same record (e.g. the legacy code),
+     * so a file that lists someone twice creates them once. Null when rows can't be told apart.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function identity(array $values): ?string
+    {
+        return null;
+    }
+
+    /**
      * Save a new record. Throw a ValidationException for a row the app refuses.
      *
      * @param  array<string, mixed>  $values

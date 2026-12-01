@@ -9,7 +9,7 @@ return [
     ],
 
     // Largest upload, in kilobytes.
-    'max_file_kb' => 20480,
+    'max_file_kb' => 12288,
 
     // Most data rows read from one file.
     'max_rows' => 50000,

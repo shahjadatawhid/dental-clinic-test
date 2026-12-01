@@ -49,7 +49,12 @@ class FakeImporter extends Importer
 
     public function existing(array $values): ?Model
     {
-        return null;
+        return $values['code'] === null ? null : Setting::query()->where('key', 'fake.'.$values['code'])->first();
+    }
+
+    public function identity(array $values): ?string
+    {
+        return $values['code'] === null ? null : (string) $values['code'];
     }
 
     public function create(array $values): Model

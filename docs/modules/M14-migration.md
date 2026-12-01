@@ -12,7 +12,7 @@ The app is sold as **one install per clinic** (no multi-tenancy). Each install i
 ## How an import works (wizard)
 1. **Choose what to import.** Patients, doctors, procedures, … (see *Importers*). Each importer has its
    own permission.
-2. **Upload the file.** .xlsx or .csv (UTF-8, comma or semicolon), up to 20 MB. The file is stored
+2. **Upload the file.** .xlsx or .csv (UTF-8, comma or semicolon), up to 12 MB. The file is stored
    privately and never shown to other users.
 3. **Pick the sheet** (xlsx) and the **header row**. The default is row 1, and blank rows above the
    header are skipped.
