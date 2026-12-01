@@ -69,6 +69,11 @@ final class Definitions
             new SettingDefinition('billing.discount_approval_percent', 'Billing', SettingType::Decimal, '10.00',
                 'Discount needing manager approval', 'Discounts above this percentage of an invoice need approval (Q3 — confirm with owner).',
                 ['required', 'min:0', 'max:100'], '%'),
+
+            // Stock
+            new SettingDefinition('inventory.expiry_warning_days', 'Stock', SettingType::Integer, 30,
+                'Warn before expiry', 'Batches expiring within this many days show as "expiring soon".',
+                ['required', 'min:1', 'max:365'], 'days'),
         ];
     }
 }

@@ -200,7 +200,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M12-02** (M) `StockMovement` actions (receive/use/adjust/expire), no negative stock 🧪 · _M12-01_
 - [x] **M12-03** (M) Purchases: form, receive into batches, PV · _M12-02, M08-03_
 - [x] **M12-04** (S) Stock count / adjust screen · _M12-02_
-- [ ] **M12-05** (S) Reorder & expiry alerts (scheduled job + dashboard) · _M12-02_
+- [x] **M12-05** (S) Reorder & expiry alerts (scheduled job + dashboard) · _M12-02_
 - [ ] **M12-06** (S) Optional: supplies used on visit · _M12-02, M05-05_
 
 ### M13

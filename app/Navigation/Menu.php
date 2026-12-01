@@ -92,6 +92,7 @@ final class Menu
                     new MenuItem('Stock', 'archive-box', 'inventory.items', 'inventory.items', ['inventory.view']),
                     new MenuItem('Purchases', 'shopping-cart', 'inventory.purchases', 'inventory.purchases', ['inventory.view']),
                     new MenuItem('Stock count', 'clipboard-document-check', 'inventory.count', 'inventory.count', ['inventory.adjust']),
+                    new MenuItem('Alerts', 'bell-alert', 'inventory.alerts', 'inventory.alerts', ['inventory.view']),
                 ],
             ],
 

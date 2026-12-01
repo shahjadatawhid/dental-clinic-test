@@ -79,6 +79,13 @@ new #[Title('Dashboard')] class extends Component {
             ];
         }
 
+        if (Gate::allows('inventory.view')) {
+            $stock = app(\App\Services\StockAlerts::class)->counts($today);
+            if (array_sum($stock) > 0) {
+                $data['stock'] = $stock;
+            }
+        }
+
         return $data;
     }
 
@@ -96,6 +103,23 @@ new #[Title('Dashboard')] class extends Component {
         <flux:heading size="xl" level="1">{{ $greeting }}</flux:heading>
         <flux:subheading>{{ now()->translatedFormat('l, j F Y') }} · {{ setting('clinic.name') }}</flux:subheading>
     </div>
+
+    @isset($stock)
+        @if ($stock['expired'] > 0 || $stock['expiring'] > 0 || $stock['low'] > 0)
+            <flux:callout :variant="$stock['expired'] > 0 ? 'danger' : 'warning'" icon="archive-box" :heading="__('Stock needs attention')">
+                <flux:callout.text>
+                    {{ collect([
+                        $stock['expired'] > 0 ? trans_choice(':count batch expired|:count batches expired', $stock['expired'], ['count' => $stock['expired']]) : null,
+                        $stock['expiring'] > 0 ? trans_choice(':count batch expiring soon|:count batches expiring soon', $stock['expiring'], ['count' => $stock['expiring']]) : null,
+                        $stock['low'] > 0 ? trans_choice(':count item running low|:count items running low', $stock['low'], ['count' => $stock['low']]) : null,
+                    ])->filter()->implode(' · ') }}
+                </flux:callout.text>
+                <x-slot name="actions">
+                    <flux:button size="sm" :href="route('inventory.alerts')" wire:navigate>{{ __('See stock alerts') }}</flux:button>
+                </x-slot>
+            </flux:callout>
+        @endif
+    @endisset
 
     @isset($lab)
         @if ($lab['overdue'] > 0)
@@ -212,7 +236,7 @@ new #[Title('Dashboard')] class extends Component {
         </section>
     @endif
 
-    @if (! isset($doctor) && ! isset($frontDesk) && ! isset($billing) && ! isset($collection) && ! isset($lab))
+    @if (! isset($doctor) && ! isset($frontDesk) && ! isset($billing) && ! isset($collection) && ! isset($lab) && ! isset($stock))
         <flux:callout icon="information-circle" :heading="__('Use the menu on the left to get to your work.')" />
     @endif
 </div>
