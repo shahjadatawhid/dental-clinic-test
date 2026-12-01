@@ -25,7 +25,7 @@ new class extends Component {
     public function with(): array
     {
         $term = trim($this->search);
-        $full = Gate::allows('patients.view');
+        $full = \App\Authorization\PatientVisibility::full(auth()->user());
 
         $results = $term === '' || ! Gate::any(self::PERMISSIONS)
             ? collect()
@@ -53,7 +53,7 @@ new class extends Component {
             @forelse ($results as $patient)
                 <a href="{{ $full ? route('patients.show', $patient) : route('patients.index', ['search' => $patient->patient_code]) }}" wire:navigate
                     class="block px-3 py-2 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-700">
-                    <div class="font-medium">{{ $patient->summary() }}</div>
+                    <div class="font-medium">{{ \App\Authorization\PatientVisibility::label($patient, auth()->user()) }}</div>
                     <div class="text-xs text-zinc-500">
                         <span class="font-mono">{{ $patient->patient_code }}</span>
                         @if ($full && $patient->phone) · {{ $patient->phone }} @endif

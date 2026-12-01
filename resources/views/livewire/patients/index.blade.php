@@ -24,7 +24,7 @@ new #[Title('Patients')] class extends Component {
     public function with(): array
     {
         // Lab coordinators etc. (patients.view_minimal) may only identify patients by name/code.
-        $full = Gate::allows('patients.view');
+        $full = \App\Authorization\PatientVisibility::full(auth()->user());
         $status = in_array($this->status, ['active', 'inactive', 'all'], true) ? $this->status : 'active';
 
         return [
@@ -98,7 +98,7 @@ new #[Title('Patients')] class extends Component {
                         @if ($full && ! $patient->merged_into_id)
                             <flux:link :href="route('patients.show', $patient)" wire:navigate variant="ghost">{{ $patient->summary() }}</flux:link>
                         @else
-                            {{ $patient->summary() }}
+                            {{ \App\Authorization\PatientVisibility::label($patient, auth()->user()) }}
                         @endif
                     </flux:table.cell>
                     @if ($full)
