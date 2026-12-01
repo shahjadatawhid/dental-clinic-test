@@ -169,8 +169,13 @@ final class ValueParser
         }
 
         if ($field->type === FieldType::Choice) {
+            $resolved = $field->resolve !== null ? ($field->resolve)($text) : null;
+            if ($resolved !== null && array_key_exists($resolved, $field->options)) {
+                return Parsed::ok($resolved);
+            }
             foreach ($field->options as $value => $label) {
-                if ($key === mb_strtolower((string) $value) || $key === mb_strtolower($label)) {
+                $names = [(string) $value, $label, ...($field->optionAliases[(string) $value] ?? [])];
+                if (in_array($key, array_map(mb_strtolower(...), $names), true)) {
                     return Parsed::ok((string) $value);
                 }
             }

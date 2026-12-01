@@ -1,11 +1,30 @@
 <?php
 
+use App\Imports\Importers\DoctorImporter;
+use App\Imports\Importers\LabImporter;
+use App\Imports\Importers\MedicineImporter;
+use App\Imports\Importers\OpeningBalanceImporter;
+use App\Imports\Importers\PatientImporter;
+use App\Imports\Importers\PayeeImporter;
+use App\Imports\Importers\ProcedureImporter;
+use App\Imports\Importers\StaffImporter;
+use App\Imports\Importers\StockItemImporter;
+
 /*
  * Data import (M14): the importers on offer and the limits that keep an upload safe.
  */
 return [
     // Importer classes (App\Imports\Importer), in the order they appear on the import page.
     'importers' => [
+        PatientImporter::class,
+        DoctorImporter::class,
+        StaffImporter::class,
+        ProcedureImporter::class,
+        MedicineImporter::class,
+        LabImporter::class,
+        PayeeImporter::class,
+        StockItemImporter::class,
+        OpeningBalanceImporter::class,
     ],
 
     // Largest upload, in kilobytes.

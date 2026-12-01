@@ -216,9 +216,9 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M14-01** (M) Import framework: OpenSpout reader (xlsx/csv, sheets, header row), field definitions, value parsing (dates, money, phone), `import_batches` / `import_records` / `import_templates`, permissions 🧪 — `app/Imports/*` (Importer, ImportField, ValueParser, SpreadsheetReader, ColumnMatcher, RowReader, ImporterRegistry), `config/imports.php`, `imports.view` / `imports.run`
 - [x] **M14-02** (L) Import wizard: upload → sheet/header → column mapping (suggested) → value mapping → options → preview (dry run) · _M14-01_ — `ImportBatches` action; `/imports` (Administration → Import data), `/imports/{batch}` wizard; mappings can be saved and reused
 - [x] **M14-03** (M) Run in the background (queue, chunks, progress), idempotent, error file, saved templates, undo 🧪 · _M14-02_ — `ImportRunner` + `RunImport` job (needs `php artisan queue:work`), error file download `/imports/{batch}/errors`, undo with reason, `app:prune-import-files` nightly
-- [ ] **M14-04** (M) Importers: patients, doctors, staff 🧪 · _M14-03_
-- [ ] **M14-05** (M) Importers: procedures + prices, medicines (replace old CSV import), labs, suppliers/payees, stock items + opening stock 🧪 · _M14-03_
-- [ ] **M14-06** (M) Importer: patient dues → opening balances 🧪 · _M14-04, M07-15_
+- [x] **M14-04** (M) Importers: patients, doctors, staff 🧪 · _M14-03_ — `app/Imports/Importers/{Patient,Doctor,Staff}Importer`; gender short forms (M/F, পুরুষ/মহিলা) understood
+- [x] **M14-05** (M) Importers: procedures + prices, medicines (replace old CSV import), labs, suppliers/payees, stock items + opening stock 🧪 · _M14-03_ — Procedure/Medicine/Lab/Payee/StockItem importers; old medicine CSV import removed (Medicines → Import opens Import data); inventory staff may run imports
+- [x] **M14-06** (M) Importer: patient dues → opening balances 🧪 · _M14-04, M07-15_ — `OpeningBalanceImporter` (finds patients by number / old ID / mobile + name via `PatientFinder`; rows with no due skipped; undo voids unpaid bills)
 - [ ] **M14-07** (M) History ledger (`legacy_transactions`) + income/expense history importers + "Before go-live" report section 🧪 · _M14-03_
 - [ ] **M14-08** (M) Patient duplicate review for staff · _M14-04_
 - [ ] **M14-09** (M) Reconciliation per batch (rows, created/skipped/failed, monthly totals) · _M14-07_

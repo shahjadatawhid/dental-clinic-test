@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Medicines\ImportMedicines;
 use App\Actions\Medicines\SaveMedicine;
 use App\Enums\MedicineForm;
 use App\Enums\MedicineRoute;
@@ -10,16 +9,15 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
 use Livewire\Volt\Component;
-use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 /*
  * The medicine catalog (M06-01): what doctors pick from when prescribing. Managed by
- * medicines.manage (manager); CSV import with a preview before anything is added.
+ * medicines.manage (manager); lists are brought in through Import data (M14).
  * Medicines are taken out of use, never deleted.
  */
 new #[Title('Medicines')] class extends Component {
-    use WithFileUploads, WithPagination;
+    use WithPagination;
 
     #[Url]
     public string $search = '';
@@ -33,12 +31,6 @@ new #[Title('Medicines')] class extends Component {
     public ?int $editingId = null;
 
     public array $medicine = [];
-
-    /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
-    public $csv = null;
-
-    /** @var array{new: list<array<string, mixed>>, existing: list<array<string, mixed>>, errors: list<array{line: int, message: string}>}|null */
-    public ?array $preview = null;
 
     public string $notice = '';
 
@@ -94,58 +86,6 @@ new #[Title('Medicines')] class extends Component {
         $this->notice = __(':name saved.', ['name' => $m->label()]);
     }
 
-    public function openImport(): void
-    {
-        Gate::authorize('medicines.manage');
-        $this->csv = null;
-        $this->preview = null;
-        $this->resetErrorBag();
-        $this->modal('import')->show();
-    }
-
-    public function updatedCsv(ImportMedicines $import): void
-    {
-        Gate::authorize('medicines.manage');
-        $this->preview = null;
-        $this->resetErrorBag();
-        $this->validate(['csv' => ['required', 'file', 'max:2048', 'mimes:csv,txt']], ['csv.mimes' => __('Choose a .csv file (Excel: Save As → CSV UTF-8).')]);
-        try {
-            $this->preview = $import->read($this->csv->getRealPath());
-        } catch (ValidationException $e) {
-            $this->addError('csv', collect($e->errors())->flatten()->first());
-        }
-    }
-
-    public function import(ImportMedicines $import): void
-    {
-        Gate::authorize('medicines.manage');
-        if ($this->csv === null || $this->preview === null) {
-            return;
-        }
-        try {
-            $added = $import->import($this->csv->getRealPath(), $this->csv->getClientOriginalName());
-        } catch (ValidationException $e) {
-            $this->addError('csv', collect($e->errors())->flatten()->first());
-
-            return;
-        }
-        $this->modal('import')->close();
-        $this->csv = null;
-        $this->preview = null;
-        $this->notice = trans_choice(':count medicine imported.|:count medicines imported.', $added, ['count' => $added]);
-    }
-
-    public function sample()
-    {
-        Gate::authorize('medicines.manage');
-
-        return response()->streamDownload(function () {
-            echo "\xEF\xBB\xBF"."generic_name,brand_name,strength,form,route,manufacturer\n"
-                ."Amoxicillin,,500 mg,Cap,oral,\n"
-                ."Chlorhexidine gluconate,,0.2%,mouthwash,rinse,\n";
-        }, 'medicines-sample.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
-
     public function with(): array
     {
         return [
@@ -158,6 +98,7 @@ new #[Title('Medicines')] class extends Component {
             'forms' => MedicineForm::cases(),
             'routes' => MedicineRoute::cases(),
             'canManage' => Gate::allows('medicines.manage'),
+            'canImport' => Gate::allows('imports.run') && Gate::allows('medicines.manage'),
         ];
     }
 }; ?>
@@ -170,7 +111,9 @@ new #[Title('Medicines')] class extends Component {
         </div>
         @if ($canManage)
             <div class="flex gap-2">
-                <flux:button icon="arrow-up-tray" wire:click="openImport">{{ __('Import CSV') }}</flux:button>
+                @if ($canImport)
+                    <flux:button icon="arrow-up-tray" :href="route('imports.index')" wire:navigate>{{ __('Import') }}</flux:button>
+                @endif
                 <flux:button variant="primary" icon="plus" wire:click="create">{{ __('Add medicine') }}</flux:button>
             </div>
         @endif
@@ -259,47 +202,6 @@ new #[Title('Medicines')] class extends Component {
                 @endforeach
                 <flux:button type="submit" variant="primary" class="self-start">{{ __('Save') }}</flux:button>
             </form>
-        </flux:modal>
-
-        <flux:modal name="import" class="w-full max-w-2xl">
-            <div class="flex flex-col gap-4">
-                <flux:heading size="lg">{{ __('Import medicines from CSV') }}</flux:heading>
-                <flux:text>
-                    {{ __('Columns: generic_name and form (required), brand_name, strength, route, manufacturer. Medicines already in the catalog are skipped, never changed.') }}
-                    <flux:link wire:click="sample" class="cursor-pointer">{{ __('Download a sample') }}</flux:link>
-                </flux:text>
-                <flux:input type="file" wire:model="csv" accept=".csv,text/csv" />
-                <div wire:loading wire:target="csv" class="text-sm text-zinc-500">{{ __('Checking the file…') }}</div>
-                <flux:error name="csv" />
-
-                @if ($preview)
-                    <div class="flex flex-wrap gap-2">
-                        <flux:badge color="green">{{ __(':n new', ['n' => count($preview['new'])]) }}</flux:badge>
-                        <flux:badge color="zinc">{{ __(':n already in the catalog', ['n' => count($preview['existing'])]) }}</flux:badge>
-                        <flux:badge :color="count($preview['errors']) ? 'red' : 'zinc'">{{ __(':n with problems', ['n' => count($preview['errors'])]) }}</flux:badge>
-                    </div>
-                    @if ($preview['errors'])
-                        <div class="max-h-40 overflow-y-auto rounded border border-red-200 p-2 text-sm dark:border-red-900">
-                            @foreach ($preview['errors'] as $e)
-                                <div wire:key="ie{{ $e['line'] }}">{{ __('Line :n: :message', ['n' => $e['line'], 'message' => $e['message']]) }}</div>
-                            @endforeach
-                        </div>
-                    @endif
-                    @if ($preview['new'])
-                        <div class="max-h-48 overflow-y-auto text-sm">
-                            @foreach (array_slice($preview['new'], 0, 20) as $r)
-                                <div wire:key="in{{ $r['line'] }}">{{ $r['label'] }}</div>
-                            @endforeach
-                            @if (count($preview['new']) > 20)
-                                <div class="text-zinc-500">{{ __('…and :n more', ['n' => count($preview['new']) - 20]) }}</div>
-                            @endif
-                        </div>
-                        <flux:button variant="primary" class="self-start" wire:click="import" wire:loading.attr="disabled">
-                            {{ trans_choice('Add :count medicine|Add :count medicines', count($preview['new']), ['count' => count($preview['new'])]) }}
-                        </flux:button>
-                    @endif
-                @endif
-            </div>
         </flux:modal>
     @endif
 </div>

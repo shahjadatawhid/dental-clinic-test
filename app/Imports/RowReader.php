@@ -64,6 +64,10 @@ final class RowReader
             }
         }
 
+        if ($errors === [] && $this->importer->skips($values)) {
+            return ['values' => [], 'errors' => [], 'skip' => true];
+        }
+
         foreach ($this->importer->requiredFields() as $field) {
             if ($values[$field->key] === null && ! isset($failed[$field->key])) {
                 $errors[] = __('":label" is blank.', ['label' => $field->label]);

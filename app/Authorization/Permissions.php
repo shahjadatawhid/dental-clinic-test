@@ -279,6 +279,7 @@ final class Permissions
                 'inventory.view', 'inventory.manage', 'inventory.adjust',
                 'expenses.create',
                 'reports.stock',
+                'imports.view', 'imports.run',
             ],
         ];
     }

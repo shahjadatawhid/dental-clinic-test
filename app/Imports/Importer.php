@@ -84,6 +84,17 @@ abstract class Importer
     }
 
     /**
+     * Rows that carry nothing to import and are left out quietly, e.g. a due of 0.00.
+     * Asked after the cells are read and before required fields are checked.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function skips(array $values): bool
+    {
+        return false;
+    }
+
+    /**
      * Undo one record this importer created: void or deactivate it (nothing is deleted).
      * Returns a reason when it must stay, e.g. "has visits since".
      */

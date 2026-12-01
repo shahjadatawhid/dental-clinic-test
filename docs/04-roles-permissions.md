@@ -62,7 +62,7 @@ V = view, C = create, U = update, A = approve, X = void, E = export, — = none,
 | Inventory / suppliers | — | V | V | — | — | V | — | VCUX |
 | Reports | — | VE | VE | daily V | own V | VE | — | stock V |
 | Audit log | V | V | V | — | — | V | — | — |
-| Data import (M14; also needs the module's own create right) | — | V | VC + undo | — | — | VC + undo | — | — |
+| Data import (M14; also needs the module's own create right) | — | V | VC + undo | — | — | VC + undo | — | VC + undo (stock, suppliers) |
 
 ## Guardrails
 - Nobody can approve their own discount/refund/write-off/settlement above the limit.

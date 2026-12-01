@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Medicines\ImportMedicines;
 use App\Actions\Medicines\SaveMedicine;
 use App\Enums\MedicineForm;
 use App\Enums\MedicineRoute;
@@ -8,29 +7,14 @@ use App\Enums\RoleName;
 use App\Models\Medicine;
 use App\Models\User;
 use Database\Seeders\MedicineSeeder;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
-use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->artisan('app:sync-permissions');
     $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());
     $this->save = app(SaveMedicine::class);
 });
-
-function csvFile(string $content, string $name = 'medicines.csv'): UploadedFile
-{
-    return UploadedFile::fake()->createWithContent($name, $content);
-}
-
-function csvPath(string $content): string
-{
-    $path = tempnam(sys_get_temp_dir(), 'med');
-    file_put_contents($path, $content);
-
-    return $path;
-}
 
 describe('the catalog', function () {
     it('saves a medicine and reads it like a prescription', function () {
@@ -75,53 +59,8 @@ describe('the catalog', function () {
     });
 });
 
-describe('CSV import', function () {
-    it('previews new, existing and broken lines, then adds only the new ones', function () {
-        $this->save->handle(null, ['generic_name' => 'Paracetamol', 'strength' => '500 mg', 'form' => 'tablet']);
-        $csv = "\xEF\xBB\xBFGeneric Name,Brand,Strength,Form,Route\n"
-            ."Amoxicillin,,500 mg,Cap,oral\n"
-            ."paracetamol,,500mg,TAB,\n"          // already in the catalog
-            ."\n"                                 // blank line
-            ."Metronidazole,,400 mg,potion,oral\n" // unknown form
-            .",,10 mg,tab,\n"                     // no name
-            ."Amoxicillin,,500 mg,capsule,PO\n";  // same as line 2
-        $import = app(ImportMedicines::class);
-
-        $report = $import->read(csvPath($csv));
-        expect(collect($report['new'])->pluck('label')->all())->toBe(['Cap. Amoxicillin 500 mg'])
-            ->and(collect($report['existing'])->pluck('line')->all())->toBe([3])
-            ->and(collect($report['errors'])->pluck('line')->all())->toBe([5, 6, 7])
-            ->and($report['errors'][2]['message'])->toBe('Same as line 2.');
-
-        expect($import->import(csvPath($csv), 'list.csv'))->toBe(1)
-            ->and(Medicine::count())->toBe(2)
-            ->and(Activity::where('event', 'imported')->sole()->description)->toBe('Imported 1 medicines from list.csv')
-            ->and(Activity::where('event', 'created')->where('log_name', 'medicines')->count())->toBe(1); // only the hand-added one
-    });
-
-    it('reads semicolon files and refuses files without the needed columns', function () {
-        $import = app(ImportMedicines::class);
-
-        expect($import->read(csvPath("generic_name;form\nIbuprofen;tablet\n"))['new'])->toHaveCount(1)
-            ->and(fn () => $import->read(csvPath("name,strength\nIbuprofen,400 mg\n")))->toThrow(ValidationException::class, '"form" is missing')
-            ->and(fn () => $import->read(csvPath('')))->toThrow(ValidationException::class, 'empty');
-    });
-
-    it('imports from the screen after a preview', function () {
-        Volt::test('medicines.index')
-            ->call('openImport')
-            ->set('csv', csvFile("generic_name,strength,form\nAzithromycin,500 mg,tablet\nClindamycin,300 mg,cap\n"))
-            ->assertSee('2 new')
-            ->assertSee('Tab. Azithromycin 500 mg')
-            ->call('import')
-            ->assertSee('2 medicines imported.');
-
-        expect(Medicine::count())->toBe(2);
-    });
-
-    it('offers a sample file', function () {
-        Volt::test('medicines.index')->call('sample')->assertFileDownloaded('medicines-sample.csv');
-    });
+it('sends the manager to Import data to bring in a list', function () {
+    $this->get(route('medicines.index'))->assertOk()->assertSee(route('imports.index'));
 });
 
 describe('the medicines screen', function () {

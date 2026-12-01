@@ -15,6 +15,8 @@ final readonly class ImportField
      * @param  list<string>  $aliases  other header names that mean this field
      * @param  array<string, string>  $options  Choice only: stored value => label
      * @param  class-string<Lookup>|null  $lookup  Lookup only
+     * @param  array<string, list<string>>  $optionAliases  Choice only: stored value => other ways files write it
+     * @param  (\Closure(string): ?string)|null  $resolve  Choice only: reads free text the module already understands ("Tab." → tablet)
      */
     public function __construct(
         public string $key,
@@ -26,6 +28,8 @@ final readonly class ImportField
         public ?string $lookup = null,
         public ?string $help = null,
         public int $maxLength = 255,
+        public array $optionAliases = [],
+        public ?\Closure $resolve = null,
     ) {}
 
     /** @param list<string> $aliases */
@@ -43,10 +47,12 @@ final readonly class ImportField
     /**
      * @param  array<string, string>  $options
      * @param  list<string>  $aliases
+     * @param  array<string, list<string>>  $optionAliases  e.g. ['male' => ['m', 'পুরুষ']]
+     * @param  (\Closure(string): ?string)|null  $resolve
      */
-    public static function choice(string $key, string $label, array $options, bool $required = false, array $aliases = [], ?string $help = null): self
+    public static function choice(string $key, string $label, array $options, bool $required = false, array $aliases = [], ?string $help = null, array $optionAliases = [], ?\Closure $resolve = null): self
     {
-        return new self($key, $label, FieldType::Choice, $required, $aliases, $options, help: $help);
+        return new self($key, $label, FieldType::Choice, $required, $aliases, $options, help: $help, optionAliases: $optionAliases, resolve: $resolve);
     }
 
     /**

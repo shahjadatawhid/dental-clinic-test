@@ -56,7 +56,7 @@ normal action**, so numbering, validation, audit and every business rule still a
 | Labs | name | **name**, phone, address, contact person | |
 | Suppliers / payees | name | **name**, type, phone, address | |
 | Stock items | name | **name**, category, unit, reorder level, track expiry, opening qty, unit cost, expiry | Opening qty is received as stock. |
-| Patient dues (opening balances) | patient + legacy ref | **patient** (legacy code / phone / number), **amount**, as of, note | Uses M07-15 and needs manager approval as before. |
+| Patient dues (opening balances) | patient + amount + date | **amount**, patient (number / old ID / mobile + name), owed since (blank = today), reference, note | Uses M07-15: needs `invoices.opening_balance` (manager, accountant). Rows with no due are left out. Undo voids the bill unless something was paid. |
 | Income history | legacy voucher + line | **date**, **amount**, doctor, patient, account / source, method, voucher no, note | Goes to the *history ledger*, not receipts. |
 | Expense history | legacy voucher + line | **date**, **amount**, **account / category**, payee, method, voucher no, note | Goes to the *history ledger*, not vouchers. |
 
@@ -93,8 +93,10 @@ skipped.
 - Dry run writes nothing.
 - Imports are **idempotent**: re-running the same file recognises rows already in and skips or
   updates them.
-- Locked periods and closed days don't block history or opening-balance imports, because those never
-  touch the cash drawer. Every batch is in the audit log (who, file, counts).
+- Closed days don't block history or opening-balance imports, because those never touch the cash
+  drawer. An opening balance dated in a closed accounting period is refused (as when entered by hand):
+  date old dues on or after the first open period, or reopen it. Every batch is in the audit log
+  (who, file, counts).
 - Uploaded files and error files are private and removed 30 days after the batch finishes. Counts and
   mappings stay.
 - No more than 50,000 rows per file.
