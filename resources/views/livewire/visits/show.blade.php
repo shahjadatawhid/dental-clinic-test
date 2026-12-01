@@ -479,6 +479,12 @@ new class extends Component {
         <flux:card>
             <livewire:clinical.files :patient="$patient" :visit-id="$visit->id" :key="'vfiles-'.$visit->id" />
         </flux:card>
+
+        @if (auth()->user()->can('visits.create') && \App\Models\InventoryItem::query()->exists())
+            <flux:card>
+                <livewire:inventory.visit-supplies :visit="$visit" :key="'vsup-'.$visit->id" />
+            </flux:card>
+        @endif
         </div>
 
         <aside class="flex flex-col gap-5 lg:col-start-1 lg:row-start-1 lg:row-span-2">

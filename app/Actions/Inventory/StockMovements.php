@@ -7,6 +7,7 @@ use App\Models\InventoryItem;
 use App\Models\StockBatch;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Visit;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
@@ -69,6 +70,30 @@ class StockMovements
             $item = $this->locked($item);
 
             return $this->takeFefo($item, $want, StockMovementType::Use, $reason, $visitId);
+        });
+    }
+
+    /**
+     * Supplies used on a visit (M12-06): whoever records treatment (visits.create) can take
+     * them, on an open visit only. Same FEFO and no-negative rules as use().
+     *
+     * @return list<StockMovement>
+     */
+    public function useOnVisit(Visit $visit, InventoryItem $item, string|float|int|null $qty): array
+    {
+        $user = auth()->user();
+        if (! $user instanceof User || ! ($user->can('visits.create') || $user->can('inventory.adjust'))) {
+            throw new AuthorizationException;
+        }
+        if (! $visit->isOpen()) {
+            throw ValidationException::withMessages(['qty' => __('This visit is closed.')]);
+        }
+        $want = $this->qty($qty);
+
+        return DB::transaction(function () use ($item, $want, $visit) {
+            $item = $this->locked($item);
+
+            return $this->takeFefo($item, $want, StockMovementType::Use, __('Visit :date', ['date' => $visit->visit_date->format('j M Y')]), $visit->id);
         });
     }
 
