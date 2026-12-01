@@ -98,6 +98,10 @@ skipped.
 - Uploaded files and error files are private and removed 30 days after the batch finishes. Counts and
   mappings stay.
 - No more than 50,000 rows per file.
+- Imports run on the queue: a worker must be running (`php artisan queue:work`; on a server, kept alive by
+  Supervisor or a Windows service). Without it an import stays "Waiting to start".
+- "Create new" lookup values (e.g. a new doctor) are created once per distinct value and stay when a row
+  later fails; undo does not remove them.
 - Phones are normalised to the app's format. Money accepts "23,635.00", "৳ 500" and "500/-". Dates
   accept Excel serials and the formats above.
 

@@ -11,21 +11,25 @@ use App\Imports\ImportField;
 use App\Imports\RowReader;
 use App\Imports\SpreadsheetReader;
 use App\Imports\ValueParser;
+use App\Jobs\RunImport;
 use App\Models\ImportBatch;
+use App\Models\ImportRecord;
 use App\Models\ImportTemplate;
 use App\Models\User;
 use App\Support\Audit;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The import wizard's steps (M14-02), up to and including the dry run: upload a file,
- * choose the sheet and header row, map columns to fields, match lookup values, set the
- * options, and preview what would happen. Nothing outside import_batches is written.
- * Any change after a preview sends the batch back to "uploaded": the preview is stale.
+ * The import wizard's steps: upload a file, choose the sheet and header row, map columns
+ * to fields, match lookup values, set the options and preview what would happen (M14-02,
+ * nothing outside import_batches is written); then start it, download its error file or
+ * undo it (M14-03). Any change after a preview sends the batch back to "uploaded": the
+ * preview is stale and must be checked again before the import can start.
  *
  * @phpstan-type FileValue array{key: string, value: string, count: int, choice: string}
  * @phpstan-type PreviewRow array{row: int, values: array<string, mixed>}
@@ -346,6 +350,75 @@ class ImportBatches
         $batch->forceFill(['status' => ImportBatchStatus::Previewed, 'total_rows' => $report['total']])->save();
 
         return $report;
+    }
+
+    /** Queue a checked import to run in the background (M14-03). */
+    public function start(ImportBatch $batch): ImportBatch
+    {
+        $this->editable($batch);
+        if ($batch->status !== ImportBatchStatus::Previewed) {
+            throw ValidationException::withMessages(['batch' => __('Check the file first; something changed since the last check.')]);
+        }
+
+        $batch->forceFill(['status' => ImportBatchStatus::Queued])->save();
+        Audit::record('queued', $batch, 'Import started', ['importer' => $batch->importer, 'file' => $batch->file_name, 'rows' => $batch->total_rows]);
+        RunImport::dispatch($batch->id);
+
+        return $batch;
+    }
+
+    /**
+     * Undo a finished import: every record it created is voided or deactivated by its
+     * importer (nothing is deleted), unless it has been used since — those stay, with the
+     * reason. Records it only filled in keep their new values.
+     *
+     * @return array{undone: int, kept: int, updated: int}
+     */
+    public function revert(ImportBatch $batch, string $reason): array
+    {
+        $importer = $this->viewable($batch);
+        if (! in_array($batch->status, [ImportBatchStatus::Done, ImportBatchStatus::Failed], true)) {
+            throw ValidationException::withMessages(['batch' => __('Only a finished import can be undone.')]);
+        }
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 5) {
+            throw ValidationException::withMessages(['reason' => __('Say why the import is being undone (at least 5 characters).')]);
+        }
+
+        $result = ['undone' => 0, 'kept' => 0, 'updated' => $batch->records()->where('action', ImportRecord::UPDATED)->count()];
+        $batch->records()->where('action', ImportRecord::CREATED)->whereNull('reverted_at')->whereNull('kept_reason')
+            ->chunkById(200, function ($records) use ($importer, $reason, &$result) {
+                foreach ($records as $record) {
+                    DB::transaction(function () use ($record, $importer, $reason, &$result) {
+                        $model = $record->record;
+                        $kept = $model === null ? null : $importer->revert($model, $reason);
+                        if ($kept === null) {
+                            $record->forceFill(['reverted_at' => now()])->save();
+                            $result['undone']++;
+                        } else {
+                            $record->forceFill(['kept_reason' => mb_substr($kept, 0, 255)])->save();
+                            $result['kept']++;
+                        }
+                    });
+                }
+            });
+
+        $batch->forceFill(['status' => ImportBatchStatus::Reverted, 'reverted_at' => now(), 'reverted_by' => auth()->id(), 'revert_reason' => $reason])->save();
+        Audit::record('reverted', $batch, 'Import undone', $result, reason: $reason);
+
+        return $result;
+    }
+
+    /** The error file of a finished import, for download (logged: it holds the file's data). */
+    public function errorFile(ImportBatch $batch): string
+    {
+        $this->viewable($batch);
+        if ($batch->error_file_path === null || ! Storage::disk($this->disk())->exists($batch->error_file_path)) {
+            throw ValidationException::withMessages(['file' => __('There is no error file for this import, or it is no longer kept.')]);
+        }
+        Audit::record('exported', $batch, 'Import error file downloaded', ['rows' => $batch->failed_count]);
+
+        return Storage::disk($this->disk())->path($batch->error_file_path);
     }
 
     /**

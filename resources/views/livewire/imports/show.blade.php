@@ -48,6 +48,8 @@ new #[Title('Import')] class extends Component {
 
     public string $templateName = '';
 
+    public string $revertReason = '';
+
     public function mount(ImportBatch $batch): void
     {
         Gate::authorize('imports.view');
@@ -167,6 +169,23 @@ new #[Title('Import')] class extends Component {
         $this->step = 'check';
     }
 
+    public function start(): void
+    {
+        $this->attempt(fn ($b, $batch) => $b->start($batch));
+    }
+
+    public function revert(): void
+    {
+        try {
+            app(ImportBatches::class)->revert($this->batch(), $this->revertReason);
+        } catch (ValidationException $e) {
+            $this->addError('revertReason', collect($e->errors())->flatten()->first());
+
+            return;
+        }
+        $this->revertReason = '';
+    }
+
     public function saveTemplate(): void
     {
         if ($this->attempt(fn ($b, $batch) => $b->saveTemplate($batch, $this->templateName))) {
@@ -219,6 +238,9 @@ new #[Title('Import')] class extends Component {
             'steps' => self::STEPS,
             'importer' => $importer,
             'canEdit' => $canEdit,
+            'canRun' => $importer->allows(auth()->user()),
+            'kept' => $batch->records()->whereNotNull('kept_reason')->orderBy('row_number')->limit(100)->get(),
+            'keptCount' => $batch->records()->whereNotNull('kept_reason')->count(),
             'headers' => $batch->headers ?? [],
             'sheets' => (array) $batch->option('sheets', []),
             'samples' => $canEdit && $this->step === 'columns' ? rescue(fn () => $actions->samples($batch), [], false) : [],
@@ -245,7 +267,9 @@ new #[Title('Import')] class extends Component {
     </div>
 
     @if (! $canEdit)
-        <flux:callout icon="information-circle" :heading="$batch->status->isEditable() ? __('You may look at this import but not change it.') : __('This import has already run.')" />
+        @if ($batch->status->isEditable())
+            <flux:callout icon="information-circle" :heading="__('You may look at this import but not change it.')" />
+        @endif
     @else
         <flux:navbar class="-mb-2 flex-wrap">
             @foreach ($steps as $key => $label)
@@ -499,9 +523,91 @@ new #[Title('Import')] class extends Component {
                     </form>
                 </flux:card>
 
-                <flux:callout icon="information-circle" :heading="__('Nothing has been saved yet.')">
-                    <flux:callout.text>{{ __('This was a check only; the records have not been added.') }}</flux:callout.text>
+                <flux:card class="flex flex-col gap-3">
+                    <flux:heading>{{ __('Nothing has been saved yet.') }}</flux:heading>
+                    @if ($preview['new'] + $preview['existing'] > 0 && ! $preview['too_many'])
+                        <flux:text>{{ __('Start the import to add :n records. Rows with errors are left out and listed in an error file you can fix and import again.', ['n' => number_format($preview['new'])]) }}</flux:text>
+                        <div><flux:button variant="primary" icon="play" wire:click="start" wire:confirm="{{ __('Start the import now?') }}">{{ __('Start import') }}</flux:button></div>
+                    @else
+                        <flux:text>{{ __('There is nothing to import. Change the columns, values or options and check again.') }}</flux:text>
+                    @endif
+                </flux:card>
+            @endif
+        @endif
+    @endif
+
+    {{-- After the import has started (M14-03) --}}
+    @if (! $batch->status->isEditable())
+        @if (in_array($batch->status->value, ['queued', 'running'], true))
+            <flux:card wire:poll.2s class="flex flex-col gap-3">
+                <flux:heading>{{ $batch->status === \App\Enums\ImportBatchStatus::Queued ? __('Waiting to start…') : __('Importing…') }}</flux:heading>
+                <div class="h-2 w-full overflow-hidden rounded bg-zinc-200 dark:bg-zinc-700">
+                    <div class="h-2 bg-blue-600 transition-all" style="width: {{ $batch->progress() }}%"></div>
+                </div>
+                <flux:text class="text-sm">{{ __(':done of :total rows', ['done' => number_format($batch->processed_rows), 'total' => number_format($batch->total_rows)]) }} · {{ __(':n added', ['n' => number_format($batch->created_count)]) }}</flux:text>
+                <flux:text class="text-sm text-zinc-500">{{ __('You can leave this page; the import carries on. If it stays waiting, the background worker is not running — ask your administrator.') }}</flux:text>
+            </flux:card>
+        @else
+            @if ($batch->status === \App\Enums\ImportBatchStatus::Failed)
+                <flux:callout variant="danger" icon="exclamation-triangle" :heading="__('The import stopped part way.')">
+                    <flux:callout.text>{{ $batch->failure }} {{ __('Rows saved before it stopped are kept; importing the file again adds only the rest.') }}</flux:callout.text>
                 </flux:callout>
+            @endif
+
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                @foreach (['processed_rows' => 'Rows read', 'created_count' => 'Added', 'updated_count' => 'Filled in', 'skipped_count' => 'Left out', 'failed_count' => 'With errors'] as $k => $label)
+                    <flux:card>
+                        <div class="text-sm text-zinc-500">{{ __($label) }}</div>
+                        <div @class(['text-xl font-semibold', 'text-green-600' => $k === 'created_count' && $batch->$k > 0, 'text-red-600' => $k === 'failed_count' && $batch->$k > 0])>{{ number_format($batch->$k) }}</div>
+                    </flux:card>
+                @endforeach
+            </div>
+            <flux:text class="text-sm text-zinc-500">
+                {{ __('Started :start, finished :end.', ['start' => $batch->started_at?->format('j M Y, g:i a') ?? '—', 'end' => $batch->finished_at?->format('g:i a') ?? '—']) }}
+                {{ __('"Left out" counts rows skipped by a rule, already in the app, or repeated in the file.') }}
+            </flux:text>
+
+            @if ($batch->error_file_path)
+                <div>
+                    <flux:button icon="arrow-down-tray" :href="route('imports.errors', $batch)">{{ __('Download the rows with errors') }}</flux:button>
+                </div>
+            @endif
+
+            @if ($batch->status === \App\Enums\ImportBatchStatus::Reverted)
+                <flux:callout icon="arrow-uturn-left" color="amber" :heading="__('This import was undone on :date.', ['date' => $batch->reverted_at?->format('j M Y, g:i a')])">
+                    <flux:callout.text>
+                        {{ __('Reason: :reason', ['reason' => $batch->revert_reason]) }}
+                        @if ($kept->isNotEmpty())
+                            <br>{{ trans_choice('{1}One record was kept because it is in use:|[2,*]:count records were kept because they are in use:', $keptCount, ['count' => $keptCount]) }}
+                        @endif
+                    </flux:callout.text>
+                </flux:callout>
+                @if ($kept->isNotEmpty())
+                    <flux:table>
+                        <flux:table.columns>
+                            <flux:table.column>{{ __('Row') }}</flux:table.column>
+                            <flux:table.column>{{ __('Why it stayed') }}</flux:table.column>
+                        </flux:table.columns>
+                        <flux:table.rows>
+                            @foreach ($kept as $r)
+                                <flux:table.row :key="'k'.$r->id">
+                                    <flux:table.cell>{{ $r->row_number }}</flux:table.cell>
+                                    <flux:table.cell class="text-sm">{{ $r->kept_reason }}</flux:table.cell>
+                                </flux:table.row>
+                            @endforeach
+                        </flux:table.rows>
+                    </flux:table>
+                @endif
+            @elseif ($canRun && $batch->created_count > 0)
+                <flux:card class="flex flex-col gap-3">
+                    <flux:heading>{{ __('Undo this import') }}</flux:heading>
+                    <flux:text class="text-sm">{{ __('Records it added are cancelled or made inactive (nothing is deleted), except those used since — they stay and are listed. Records it only filled in keep their new values.') }}</flux:text>
+                    <form wire:submit="revert" class="flex flex-wrap items-end gap-2">
+                        <flux:input wire:model="revertReason" :label="__('Why')" class="max-w-md" />
+                        <flux:button type="submit" variant="danger" wire:confirm="{{ __('Undo this import?') }}">{{ __('Undo import') }}</flux:button>
+                    </form>
+                    @error('revertReason') <flux:text class="text-sm text-red-600">{{ $message }}</flux:text> @enderror
+                </flux:card>
             @endif
         @endif
     @endif
