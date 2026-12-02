@@ -90,10 +90,13 @@ final class ValueParser
             is_bool($raw) => $raw ? 'yes' : 'no',
             is_float($raw) && floor($raw) === $raw && abs($raw) < 1e15 => (string) (int) $raw,
             $raw instanceof DateTimeInterface => $raw->format('Y-m-d'),
-            is_scalar($raw) => trim(preg_replace('/\s+/u', ' ', (string) $raw) ?? ''),
+            is_scalar($raw) => trim(preg_replace('/\s+/u', ' ', strtr((string) $raw, self::BANGLA_DIGITS)) ?? ''),
             default => '',
         };
     }
+
+    /** Bangla digits as typed in many clinics' sheets ("৳ ১,২০০", "০১৭১১…") read as 0–9. */
+    private const BANGLA_DIGITS = ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9'];
 
     private function date(ImportField $field, mixed $raw, string $text, string $format): Parsed
     {

@@ -14,7 +14,7 @@ final class CommonFields
 {
     public static function gender(): ImportField
     {
-        return ImportField::choice('gender', 'Gender', ['male' => 'Male', 'female' => 'Female', 'other' => 'Other'], aliases: ['sex'], optionAliases: [
+        return ImportField::choice('gender', 'Gender', ['male' => 'Male', 'female' => 'Female', 'other' => 'Other'], aliases: ['sex', 'লিঙ্গ'], optionAliases: [
             'male' => ['m', 'man', 'boy', 'পুরুষ', 'ছেলে'],
             'female' => ['f', 'woman', 'girl', 'মহিলা', 'নারী', 'মেয়ে'],
             'other' => ['o', 'অন্যান্য'],
@@ -37,13 +37,13 @@ final class CommonFields
         return $options;
     }
 
-    /** "Dr. Rahman", "DR RAHMAN " and "rahman" are the same doctor. */
+    /** "Dr. Rahman", "DR RAHMAN " and "rahman" are the same doctor; so are "ডা. হক" and "ডাঃ হক". */
     public static function personKey(?string $name): string
     {
         $name = mb_strtolower(trim((string) $name));
-        $name = preg_replace('/^(dr|prof|mr|mrs|ms|md)\.?\s+/u', '', $name) ?? $name;
+        $name = preg_replace('/^(dr|prof|mr|mrs|ms|md|ডাক্তার|ডা)[.ঃ]?\s+/u', '', $name) ?? $name;
 
-        return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? $name;
+        return preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', $name) ?? $name;
     }
 
     /** Names compared without case, spacing or punctuation: "Smile Lab" = "SMILE  LAB.", "X & Y" = "X and Y". */
@@ -51,7 +51,7 @@ final class CommonFields
     {
         $name = str_replace('&', ' and ', mb_strtolower(trim((string) $name)));
 
-        return preg_replace('/[^\p{L}\p{N}]+/u', '', $name) ?? '';
+        return preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', $name) ?? '';
     }
 
     /**

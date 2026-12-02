@@ -41,12 +41,12 @@ class DoctorImporter extends StaffImporter
     public function fields(): array
     {
         return [
-            ImportField::text('full_name', __('Name'), required: true, aliases: ['doctor', 'doctor name', 'dr name', 'dr', 'doctors', 'full name', 'ডাক্তার']),
+            ImportField::text('full_name', __('Name'), required: true, aliases: ['doctor', 'doctor name', 'dr name', 'dr', 'doctors', 'full name', 'ডাক্তার', 'ডাক্তারের নাম', 'নাম']),
             ImportField::of(FieldType::Phone, 'phone', __('Mobile'), aliases: ['phone', 'mobile no', 'phone no', 'contact', 'cell']),
             ImportField::text('email', __('Email'), aliases: ['e-mail', 'mail']),
             CommonFields::gender(),
-            ImportField::text('registration_no', __('Registration no (BMDC)'), aliases: ['bmdc', 'bmdc no', 'reg no', 'registration', 'registration number'], maxLength: 50),
-            ImportField::text('specialty', __('Speciality'), aliases: ['specialty', 'department', 'field'], maxLength: 100),
+            ImportField::text('registration_no', __('Registration no (BMDC)'), aliases: ['bmdc', 'bmdc no', 'reg no', 'registration', 'registration number', 'বিএমডিসি', 'রেজিস্ট্রেশন নং'], maxLength: 50),
+            ImportField::text('specialty', __('Speciality'), aliases: ['specialty', 'department', 'field', 'বিভাগ', 'বিশেষজ্ঞ'], maxLength: 100),
             ImportField::text('qualifications', __('Qualifications'), aliases: ['degree', 'degrees', 'qualification']),
             ImportField::text('designation', __('Designation'), aliases: ['post', 'position', 'title'], maxLength: 100),
             ImportField::of(FieldType::Date, 'joined_on', __('Joined on'), aliases: ['joining date', 'joined', 'date of joining', 'start date']),

@@ -129,14 +129,18 @@ skipped.
   adds only those rows.
 - Undo voids what a batch created, except records used since, which are listed.
 
-## Example: the pilot clinic's sheets
-The pilot clinic's three Google Sheets (export to .xlsx first) are a test of the generic importers, not
-a special case:
-- Patient list: Doctor, Date, Patient ID, Name, Mobile, Address, Profession → **Patients**.
-  Patient ID → legacy code, Profession → occupation. Rows whose ID is FD-00-00-000x are skipped
-  (placeholder rows such as "NO PATIENT" and "HOLIDAY").
-- Daily income sheet: Week, Dr. name, V. no, Date, Day, Source, Patient name, Earnings, Expenses
-  (type), Amount. It is imported twice: Earnings → **Income history**, and Expenses + Amount →
-  **Expense history**.
-- Daily payment sheet: Date, V. no, Account, Particulars, Amount → **Expense history**. The Account
-  values are mapped to expense categories.
+## Testing with made-up clinics
+The importers are tested end to end on invented records (`tests/Support/Imports/DemoClinics`), not on any
+one clinic's real sheets, so no clinic's habits are built in:
+- **Smile Care**: one Excel workbook, with doctors, procedures, a patient list under a title (header on
+  row 3), mobiles Excel turned into numbers, real date cells, and a daily register with the fee and a lab
+  bill on the same row (imported twice). It also has expenses and dues written as "৳ 1,200", plus repeats,
+  bad rows and "NO PATIENT" lines.
+- **Bright Dental**: semicolon CSV files with Bangla headings, month/day/year dates, Bangla digits, no
+  patient IDs, families sharing a phone, and repeated lines.
+
+The tests compare counts and monthly money with what the generator knows the files contain, and check that
+importing again adds nothing. Speed: 3,000 patients check in ~2 s and import in ~10 s on a desktop PC.
+Bangla headings (রোগীর নাম, মোবাইল, তারিখ, টাকা, খাত…), Bangla digits and "ডা." before doctors' names are
+understood.
+

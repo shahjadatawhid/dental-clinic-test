@@ -42,14 +42,14 @@ class IncomeHistoryImporter extends HistoryImporter
     {
         return [
             ImportField::of(FieldType::Date, 'occurred_on', __('Date'), required: true, aliases: ['date', 'received on', 'collection date', 'তারিখ']),
-            ImportField::of(FieldType::Money, 'amount', __('Amount'), required: true, aliases: ['earnings', 'income', 'received', 'collection', 'paid', 'amount received', 'টাকা']),
-            ImportField::lookup('doctor_id', __('Doctor'), DoctorLookup::class, aliases: ['dr name', 'doctor', 'doctor name', 'dr']),
-            ImportField::text('patient_ref', __('Patient number or old ID'), aliases: ['patient id', 'patient code', 'patient no', 'source', 'id'], maxLength: 30),
-            ImportField::text('patient_name', __('Patient name'), aliases: ['patient', 'name', 'patient name']),
-            ImportField::of(FieldType::Phone, 'phone', __('Mobile'), aliases: ['mobile no', 'phone', 'contact']),
+            ImportField::of(FieldType::Money, 'amount', __('Amount'), required: true, aliases: ['earnings', 'income', 'received', 'collection', 'paid', 'amount received', 'fee', 'fees', 'টাকা']),
+            ImportField::lookup('doctor_id', __('Doctor'), DoctorLookup::class, aliases: ['dr name', 'doctor', 'doctor name', 'dr', 'ডাক্তার']),
+            ImportField::text('patient_ref', __('Patient number or old ID'), aliases: ['patient id', 'patient code', 'patient no', 'source', 'id', 'reg no', 'registration no'], maxLength: 30),
+            ImportField::text('patient_name', __('Patient name'), aliases: ['patient', 'name', 'patient name', 'রোগীর নাম', 'নাম']),
+            ImportField::of(FieldType::Phone, 'phone', __('Mobile'), aliases: ['mobile no', 'phone', 'contact', 'মোবাইল']),
             ImportField::text('account', __('Income head'), aliases: ['head', 'income head', 'account', 'service', 'treatment']),
-            ImportField::text('method', __('Paid by'), aliases: ['payment method', 'method', 'mode', 'cash/bkash'], maxLength: 50),
-            ImportField::text('voucher_no', __('Voucher no'), aliases: ['v no', 'voucher', 'receipt no', 'mr no', 'invoice no'], maxLength: 50),
+            ImportField::text('method', __('Paid by'), aliases: ['payment method', 'method', 'mode', 'cash/bkash', 'মাধ্যম'], maxLength: 50),
+            ImportField::text('voucher_no', __('Voucher no'), aliases: ['v no', 'voucher', 'receipt no', 'mr no', 'invoice no', 'ভাউচার', 'ভাউচার নং', 'রসিদ নং'], maxLength: 50),
             ImportField::text('description', __('Notes'), aliases: ['particulars', 'remarks', 'details', 'note'], maxLength: 500),
         ];
     }

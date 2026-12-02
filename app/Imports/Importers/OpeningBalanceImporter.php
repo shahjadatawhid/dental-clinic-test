@@ -51,10 +51,10 @@ class OpeningBalanceImporter extends Importer
     {
         return [
             ImportField::of(FieldType::Money, 'amount', __('Amount due'), required: true, aliases: ['due', 'dues', 'balance', 'previous due', 'privious due', 'prev due', 'outstanding', 'owed', 'amount', 'বাকি']),
-            ImportField::text('patient_ref', __('Patient number or old ID'), aliases: ['patient id', 'patient code', 'patient no', 'id', 'code', 'file no', 'old id'], maxLength: 30),
+            ImportField::text('patient_ref', __('Patient number or old ID'), aliases: ['patient id', 'patient code', 'patient no', 'id', 'code', 'file no', 'old id', 'reg no', 'registration no'], maxLength: 30),
             ImportField::of(FieldType::Phone, 'phone', __('Mobile'), aliases: ['mobile no', 'phone', 'phone no', 'contact']),
             ImportField::text('patient_name', __('Patient name'), aliases: ['name', 'patient', 'patient name']),
-            ImportField::of(FieldType::Date, 'as_of', __('Owed since'), aliases: ['date', 'as of', 'due date', 'since'], help: __('Blank means today.')),
+            ImportField::of(FieldType::Date, 'as_of', __('Owed since'), aliases: ['date', 'as of', 'as on', 'due date', 'since'], help: __('Blank means today.')),
             ImportField::text('source_ref', __('Reference'), aliases: ['voucher', 'v no', 'ref', 'page', 'ledger'], maxLength: 100),
             ImportField::text('notes', __('Notes'), aliases: ['remarks', 'note', 'particulars'], maxLength: 500),
         ];

@@ -49,7 +49,7 @@ class PatientImporter extends Importer
     {
         return [
             ImportField::text('full_name', __('Name'), required: true, aliases: ['patient name', 'patient', 'name of patient', 'full name', 'রোগীর নাম', 'নাম']),
-            ImportField::text('legacy_code', __('Old patient ID'), aliases: ['patient id', 'id', 'patient no', 'patient code', 'file no', 'old id', 'legacy code', 'reg no'], maxLength: 30),
+            ImportField::text('legacy_code', __('Old patient ID'), aliases: ['patient id', 'id', 'patient no', 'patient code', 'file no', 'old id', 'legacy code', 'reg no', 'রোগী নং', 'আইডি'], maxLength: 30),
             ImportField::of(FieldType::Phone, 'phone', __('Mobile'), aliases: ['phone', 'mobile no', 'phone no', 'contact', 'contact no', 'cell', 'মোবাইল']),
             ImportField::of(FieldType::Phone, 'alt_phone', __('Second mobile'), aliases: ['alt phone', 'alternate phone', 'other phone', 'phone 2', 'mobile 2']),
             CommonFields::gender(),
@@ -58,7 +58,7 @@ class PatientImporter extends Importer
             ImportField::text('address', __('Address'), aliases: ['area', 'location', 'ঠিকানা'], maxLength: 500),
             ImportField::text('occupation', __('Occupation'), aliases: ['profession', 'job', 'পেশা'], maxLength: 100),
             ImportField::text('email', __('Email'), aliases: ['e-mail', 'mail']),
-            ImportField::of(FieldType::Date, 'registered_on', __('Registered on'), aliases: ['date', 'registration date', 'reg date', 'first visit', 'joined']),
+            ImportField::of(FieldType::Date, 'registered_on', __('Registered on'), aliases: ['date', 'registration date', 'reg date', 'first visit', 'joined', 'ভর্তির তারিখ', 'নিবন্ধনের তারিখ', 'তারিখ']),
             ImportField::text('referred_by', __('Referred by'), aliases: ['reference', 'referred', 'ref']),
             ImportField::text('guardian_name', __('Guardian'), aliases: ['guardian', 'father name', 'mother name', 'parent']),
             ImportField::text('notes', __('Notes'), aliases: ['remarks', 'note', 'comments', 'comment'], maxLength: 2000),

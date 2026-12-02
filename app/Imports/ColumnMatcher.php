@@ -57,9 +57,9 @@ final class ColumnMatcher
         return $map;
     }
 
-    /** "Patient Name:" → "patientname"; keeps Bangla and other letters. */
+    /** "Patient Name:" → "patientname"; keeps Bangla letters and their vowel signs. */
     public static function squash(string $text): string
     {
-        return mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', $text) ?? '');
+        return mb_strtolower(preg_replace('/[^\p{L}\p{M}\p{N}]+/u', '', $text) ?? '');
     }
 }

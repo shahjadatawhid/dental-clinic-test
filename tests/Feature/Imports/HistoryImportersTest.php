@@ -16,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
-// The pilot clinic's daily sheet layout: income and an expense can share a row.
+// A common daily-sheet layout: income and an expense can share a row.
 const DAILY_CSV = "WEEK,DR. NAME,V. NO,DATE,DAY,SOURCE,PATIENT NAME,EARNINGS,EXPENSES,AMOUNT\n"
     ."13-Feb-2024,DR. RAHMAN,1,16-Feb-2024,Fri,FD-00-00-0000,NO PATIENT,0.00,,\n"
     ."13-Feb-2024,DR. RAHMAN,1,16-Feb-2024,Fri,FD-02-24-0001,Rahim Uddin,\"1,200.00\",LAB BILL,700\n"

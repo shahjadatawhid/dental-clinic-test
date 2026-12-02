@@ -36,7 +36,7 @@ it('offers the manager what the role may add, and the receptionist nothing', fun
 });
 
 describe('patients', function () {
-    // The pilot clinic's layout: their own ID, names in capitals, phones without the 0.
+    // A common layout: the clinic's own ID, names in capitals, phones without the 0.
     $csv = "Doctors,DATE,PATIENT ID,PATIENT NAME,MOBILE ,ADDRESS,PROFESSION,Sex,Age\n"
         ."Dr. Rahman,8-Sep-2022,FD-09-22-0001,RAHIM UDDIN,1711000001,Mohammadpur,Business,M,34\n"
         ."Dr. Rahman,9-Sep-2022,FD-09-22-0002,Karima Begum,1711000001,Mohammadpur,Teacher,F,30\n"

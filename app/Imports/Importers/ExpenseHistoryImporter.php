@@ -42,12 +42,12 @@ class ExpenseHistoryImporter extends HistoryImporter
             ImportField::of(FieldType::Date, 'occurred_on', __('Date'), required: true, aliases: ['date', 'paid on', 'payment date', 'তারিখ']),
             ImportField::of(FieldType::Money, 'amount', __('Amount'), required: true, aliases: ['amount', 'paid', 'expense', 'cost', 'টাকা']),
             ImportField::lookup('expense_category_id', __('Category'), ExpenseCategoryLookup::class, required: true, aliases: ['account', 'head', 'expense head', 'expenses', 'expense type', 'category', 'খাত']),
-            ImportField::text('payee', __('Paid to'), aliases: ['payee', 'paid to', 'supplier', 'vendor', 'party']),
+            ImportField::text('payee', __('Paid to'), aliases: ['payee', 'paid to', 'supplier', 'vendor', 'party', 'কাকে', 'কাকে দেওয়া']),
             ImportField::lookup('doctor_id', __('Doctor'), DoctorLookup::class, aliases: ['dr name', 'doctor', 'doctor name']),
             ImportField::text('patient_name', __('Patient'), aliases: ['patient name', 'patient']),
-            ImportField::text('method', __('Paid by'), aliases: ['payment method', 'method', 'mode'], maxLength: 50),
-            ImportField::text('voucher_no', __('Voucher no'), aliases: ['v no', 'voucher', 'bill no', 'pv no'], maxLength: 50),
-            ImportField::text('description', __('Particulars'), aliases: ['particulars', 'details', 'remarks', 'note', 'description'], maxLength: 500),
+            ImportField::text('method', __('Paid by'), aliases: ['payment method', 'method', 'mode', 'মাধ্যম'], maxLength: 50),
+            ImportField::text('voucher_no', __('Voucher no'), aliases: ['v no', 'voucher', 'bill no', 'pv no', 'vr no', 'ভাউচার', 'ভাউচার নং'], maxLength: 50),
+            ImportField::text('description', __('Particulars'), aliases: ['particulars', 'details', 'remarks', 'note', 'description', 'বিবরণ'], maxLength: 500),
         ];
     }
 
