@@ -122,6 +122,8 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
 // M10 Doctor settlements
 Route::middleware(['auth', 'verified'])->prefix('settlements')->name('settlements.')->group(function () {
     Volt::route('settings', 'settlements.settings')->middleware('permission:settlements.view')->name('settings');
+    Volt::route('plans', 'settlements.plans')->middleware('permission:settlements.view')->name('plans');
+    Volt::route('plans/{doctor}', 'settlements.plan')->middleware('permission:settlements.view')->whereNumber('doctor')->name('plan');
 });
 
 // M14 Data import

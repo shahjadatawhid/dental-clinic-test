@@ -118,11 +118,11 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 
 | Table | Key columns |
 |-------|-------------|
-| `settlement_plans` | doctor_id, effective_from, effective_to nullable, preset, basis (collected/billed), category scope (all/only/except) + categories json, deductions json (lab / materials / charges / shared_costs → shared / doctor / clinic), minimum_amount, notes, userstamps — one row per version |
-| `settlement_plan_rules` | plan_id, type (percent / per_visit / per_procedure / per_period), category nullable, procedure_id nullable, rate (percent), amount |
+| `settlement_plans` | doctor_id, effective_from, effective_to nullable, preset, basis (collected/billed), scope (all/only/except) + scope_categories json, lab_cost / materials / payment_charges / shared_costs (each shared/doctor/clinic), minimum_amount + minimum_per, notes, userstamps — one row per version |
+| `settlement_plan_rules` | settlement_plan_id, type (percent / per_visit / per_procedure / per_period), category nullable, procedure_id nullable, rate (percent), amount, per (week/month, per_period) |
 | `settlement_shared_costs` | name, amount, per (week/month), split (equal/by_income), is_active, userstamps |
 | `settlements` | settlement_no UQ, doctor_id, period_start, period_end, income, deductions, share, adjustments, payable, clinic_part, status (draft/approved/paid/void), approved_by/at, payment_voucher_id, void_reason, userstamps |
-| `settlement_lines` | settlement_id, section (income/deduction/share/adjustment), source morph (invoice item, refund, lab order, stock movement, shared cost, visit…), occurred_on, description, base, rate, amount, plan_id |
+| `settlement_lines` | settlement_id, section (income/deduction/share/adjustment), source morph (invoice item, refund, lab order, stock movement, shared cost, visit…), occurred_on, description, base, rate, amount, settlement_plan_id |
 
 ## M11 Lab
 
