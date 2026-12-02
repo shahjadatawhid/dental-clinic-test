@@ -169,7 +169,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
 
 ### M10 Settlements (configurable per clinic — see M10 doc)
-- [ ] **M10-01** (M) Settlement settings: default period + week start, payment charge % per method, shared clinic costs · _M01-07_
+- [x] **M10-01** (M) Settlement settings: default period + week start, payment charge % per method, shared clinic costs · _M01-07_ — Doctor settlements → Settlement settings (`settlements.create` edits; kept off the admin settings screen); `settlement_shared_costs`
 - [ ] **M10-02** (M) Plans: `settlement_plans` (versions with effective dates) + `settlement_plan_rules`; presets; plan screen 🧪 · _M10-01_
 - [ ] **M10-03** (L) `SettlementCalculator`: income basis (collected pro-rata / billed), eligible procedures, refunds, deductions (lab, materials, charges, shared costs) by bearer, shares, minimum, lines 🧪 hand-worked examples per preset · _M10-02_
 - [ ] **M10-04** (M) Statements: generate (one doctor or all) as draft, lines, adjustments, recalculate, no overlaps · _M10-03_

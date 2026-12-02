@@ -119,6 +119,11 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
     Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 
+// M10 Doctor settlements
+Route::middleware(['auth', 'verified'])->prefix('settlements')->name('settlements.')->group(function () {
+    Volt::route('settings', 'settlements.settings')->middleware('permission:settlements.view')->name('settings');
+});
+
 // M14 Data import
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('imports', 'imports.index')->middleware('permission:imports.view')->name('imports.index');

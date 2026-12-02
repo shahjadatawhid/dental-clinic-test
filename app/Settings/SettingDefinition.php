@@ -16,6 +16,9 @@ final readonly class SettingDefinition
         public ?string $help = null,
         public array $rules = [],
         public ?string $suffix = null,
+        // False for settings kept on their module's own screen (e.g. doctor settlements),
+        // where the people who run that module may change them.
+        public bool $onSettingsScreen = true,
     ) {}
 
     /** @return list<mixed> */

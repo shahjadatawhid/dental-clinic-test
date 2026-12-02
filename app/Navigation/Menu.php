@@ -82,6 +82,13 @@ final class Menu
             ],
 
             [
+                'heading' => 'Doctor settlements',
+                'items' => [
+                    new MenuItem('Settlement settings', 'adjustments-horizontal', 'settlements.settings', 'settlements.settings', ['settlements.view']),
+                ],
+            ],
+
+            [
                 'heading' => 'Lab',
                 'items' => [
                     new MenuItem('Lab orders', 'truck', 'lab.orders', 'lab.orders', ['lab.view']),
