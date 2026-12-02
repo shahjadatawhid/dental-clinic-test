@@ -32,6 +32,7 @@ class DemoDataSeeder extends Seeder
             InventorySeeder::class,      // M12-01 (generic supplies, no stock yet)
             AppointmentSeeder::class,    // M04 (needs StaffSeeder + PatientSeeder)
             VisitSeeder::class,          // M05-05 (after appointments + procedures)
+            DemoActivitySeeder::class,   // M07–M12, M10: two months of bills, payments, dues, lab, stock, costs, settlements
         ]);
     }
 }
