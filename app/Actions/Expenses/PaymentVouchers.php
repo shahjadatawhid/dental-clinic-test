@@ -4,6 +4,7 @@ namespace App\Actions\Expenses;
 
 use App\Actions\Billing\Refunds;
 use App\Actions\Lab\LabBills;
+use App\Actions\Settlements\SettlementWorkflow;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentVoucherStatus;
 use App\Enums\SequenceSeries;
@@ -12,6 +13,7 @@ use App\Models\PatientFile;
 use App\Models\Payee;
 use App\Models\PaymentVoucher;
 use App\Models\Refund;
+use App\Models\Settlement;
 use App\Models\User;
 use App\Services\NumberSequenceService;
 use App\Support\Audit;
@@ -194,6 +196,9 @@ class PaymentVouchers
             if ($voucher->source instanceof Refund) {
                 app(Refunds::class)->voucherPaid($voucher->source);
             }
+            if ($voucher->source instanceof Settlement) {
+                app(SettlementWorkflow::class)->voucherPaid($voucher->source, $voucher); // the doctor is paid (M10-05)
+            }
             app(LabBills::class)->voucherChanged($voucher); // lab orders it pays (M11-04)
 
             return $voucher;
@@ -222,6 +227,9 @@ class PaymentVouchers
             Audit::record('voided', $voucher, "Voucher {$voucher->voucher_no} voided (was {$was->value})", reason: $reason);
             if ($voucher->source instanceof Refund) {
                 app(Refunds::class)->voucherVoided($voucher->source, $reason); // the money is the patient's credit again
+            }
+            if ($voucher->source instanceof Settlement) {
+                app(SettlementWorkflow::class)->voucherVoided($voucher->source, $voucher); // the statement is unpaid again
             }
             app(LabBills::class)->voucherChanged($voucher);
 

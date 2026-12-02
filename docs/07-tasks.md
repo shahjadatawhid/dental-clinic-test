@@ -173,7 +173,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M10-02** (M) Plans: `settlement_plans` (versions with effective dates) + `settlement_plan_rules`; presets; plan screen 🧪 · _M10-01_ — `SavePlan` (later date = new version, same date = correction unless used, earlier = refused), `App\Settlements\Presets`, Doctor settlements → Settlement plans
 - [x] **M10-03** (L) `SettlementCalculator`: income basis (collected pro-rata / billed), eligible procedures, refunds, deductions (lab, materials, charges, shared costs) by bearer, shares, minimum, lines 🧪 hand-worked examples per preset · _M10-02_ — `AppSettlementsSettlementCalculator` + `Prorate`; 14 hand-worked cases in `SettlementCalculatorTest`
 - [x] **M10-04** (M) Statements: generate (one doctor or all) as draft, lines, adjustments, recalculate, no overlaps · _M10-03_ — `Statements` action (ST-YYYY-NNNNN), Doctor settlements → Statements; a plan version used by a statement can no longer be corrected in place
-- [ ] **M10-05** (M) Approve → pay (voucher) → void 🧪 · _M10-04, M08-03_
+- [x] **M10-05** (M) Approve → pay (voucher) → void 🧪 · _M10-04, M08-03_ — `SettlementWorkflow`: owner approves; accountant writes the voucher (category Doctor settlement, payee the doctor); paying the voucher pays the statement, voiding it unpays it
 - [ ] **M10-06** (S) Statement print; doctor "My settlements" (clinic setting) · _M10-05_
 
 ### M13 Finance reports
