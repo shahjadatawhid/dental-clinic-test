@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasUserstamps;
+use App\Settlements\Prorate;
 use App\Support\Money;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -43,14 +44,6 @@ class SettlementSharedCost extends Model
      */
     public function forPeriod(CarbonInterface $from, CarbonInterface $to): string
     {
-        $days = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1;
-        $paisa = Money::toPaisa((string) $this->amount);
-        if ($this->per === 'month') {
-            $isWholeMonth = $from->isSameDay($from->copy()->startOfMonth()) && $to->isSameDay($from->copy()->endOfMonth());
-
-            return Money::fromPaisa($isWholeMonth ? $paisa : (int) round($paisa * $days / 30));
-        }
-
-        return Money::fromPaisa((int) round($paisa * $days / 7));
+        return Money::fromPaisa(Prorate::paisa(Money::toPaisa((string) $this->amount), $this->per, $from, $to));
     }
 }

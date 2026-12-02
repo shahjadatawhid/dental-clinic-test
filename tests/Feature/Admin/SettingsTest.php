@@ -49,12 +49,14 @@ describe('reading settings', function () {
 });
 
 describe('settings screen', function () {
-    it('shows every setting to an administrator', function () {
+    it('shows every setting to an administrator, except those kept on their module\'s own screen', function () {
         $this->actingAs($this->admin);
 
         $response = $this->get(route('admin.settings.index'))->assertOk();
         foreach (Definitions::all() as $definition) {
-            $response->assertSee(__($definition->label));
+            $definition->onSettingsScreen
+                ? $response->assertSee(__($definition->label))
+                : $response->assertDontSee(__($definition->label));
         }
     });
 

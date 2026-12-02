@@ -23,22 +23,20 @@ class SettlementSetup
 
     public function __construct(private Settings $settings) {}
 
-    /** @param array<string, mixed> $input setting key => value */
+    /** @param array<string, mixed> $input setting key => value; only the keys given are changed */
     public function saveSettings(array $input): void
     {
         $this->authorize();
         $rules = [];
         $attributes = [];
-        foreach (self::KEYS as $key) {
-            $definition = Definitions::find($key);
-            if ($definition !== null) {
-                $rules[$this->field($key)] = $definition->validationRules();
-                $attributes[$this->field($key)] = __($definition->label);
-            }
-        }
         $data = [];
         foreach (self::KEYS as $key) {
-            $data[$this->field($key)] = $input[$key] ?? null;
+            $definition = Definitions::find($key);
+            if ($definition !== null && array_key_exists($key, $input)) {
+                $rules[$this->field($key)] = $definition->validationRules();
+                $attributes[$this->field($key)] = __($definition->label);
+                $data[$this->field($key)] = $input[$key];
+            }
         }
         $valid = Validator::make($data, $rules, [], $attributes)->validate();
 
