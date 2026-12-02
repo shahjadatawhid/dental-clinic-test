@@ -174,7 +174,7 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M10-03** (L) `SettlementCalculator`: income basis (collected pro-rata / billed), eligible procedures, refunds, deductions (lab, materials, charges, shared costs) by bearer, shares, minimum, lines 🧪 hand-worked examples per preset · _M10-02_ — `AppSettlementsSettlementCalculator` + `Prorate`; 14 hand-worked cases in `SettlementCalculatorTest`
 - [x] **M10-04** (M) Statements: generate (one doctor or all) as draft, lines, adjustments, recalculate, no overlaps · _M10-03_ — `Statements` action (ST-YYYY-NNNNN), Doctor settlements → Statements; a plan version used by a statement can no longer be corrected in place
 - [x] **M10-05** (M) Approve → pay (voucher) → void 🧪 · _M10-04, M08-03_ — `SettlementWorkflow`: owner approves; accountant writes the voucher (category Doctor settlement, payee the doctor); paying the voucher pays the statement, voiding it unpays it
-- [ ] **M10-06** (S) Statement print; doctor "My settlements" (clinic setting) · _M10-05_
+- [x] **M10-06** (S) Statement print; doctor "My settlements" (clinic setting) · _M10-05_ — print with signatures (logged); doctors see only their own approved/paid statements when Settlement settings allow
 
 ### M13 Finance reports
 - [x] **M13-05** (M) Income by doctor / procedure / method · _M07-04_

@@ -11,6 +11,7 @@ use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
 use App\Http\Controllers\Prescriptions\SharedPrescriptionController;
 use App\Http\Controllers\Reports\CollectionExportController;
 use App\Http\Controllers\Reports\DuesExportController;
+use App\Http\Controllers\Settlements\StatementPrintController;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\SignOutIdleSessions;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -124,6 +125,8 @@ Route::middleware(['auth', 'verified'])->prefix('settlements')->name('settlement
     Volt::route('settings', 'settlements.settings')->middleware('permission:settlements.view')->name('settings');
     Volt::route('/', 'settlements.statements')->middleware('permission:settlements.view')->name('statements');
     Volt::route('statements/{settlement}', 'settlements.statement')->middleware('permission:settlements.view')->whereNumber('settlement')->name('statement');
+    Route::get('statements/{settlement}/print', StatementPrintController::class)->middleware('permission:settlements.view|settlements.view_own')->whereNumber('settlement')->name('print');
+    Volt::route('mine', 'settlements.mine')->middleware('permission:settlements.view_own')->name('mine');
     Volt::route('plans', 'settlements.plans')->middleware('permission:settlements.view')->name('plans');
     Volt::route('plans/{doctor}', 'settlements.plan')->middleware('permission:settlements.view')->whereNumber('doctor')->name('plan');
 });

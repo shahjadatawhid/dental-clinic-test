@@ -71,7 +71,7 @@ function urlFor(Route $route): string
         'voucher' => fn () => PaymentVoucher::factory()->create()->id,
         'batch' => fn () => ImportBatch::query()->create(['importer' => 'patients', 'file_name' => 'list.csv'])->id,
         'importer' => fn () => 'patients',
-        'settlement' => fn () => Settlement::query()->forceCreate(['settlement_no' => 'ST-TEST-1', 'doctor_id' => Doctor::factory()->create()->id, 'period_start' => '2025-01-01', 'period_end' => '2025-01-31'])->id,
+        'settlement' => fn () => Settlement::query()->forceCreate(['settlement_no' => 'ST-TEST-'.uniqid(), 'doctor_id' => Doctor::factory()->create()->id, 'period_start' => '2025-01-01', 'period_end' => '2025-01-31'])->id,
     ];
 
     $params = [];

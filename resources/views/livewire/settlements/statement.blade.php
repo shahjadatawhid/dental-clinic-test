@@ -141,6 +141,7 @@ new #[Title('Settlement statement')] class extends Component {
             @if ($canEdit)
                 <flux:button size="sm" icon="arrow-path" wire:click="recalculate">{{ __('Work out again') }}</flux:button>
             @endif
+            <flux:button size="sm" icon="printer" :href="route('settlements.print', $s)" target="_blank">{{ __('Print') }}</flux:button>
             <flux:button size="sm" variant="ghost" icon="arrow-left" :href="route('settlements.statements')" wire:navigate>{{ __('All statements') }}</flux:button>
         </div>
     </div>
