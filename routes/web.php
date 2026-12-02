@@ -117,6 +117,7 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
     Volt::route('labs', 'reports.labs')->middleware('permission:lab.view')->name('labs');
     Volt::route('stock', 'reports.stock')->middleware('permission:inventory.view')->name('stock');
     Volt::route('before-go-live', 'reports.history')->middleware('permission:reports.finance')->name('history');
+    Volt::route('settlements', 'reports.settlements')->middleware('permission:settlements.view')->name('settlements');
     Route::get('collection/export', CollectionExportController::class)->middleware('permission:reports.export')->name('collection.export');
 });
 
