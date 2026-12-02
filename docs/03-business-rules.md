@@ -77,9 +77,9 @@ Status legend: ✅ agreed (from plan / owner explanation) · 🟡 proposed defau
 | ~~Q1~~ | ✅ Answered 2026-11-22: keep the old style as `FD-MM-YY-NNNNNN`, counter never restarts | M03 |
 | Q2 | RV/PV prefix format and yearly reset? | M07, M08 |
 | Q3 | Discount limit before manager approval? Who approves write-offs? | M07 |
-| Q4 | Which revenue counts for doctor settlement (which procedures, consultation fee?) | M10 |
-| Q5 | Commission % / fixed amounts per doctor; settlement period? | M10 |
-| Q6 | Are lab costs shared with doctor? Under what agreement? | M10, M11 |
+| ~~Q4~~ | ✅ 2026-12-02: each clinic chooses per plan (collected or billed; which procedures/categories) — see M10 | M10 |
+| ~~Q5~~ | ✅ 2026-12-02: per-doctor plans (percent, fixed per visit/procedure/period, minimum) with presets; period is a clinic setting | M10 |
+| ~~Q6~~ | ✅ 2026-12-02: per plan — lab, materials, payment charges and shared clinic costs each borne shared / by doctor / by clinic | M10, M11 |
 | Q7 | Accounting period cutoff (calendar month? custom date?) | M09 |
 | Q8 | Who can edit/void after daily close? After monthly close? | M09 |
 | Q9 | Which clinical/financial info can each role see? (review [04-roles-permissions.md](04-roles-permissions.md)) | M01 |

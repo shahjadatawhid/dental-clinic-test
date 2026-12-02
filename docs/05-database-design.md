@@ -118,10 +118,11 @@ Implemented (phase 1): `BalanceService::refreshInvoice()` (per bill) and `forPat
 
 | Table | Key columns |
 |-------|-------------|
-| `settlement_plans` | doctor_id, name, effective_from, effective_to, deduct_lab_cost bool, notes, approved_by |
-| `settlement_plan_components` | plan_id, type (percent_collection/fixed_per_visit/fixed_per_procedure/fixed_periodic), procedure_id nullable, rate, amount |
-| `settlements` | doctor_id, plan_id, period_start, period_end, gross_eligible_collection, computed_amount, adjustments, final_amount, status (draft/reviewed/approved/paid/void), approved_by, payment_voucher_id |
-| `settlement_lines` | settlement_id, source (receipt allocation / visit / fixed), reference ids, base_amount, rate, amount |
+| `settlement_plans` | doctor_id, effective_from, effective_to nullable, preset, basis (collected/billed), category scope (all/only/except) + categories json, deductions json (lab / materials / charges / shared_costs → shared / doctor / clinic), minimum_amount, notes, userstamps — one row per version |
+| `settlement_plan_rules` | plan_id, type (percent / per_visit / per_procedure / per_period), category nullable, procedure_id nullable, rate (percent), amount |
+| `settlement_shared_costs` | name, amount, per (week/month), split (equal/by_income), is_active, userstamps |
+| `settlements` | settlement_no UQ, doctor_id, period_start, period_end, income, deductions, share, adjustments, payable, clinic_part, status (draft/approved/paid/void), approved_by/at, payment_voucher_id, void_reason, userstamps |
+| `settlement_lines` | settlement_id, section (income/deduction/share/adjustment), source morph (invoice item, refund, lab order, stock movement, shared cost, visit…), occurred_on, description, base, rate, amount, plan_id |
 
 ## M11 Lab
 

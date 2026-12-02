@@ -168,18 +168,19 @@ Work top to bottom. A task is **done** when code + test (where noted 🧪) are m
 - [x] **M09-06** (M) accounting_periods: define, close, reopen with reason 🧪 · _M09-04_
 - [x] **M09-07** (S) Extend `ClosedPeriodGuard` to periods 🧪 · _M09-06_
 
-### M10 Settlements (Q4–Q6 decided 2026-12-02: configurable rules + presets; redesign doc after M14)
-- [ ] **M10-01** (M) Plans + components migrations; plan form with effective dates · _M02-02_
-- [ ] **M10-02** (L) `SettlementCalculator` 🧪 with clinic's hand-calculated examples · _M10-01, M07-13_
-- [ ] **M10-03** (M) Generate statement screen; lines; adjustments · _M10-02_
-- [ ] **M10-04** (M) Review → approve → paid (creates PV) → void 🧪 · _M10-03, M08-03_
-- [ ] **M10-05** (S) Statement print; doctor "My settlements" · _M10-04_
+### M10 Settlements (configurable per clinic — see M10 doc)
+- [ ] **M10-01** (M) Settlement settings: default period + week start, payment charge % per method, shared clinic costs · _M01-07_
+- [ ] **M10-02** (M) Plans: `settlement_plans` (versions with effective dates) + `settlement_plan_rules`; presets; plan screen 🧪 · _M10-01_
+- [ ] **M10-03** (L) `SettlementCalculator`: income basis (collected pro-rata / billed), eligible procedures, refunds, deductions (lab, materials, charges, shared costs) by bearer, shares, minimum, lines 🧪 hand-worked examples per preset · _M10-02_
+- [ ] **M10-04** (M) Statements: generate (one doctor or all) as draft, lines, adjustments, recalculate, no overlaps · _M10-03_
+- [ ] **M10-05** (M) Approve → pay (voucher) → void 🧪 · _M10-04, M08-03_
+- [ ] **M10-06** (S) Statement print; doctor "My settlements" (clinic setting) · _M10-05_
 
 ### M13 Finance reports
 - [x] **M13-05** (M) Income by doctor / procedure / method · _M07-04_
 - [x] **M13-06** (M) Expenses by category/payee; income vs expense summary · _M08-03_
 - [x] **M13-07** (S) Discounts/refunds/write-offs/voids report · _M07-14_
-- [ ] **M13-08** (S) Settlement summary report · _M10-04_
+- [ ] **M13-08** (S) Settlement summary report · _M10-05_
 - [x] **M13-09** (S) Reconciliation test: reports == daily closing totals 🧪 · _M13-06_
 - [ ] **P3-01** (M) Accountant checks a sample month; fix differences
 
