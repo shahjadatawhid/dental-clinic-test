@@ -76,4 +76,12 @@ class PayeeImporter extends Importer
 
         return null;
     }
+
+    public function examples(): array
+    {
+        return [
+            ['name' => 'Dhaka Dental Supply', 'type' => 'Supplier', 'phone' => '01711000050'],
+            ['name' => 'Electricity office', 'type' => 'Utility'],
+        ];
+    }
 }

@@ -68,4 +68,12 @@ class IncomeHistoryImporter extends HistoryImporter
             'description' => $values['description'],
         ];
     }
+
+    public function examples(): array
+    {
+        return [
+            ['occurred_on' => '16/02/2024', 'amount' => '1200', 'doctor_id' => 'Dr. Ayesha Rahman', 'patient_ref' => 'P-0001', 'patient_name' => 'Rahim Uddin', 'account' => 'Scaling', 'method' => 'Cash', 'voucher_no' => '1'],
+            ['occurred_on' => '17/02/2024', 'amount' => '500', 'doctor_id' => 'Dr. Kamal Hossain', 'patient_name' => 'Karima Begum', 'method' => 'bKash', 'voucher_no' => '2'],
+        ];
+    }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Expenses\ExpenseExportController;
 use App\Http\Controllers\Expenses\VoucherBillController;
 use App\Http\Controllers\Expenses\VoucherPrintController;
 use App\Http\Controllers\Imports\ImportErrorFileController;
+use App\Http\Controllers\Imports\ImportSampleController;
 use App\Http\Controllers\Prescriptions\PrescriptionPrintController;
 use App\Http\Controllers\Prescriptions\SharedPrescriptionController;
 use App\Http\Controllers\Reports\CollectionExportController;
@@ -122,6 +123,7 @@ Route::middleware(['auth', 'verified'])->prefix('reports')->name('reports.')->gr
 Route::middleware(['auth', 'verified'])->group(function () {
     Volt::route('imports', 'imports.index')->middleware('permission:imports.view')->name('imports.index');
     Volt::route('imports/{batch}', 'imports.show')->middleware('permission:imports.view')->whereNumber('batch')->name('imports.show');
+    Route::get('imports/samples/{importer}', ImportSampleController::class)->middleware('permission:imports.run')->where('importer', '[a-z-]+')->name('imports.sample');
     Route::get('imports/{batch}/errors', ImportErrorFileController::class)->middleware('permission:imports.view')->whereNumber('batch')->name('imports.errors');
 });
 

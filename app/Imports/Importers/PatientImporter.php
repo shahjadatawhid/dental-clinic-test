@@ -162,4 +162,12 @@ class PatientImporter extends Importer
 
         return PatientRules::clean($input);
     }
+
+    public function examples(): array
+    {
+        return [
+            ['full_name' => 'Rahim Uddin', 'legacy_code' => 'P-0001', 'phone' => '01711000001', 'gender' => 'Male', 'age_years' => '34', 'address' => 'Mohammadpur, Dhaka', 'occupation' => 'Business', 'registered_on' => '08/09/2022'],
+            ['full_name' => 'Karima Begum', 'legacy_code' => 'P-0002', 'phone' => '01811000002', 'gender' => 'Female', 'date_of_birth' => '15/03/1995', 'address' => 'Dhanmondi, Dhaka', 'registered_on' => '10/09/2022', 'notes' => 'Prefers evening appointments'],
+        ];
+    }
 }

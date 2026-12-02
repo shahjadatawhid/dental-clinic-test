@@ -69,6 +69,7 @@ function urlFor(Route $route): string
         'prescription' => fn () => Prescription::factory()->create()->id,
         'voucher' => fn () => PaymentVoucher::factory()->create()->id,
         'batch' => fn () => ImportBatch::query()->create(['importer' => 'patients', 'file_name' => 'list.csv'])->id,
+        'importer' => fn () => 'patients',
     ];
 
     $params = [];

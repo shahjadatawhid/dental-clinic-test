@@ -141,4 +141,12 @@ class StaffImporter extends Importer
             'is_active' => true,
         ];
     }
+
+    public function examples(): array
+    {
+        return [
+            ['full_name' => 'Lima Akter', 'phone' => '01711000030', 'gender' => 'Female', 'designation' => 'Receptionist', 'joined_on' => '01/03/2024'],
+            ['full_name' => 'Babul Mia', 'phone' => '01911000031', 'gender' => 'Male', 'designation' => 'Dental assistant', 'joined_on' => '15/06/2023'],
+        ];
+    }
 }

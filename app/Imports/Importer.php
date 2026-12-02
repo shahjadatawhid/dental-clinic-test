@@ -127,6 +127,17 @@ abstract class Importer
         return null;
     }
 
+    /**
+     * Made-up rows for the sample file a clinic can download and fill in (M14-10): field
+     * key => cell text, written the way staff would type it. Fields left out stay blank.
+     *
+     * @return list<array<string, string>>
+     */
+    public function examples(): array
+    {
+        return [];
+    }
+
     public function allows(User $user): bool
     {
         return $user->can('imports.run') && $user->can($this->permission());

@@ -134,4 +134,12 @@ class StockItemImporter extends Importer
 
         return null;
     }
+
+    public function examples(): array
+    {
+        return [
+            ['name' => 'Nitrile gloves (M)', 'category' => 'ppe', 'unit' => 'box', 'opening_qty' => '20', 'unit_cost' => '450', 'reorder_level' => '10'],
+            ['name' => 'Lidocaine 2% cartridge', 'category' => 'anaesthetic', 'unit' => 'cartridge', 'track_expiry' => 'yes', 'opening_qty' => '50', 'unit_cost' => '35', 'expiry_on' => '30/06/2027'],
+        ];
+    }
 }

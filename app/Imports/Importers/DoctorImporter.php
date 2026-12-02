@@ -129,4 +129,12 @@ class DoctorImporter extends StaffImporter
             'is_bookable' => true,
         ]];
     }
+
+    public function examples(): array
+    {
+        return [
+            ['full_name' => 'Dr. Ayesha Rahman', 'phone' => '01711000020', 'gender' => 'Female', 'registration_no' => 'A-12345', 'specialty' => 'Orthodontics', 'qualifications' => 'BDS, FCPS'],
+            ['full_name' => 'Dr. Kamal Hossain', 'registration_no' => 'A-23456', 'specialty' => 'Endodontics', 'qualifications' => 'BDS, MS'],
+        ];
+    }
 }

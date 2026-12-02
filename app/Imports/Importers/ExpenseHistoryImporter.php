@@ -63,4 +63,12 @@ class ExpenseHistoryImporter extends HistoryImporter
             'description' => $values['description'],
         ];
     }
+
+    public function examples(): array
+    {
+        return [
+            ['occurred_on' => '16/02/2024', 'amount' => '700', 'expense_category_id' => 'Lab bill', 'payee' => 'Smile Dental Lab', 'patient_name' => 'Rahim Uddin', 'voucher_no' => '1'],
+            ['occurred_on' => '29/02/2024', 'amount' => '25000', 'expense_category_id' => 'Rent', 'payee' => 'Landlord', 'description' => 'Rent for February'],
+        ];
+    }
 }

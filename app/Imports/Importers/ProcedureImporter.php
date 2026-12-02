@@ -116,4 +116,12 @@ class ProcedureImporter extends Importer
 
         return $code;
     }
+
+    public function examples(): array
+    {
+        return [
+            ['name' => 'Scaling and polishing', 'default_price' => '1500', 'category' => 'Preventive', 'code' => 'SCALE'],
+            ['name' => 'Root canal - molar', 'default_price' => '8000', 'category' => 'Endodontic', 'is_tooth_specific' => 'yes'],
+        ];
+    }
 }

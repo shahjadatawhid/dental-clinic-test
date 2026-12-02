@@ -91,4 +91,12 @@ class MedicineImporter extends Importer
 
         return null;
     }
+
+    public function examples(): array
+    {
+        return [
+            ['generic_name' => 'Amoxicillin', 'form' => 'Cap', 'strength' => '500 mg', 'route' => 'Oral'],
+            ['generic_name' => 'Chlorhexidine gluconate', 'form' => 'Mouthwash', 'strength' => '0.2%', 'route' => 'Rinse'],
+        ];
+    }
 }

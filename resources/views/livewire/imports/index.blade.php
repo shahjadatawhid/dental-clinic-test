@@ -81,8 +81,11 @@ new #[Title('Import data')] class extends Component {
                     <flux:card class="flex flex-col gap-2">
                         <flux:heading>{{ $imp->label() }}</flux:heading>
                         <flux:text class="grow text-sm">{{ $imp->description() }}</flux:text>
-                        <div>
+                        <div class="flex flex-wrap items-center gap-3">
                             <flux:button size="sm" icon="arrow-up-tray" wire:click="start('{{ $key }}')">{{ __('Import') }}</flux:button>
+                            @if ($imp->examples() !== [])
+                                <flux:link :href="route('imports.sample', $key)" class="text-sm">{{ __('Download a sample') }}</flux:link>
+                            @endif
                         </div>
                     </flux:card>
                 @endforeach

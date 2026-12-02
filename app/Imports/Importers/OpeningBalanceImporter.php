@@ -141,4 +141,12 @@ class OpeningBalanceImporter extends Importer
     {
         return (string) ($values['as_of'] ?? today()->toDateString());
     }
+
+    public function examples(): array
+    {
+        return [
+            ['amount' => '2500', 'patient_ref' => 'P-0001', 'patient_name' => 'Rahim Uddin', 'as_of' => '30/11/2026', 'source_ref' => 'Ledger p. 41'],
+            ['amount' => '800', 'phone' => '01811000002', 'patient_name' => 'Karima Begum', 'as_of' => '30/11/2026'],
+        ];
+    }
 }

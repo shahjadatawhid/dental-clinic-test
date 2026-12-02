@@ -74,4 +74,11 @@ class LabImporter extends Importer
 
         return null;
     }
+
+    public function examples(): array
+    {
+        return [
+            ['name' => 'Smile Dental Lab', 'contact_person' => 'Karim', 'phone' => '01711000040', 'address' => 'Green Road, Dhaka'],
+        ];
+    }
 }
