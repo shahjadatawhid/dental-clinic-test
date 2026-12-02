@@ -67,7 +67,7 @@ class SettlementCalculator
     }
 
     /**
-     * @param  list<Line>  $lines
+     * @param  list<array{section: string, bearer: string|null, amount: int}>  $lines  calculated lines, or a statement's stored lines
      * @return array{income: string, deductions_shared: string, deductions_doctor: string, share: string, payable: string, clinic_part: string}
      */
     public static function totals(array $lines): array

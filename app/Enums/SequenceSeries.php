@@ -17,6 +17,7 @@ enum SequenceSeries: string
     case Purchase = 'purchase';
     case Prescription = 'prescription';
     case OpeningBalance = 'opening_balance';
+    case Settlement = 'settlement';
 
     /** @return array{prefix: string, format: string, padding: int, reset_yearly: bool} */
     public function defaults(): array
@@ -32,6 +33,7 @@ enum SequenceSeries: string
             self::Purchase => ['prefix' => 'PO', 'format' => '{prefix}-{year}-{number}', 'padding' => 5, 'reset_yearly' => false],
             self::Prescription => ['prefix' => 'RX', 'format' => '{prefix}-{year}-{number}', 'padding' => 6, 'reset_yearly' => false],
             self::OpeningBalance => ['prefix' => 'OB', 'format' => '{prefix}-{year}-{number}', 'padding' => 6, 'reset_yearly' => false],
+            self::Settlement => ['prefix' => 'ST', 'format' => '{prefix}-{year}-{number}', 'padding' => 5, 'reset_yearly' => false],
         };
     }
 
@@ -46,6 +48,7 @@ enum SequenceSeries: string
             self::Purchase => __('Purchase order'),
             self::Prescription => __('Prescription'),
             self::OpeningBalance => __('Opening balance (old dues)'),
+            self::Settlement => __('Doctor settlement statement'),
         };
     }
 }

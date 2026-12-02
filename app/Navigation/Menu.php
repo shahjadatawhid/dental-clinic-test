@@ -84,6 +84,7 @@ final class Menu
             [
                 'heading' => 'Doctor settlements',
                 'items' => [
+                    new MenuItem('Statements', 'calculator', 'settlements.statements', 'settlements.statement*', ['settlements.view']),
                     new MenuItem('Settlement plans', 'document-text', 'settlements.plans', 'settlements.plan*', ['settlements.view']),
                     new MenuItem('Settlement settings', 'adjustments-horizontal', 'settlements.settings', 'settlements.settings', ['settlements.view']),
                 ],
