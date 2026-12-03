@@ -81,6 +81,17 @@ new class extends Component {
             ? __(':name has been updated.', ['name' => $saved->full_name])
             : __(':name has been added.', ['name' => $saved->full_name]));
 
+        // A doctor who stops working or stops taking bookings may still have patients booked
+        // (found in testing phase 3): list them so reception can call and rebook.
+        if ($saved->doctor !== null && (! $saved->is_active || ! $saved->doctor->is_bookable)) {
+            $affected = app(\App\Services\AffectedAppointments::class)
+                ->forDoctor($saved->doctor->id, now(), now()->addYear())
+                ->map(fn ($a) => \App\Services\AffectedAppointments::describe($a))->all();
+            if ($affected !== []) {
+                session()->flash('affected', $affected);
+            }
+        }
+
         $this->redirectRoute('staff.index', navigate: true);
     }
 

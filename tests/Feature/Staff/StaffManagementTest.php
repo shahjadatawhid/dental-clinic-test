@@ -3,6 +3,7 @@
 use App\Actions\Staff\SaveStaff;
 use App\Enums\RoleName;
 use App\Enums\StaffType;
+use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\Staff;
 use App\Models\User;
@@ -220,3 +221,14 @@ it('normalises Bangladeshi mobile numbers', function (?string $input, ?string $e
     ['', null],
     [null, null],
 ]);
+
+it('lists a doctor\'s booked patients when the doctor stops working (found in testing phase 3)', function () {
+    $this->actingAs($this->manager);
+    $doctor = Doctor::factory()->create();
+    $booked = Appointment::factory()->at(now()->addDays(3)->setTime(10, 0)->toDateTimeString())->create(['doctor_id' => $doctor->id]);
+
+    Volt::test('staff.form', ['staff' => $doctor->staff])->set('form.is_active', false)->call('save')->assertHasNoErrors();
+
+    $this->get(route('staff.index'))->assertOk()
+        ->assertSee('still has 1 patient booked')->assertSee($booked->displayName());
+});

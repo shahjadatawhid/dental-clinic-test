@@ -66,6 +66,18 @@ new #[Title('Staff')] class extends Component {
     @if (session('status'))
         <flux:callout variant="success" icon="check-circle" :heading="session('status')" />
     @endif
+    @if (session('affected'))
+        <flux:callout variant="warning" icon="exclamation-triangle">
+            <flux:callout.heading>{{ trans_choice('{1}This doctor still has :count patient booked — please call to rebook with another doctor.|[2,*]This doctor still has :count patients booked — please call them to rebook with another doctor.', count(session('affected')), ['count' => count(session('affected'))]) }}</flux:callout.heading>
+            <flux:callout.text>
+                <ul class="list-disc pl-5">
+                    @foreach (session('affected') as $line)
+                        <li>{{ $line }}</li>
+                    @endforeach
+                </ul>
+            </flux:callout.text>
+        </flux:callout>
+    @endif
 
     <div class="grid gap-3 sm:grid-cols-3">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search name, phone, specialty, BMDC no.')" />
