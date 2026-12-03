@@ -55,7 +55,7 @@
 প্রতিটা অ্যাকাউন্ট দিয়ে একবার করে।
 
 - [ ] **1.1** লগইন পেজে ভুল পাসওয়ার্ড দিন → লগইন হয় না, পরিষ্কার ভুলের বার্তা দেখায়।
-- [ ] **1.2** সঠিক পাসওয়ার্ডে লগইন → Dashboard খোলে, উপরে নিজের নাম আর রোল দেখা যায়।
+- [ ] **1.2** সঠিক পাসওয়ার্ডে লগইন → Dashboard খোলে, নিচে বাঁয়ে নিজের নাম আর ইমেইল দেখা যায়।
 - [ ] **1.3** বাঁ পাশের মেনু রোলের সাথে মেলে (নিচের টেবিল দেখুন)। যে কাজের অনুমতি নেই, তার মেনু দেখা যায় না।
 - [ ] **1.4** Dashboard রোল অনুযায়ী আলাদা: রিসেপশনে আজকের কিউ আর আদায়, ডাক্তারের নিজের কিউ, স্টকের সতর্কতা ইত্যাদি।
 - [ ] **1.5** Settings → Profile: নাম বদলে সেভ → উপরের নাম বদলায়।
@@ -64,13 +64,26 @@
 - [ ] **1.8** উপরের সার্চে রোগীর নাম, ফোন বা কোড লিখুন → মিল খোঁজে (শুধু যাদের রোগী দেখার অনুমতি আছে)।
 - [ ] **1.9** অনুমতি নেই এমন একটা পেজের লিংক সরাসরি ঠিকানার বারে লিখুন (যেমন Receptionist দিয়ে `/admin/users`) → "403 / অনুমতি নেই" পেজ আসে, সেখান থেকে ফেরার উপায় আছে।
 - [ ] **1.10** Log out → লগইন পেজে ফেরে। Back চাপলে ভেতরের পেজ আর দেখা যায় না।
+- [ ] **1.11a** ৫ বার ভুল পাসওয়ার্ড দিলে কিছুক্ষণের জন্য লগইন আটকে যায়।
 - [ ] **1.11** লগইন করে কিছু না করে ৩০ মিনিট রেখে দিন (Clinic settings-এ সময় কমিয়ে নিলে দ্রুত হবে) → নিজে থেকে লগআউট হয়।
 - [ ] **1.12** Forgot password লিংক কাজ করে (লোকালে ইমেইল লগ ফাইলে যায়, এটুকু দেখলেই হবে)।
 
-**কোন রোল কোন মেনু দেখবে (প্রত্যাশিত)**
+**কোন রোল কোন মেনু দেখবে** (অ্যাপ থেকে মিলিয়ে নেওয়া, ফেজ 1-এ যাচাই করা)
 
-| মেনু | Admin | Owner | Manager | Reception | Doctor | Accountant | Lab | Inventory |
-|---|---|---|---|---|---|---|---|---|
+| রোল | মেনু |
+|---|---|
+| System admin | Dashboard · Staff, Rooms & chairs, Doctor schedules, Clinic holidays · Users, Roles & permissions, Clinic settings, Audit history |
+| Owner | প্রায় সব মেনু, শুধু দেখার জন্য: Front desk (Today's queue, My queue, Appointments, Waitlist, Patients) · Bills, Dues, Daily closing, Accounting periods · Expenses · সব Reports · Procedures, Medicines · Statements, Settlement plans, Settlement settings · Lab orders, Lab bills due, Labs · Stock, Purchases, Alerts · Staff ও Schedules · Users, Roles, Clinic settings, Audit, Import data। (Refunds, Possible duplicates নেই) |
+| Manager | Front desk (+ Possible duplicates) · Bills, Dues, Refunds & write-offs, Daily closing · Expenses · সব Reports · Procedures, Medicines · Doctor settlements (দেখা) · Lab orders, Labs · Stock, Purchases, Alerts · Staff ও Schedules · Audit history, Import data |
+| Receptionist | Today's queue, My queue, Appointments, Waitlist, Patients · Bills, Dues, Refunds & write-offs, Daily closing · Reports: Collection, Appointments, Follow-ups, Lab · Procedures · Lab orders, Labs · Staff ও Schedules (দেখা) |
+| Doctor | My queue, Appointments, Patients · Lab report · Procedures, Medicines · My settlements · Lab orders, Labs · Doctor schedules, Clinic holidays |
+| Accountant | Patients · Bills, Dues, Refunds & write-offs, Daily closing, Accounting periods · Expenses · সব Reports · Procedures · Statements, Settlement plans, Settlement settings · Lab orders, Lab bills due, Labs · Stock, Purchases, Alerts · Audit history, Import data |
+| Lab coordinator | Patients (শুধু নাম আর কোড) · Lab report · Lab orders, Labs |
+| Inventory staff | Stock report · Stock, Purchases, Stock count, Alerts · Import data |
+
+"My queue": ডাক্তার নিজের কিউ দেখেন। ম্যানেজার, রিসেপশন আর ওনার সেখানে যেকোনো ডাক্তার বেছে তাঁর কিউ দেখেন।
+
+---|---|---|---|---|---|---|---|---|
 | Today's queue / Appointments / Waitlist | – | ✓ (Appointments) | ✓ | ✓ | My queue, Appointments | – | – | – |
 | Patients | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ (সীমিত) | – |
 | Possible duplicates | – | – | ✓ | – | – | – | – | – |
