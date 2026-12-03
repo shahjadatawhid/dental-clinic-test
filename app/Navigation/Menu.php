@@ -138,9 +138,14 @@ final class Menu
     public static function for(User $user): array
     {
         $visible = [];
+        $isDoctor = $user->isDoctor();
 
         foreach (self::sections() as $section) {
             $items = array_values(array_filter($section['items'], fn (MenuItem $item) => $item->visibleTo($user)));
+            // A doctor sees their own queue; anyone else picks a doctor there.
+            $items = array_map(fn (MenuItem $item) => $item->route === 'appointments.my-queue' && ! $isDoctor
+                ? new MenuItem('Doctor queues', $item->icon, $item->route, $item->active, $item->permissions)
+                : $item, $items);
 
             if ($items !== []) {
                 $visible[] = ['heading' => $section['heading'], 'items' => $items];

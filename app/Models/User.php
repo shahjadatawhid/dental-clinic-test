@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RoleName;
 use App\Models\Concerns\Auditable;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,6 +92,18 @@ class User extends Authenticatable // implements MustVerifyEmail
     public function staff(): HasOne
     {
         return $this->hasOne(Staff::class);
+    }
+
+    /** "Receptionist / cashier", or several roles joined — shown under the name in the menu. */
+    public function roleLabels(): string
+    {
+        return $this->roles->map(fn ($role) => RoleName::tryFrom($role->name)?->label() ?? $role->name)->implode(', ');
+    }
+
+    /** Whether this login belongs to a doctor (their staff profile has a doctor record). */
+    public function isDoctor(): bool
+    {
+        return $this->staff()->whereHas('doctor')->exists();
     }
 
     /**

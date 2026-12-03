@@ -112,7 +112,7 @@ new #[Title('My queue')] class extends Component {
 <div class="flex max-w-4xl flex-col gap-6 p-6" wire:poll.20s>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <flux:heading size="xl" level="1">{{ $doctorModel && $seesAll ? $doctorModel->staff->full_name : __('My queue') }}</flux:heading>
+            <flux:heading size="xl" level="1">{{ $doctorModel && $seesAll ? $doctorModel->staff->full_name : (auth()->user()->isDoctor() ? __('My queue') : __('Doctor queues')) }}</flux:heading>
             <flux:subheading>{{ now()->translatedFormat('l, j F') }} · {{ trans_choice(':count patient seen|:count patients seen', $doneCount, ['count' => $doneCount]) }}</flux:subheading>
         </div>
         @if ($seesAll)

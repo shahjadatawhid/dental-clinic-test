@@ -30,6 +30,9 @@
 
             <flux:spacer />
 
+            {{-- Who is signed in, by role: clinic computers are shared (test plan P1-a) --}}
+            <div class="hidden truncate px-2 text-xs text-zinc-500 lg:block" title="{{ auth()->user()->roleLabels() }}">{{ auth()->user()->roleLabels() }}</div>
+
             <!-- Desktop User Menu -->
             <flux:dropdown position="bottom" align="start">
                 <flux:profile
@@ -53,6 +56,7 @@
                                 <div class="grid flex-1 text-left text-sm leading-tight">
                                     <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
                                     <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate text-xs text-zinc-500">{{ auth()->user()->roleLabels() }}</span>
                                 </div>
                             </div>
                         </div>
@@ -103,6 +107,7 @@
                                 <div class="grid flex-1 text-left text-sm leading-tight">
                                     <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
                                     <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate text-xs text-zinc-500">{{ auth()->user()->roleLabels() }}</span>
                                 </div>
                             </div>
                         </div>
