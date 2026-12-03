@@ -30,7 +30,8 @@ class CreateUser
             ]);
 
             // Accounts created by an administrator are trusted; no email verification step.
-            $user->forceFill(['email_verified_at' => now()])->save();
+            // The administrator chose the password, so the person picks their own at first sign-in (P2-a).
+            $user->forceFill(['email_verified_at' => now(), 'must_change_password' => true])->save();
             $user->syncRoles($data['roles']);
 
             Audit::record('roles_changed', $user, 'Roles assigned', [

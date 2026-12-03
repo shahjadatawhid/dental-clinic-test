@@ -38,7 +38,7 @@ class UpdateUser
             ]);
         }
 
-        return DB::transaction(function () use ($user, $data) {
+        return DB::transaction(function () use ($actor, $user, $data) {
             $user->fill([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -48,6 +48,8 @@ class UpdateUser
             $passwordChanged = ! empty($data['password']);
             if ($passwordChanged) {
                 $user->password = $data['password'];
+                // Someone else set it: they choose their own at the next sign-in (P2-a).
+                $user->must_change_password = ! $user->is($actor);
             }
 
             $user->save();

@@ -27,11 +27,22 @@ new class extends Component {
             throw $e;
         }
 
-        Auth::user()->update([
+        $user = Auth::user();
+        $wasForced = $user->must_change_password;
+        $user->forceFill([
             'password' => Hash::make($validated['password']),
-        ]);
+            'must_change_password' => false,
+        ])->save();
 
         $this->reset('current_password', 'password', 'password_confirmation');
+
+        // After the first-sign-in change (P2-a), carry on into the app.
+        if ($wasForced) {
+            session()->flash('status', __('Your password is changed. Welcome!'));
+            $this->redirectRoute('dashboard', navigate: true);
+
+            return;
+        }
 
         $this->dispatch('password-updated');
     }
@@ -41,6 +52,11 @@ new class extends Component {
     @include('partials.settings-heading')
 
     <x-settings.layout heading="Update password" subheading="Ensure your account is using a long, random password to stay secure">
+        @if (auth()->user()->must_change_password)
+            <flux:callout variant="warning" icon="key" class="mt-6" :heading="__('Choose your own password before you continue.')">
+                <flux:callout.text>{{ __('The administrator set your current password. Enter it once more, then a new one only you know.') }}</flux:callout.text>
+            </flux:callout>
+        @endif
         <form wire:submit="updatePassword" class="mt-6 space-y-6">
             <flux:input
                 wire:model="current_password"

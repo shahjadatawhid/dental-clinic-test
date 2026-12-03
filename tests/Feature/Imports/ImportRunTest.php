@@ -56,7 +56,7 @@ it('imports every good row, fills in blanks and lists the rest', function () {
         ->and($batch->only(['processed_rows', 'created_count', 'updated_count', 'skipped_count', 'failed_count']))
         ->toBe(['processed_rows' => 8, 'created_count' => 3, 'updated_count' => 1, 'skipped_count' => 2, 'failed_count' => 2])
         ->and(Setting::query()->where('key', 'fake.P-2')->sole()->value['phone'])->toBe('01711000002')
-        ->and($batch->records()->pluck('action', 'row_number')->all())->toBe([3 => 'created', 4 => 'updated', 8 => 'created', 9 => 'created'])
+        ->and($batch->records()->orderBy('row_number')->pluck('action', 'row_number')->all())->toBe([3 => 'created', 4 => 'updated', 8 => 'created', 9 => 'created'])
         ->and($batch->records()->first()->record)->toBeInstanceOf(Setting::class)
         ->and(Activity::query()->where('log_name', 'import_batches')->where('event', 'imported')->exists())->toBeTrue();
 });

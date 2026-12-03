@@ -43,6 +43,10 @@ describe('2.A users', function () {
 
         auth()->logout();
         Volt::test('auth.login')->set('email', 'shirin@clinic.test')->set('password', 'Front-desk-2026')->call('login')->assertHasNoErrors();
+        // P2-a: first her own password, then the app.
+        $this->get(route('appointments.queue'))->assertRedirect(route('settings.password'));
+        Volt::test('settings.password')->set('current_password', 'Front-desk-2026')->set('password', 'shirin-own-2026')->set('password_confirmation', 'shirin-own-2026')
+            ->call('updatePassword')->assertHasNoErrors();
         $this->get(route('appointments.queue'))->assertOk();
     });
 
