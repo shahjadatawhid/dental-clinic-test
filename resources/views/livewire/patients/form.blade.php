@@ -59,10 +59,10 @@ new class extends Component {
         }
     }
 
-    public function updatedForm(mixed $value, string $key): void
+    public function updatedForm(mixed $value, ?string $key = null): void
     {
         // Changing what duplicates are matched on needs a new confirmation.
-        if (in_array($key, ['full_name', 'phone', 'alt_phone', 'date_of_birth', 'age_years'], true)) {
+        if ($key === null || in_array($key, ['full_name', 'phone', 'alt_phone', 'date_of_birth', 'age_years'], true)) {
             $this->confirmedDifferent = false;
         }
     }

@@ -143,7 +143,9 @@ new #[Title('Today\'s queue')] class extends Component {
         }
 
         $this->modal('walk-in')->close();
-        $this->notice = __(':name checked in as a walk-in — queue no. :no', ['name' => $a->displayName(), 'no' => $a->queue_no]);
+        $this->notice = $a->starts_at->gt(now()->addMinute())
+            ? __(':name checked in as a walk-in — queue no. :no. The doctor is busy; expected about :time.', ['name' => $a->displayName(), 'no' => $a->queue_no, 'time' => $a->starts_at->format('H:i')])
+            : __(':name checked in as a walk-in — queue no. :no', ['name' => $a->displayName(), 'no' => $a->queue_no]);
         $this->reset('walkIn', 'walkInQuestion');
     }
 

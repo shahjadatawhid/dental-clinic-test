@@ -99,12 +99,25 @@ describe('walk-ins', function () {
             ->and($a->queue_no)->toBe(1);
     });
 
-    it('registers a new patient on the way, and keeps nothing if the doctor is busy', function () {
+    it('waits for the doctor\'s next free time when they are busy now', function () {
+        booked('10:00'); // doctor busy until 10:30
+        booked('10:30');
+
+        $a = app(RegisterWalkIn::class)->handle(['patient_id' => Patient::factory()->create()->id, 'doctor_id' => $this->doctor->id, 'appointment_type_id' => $this->type->id]);
+
+        expect($a->starts_at->format('H:i'))->toBe('11:00')
+            ->and($a->status)->toBe(AppointmentStatus::Arrived)
+            ->and($a->queue_no)->toBe(1);
+    });
+
+    it('registers a new patient on the way, and keeps nothing if the doctor has no time left today', function () {
         $input = ['new_patient' => ['full_name' => 'Rahim Uddin', 'phone' => '01811000000'], 'doctor_id' => $this->doctor->id, 'appointment_type_id' => $this->type->id];
 
-        booked('10:00'); // doctor busy until 10:30
+        Carbon::setTestNow(Q_DAY.' 19:05');
+        booked('19:00');
+        booked('19:30'); // busy until 20:00, when the doctor stops
         $before = Patient::count();
-        expect(fn () => app(RegisterWalkIn::class)->handle($input))->toThrow(ValidationException::class);
+        expect(fn () => app(RegisterWalkIn::class)->handle($input))->toThrow(ValidationException::class, 'no free time left today');
         expect(Patient::count())->toBe($before);
 
         Carbon::setTestNow(Q_DAY.' 10:31');
