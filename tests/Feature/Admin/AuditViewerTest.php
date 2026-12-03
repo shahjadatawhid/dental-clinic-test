@@ -93,6 +93,11 @@ describe('privacy', function () {
         Volt::test('admin.audit.index')->assertSee('Secret clinical note');
     });
 
+    it('keeps expense history from those who may not see expenses (found in testing phase 2)', function () {
+        expect(AuditLogAccess::hiddenFor($this->admin))->toContain('payment_vouchers')->toContain('payees')
+            ->and(AuditLogAccess::hiddenFor(User::factory()->withRole(RoleName::Accountant)->create()))->not->toContain('payment_vouchers');
+    });
+
     it('only restricts logs with permissions that exist', function () {
         expect(array_diff(array_values(AuditLogAccess::RESTRICTED), Permissions::all()))->toBeEmpty();
     });

@@ -45,6 +45,9 @@ final class AuditLogAccess
         'refunds' => 'payments.view',
         'write_offs' => 'invoices.view',
         'opening_balances' => 'invoices.view',
+        // M08 expenses (what was paid, to whom) — found in testing phase 2
+        'payment_vouchers' => 'expenses.view',
+        'payees' => 'expenses.view',
         // M09 daily closing (cash counts, differences)
         'daily_closings' => 'closing.view',
         'accounting_periods' => 'periods.view',
