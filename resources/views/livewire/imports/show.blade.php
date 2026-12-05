@@ -194,6 +194,7 @@ new #[Title('Import')] class extends Component {
 
             return;
         }
+        $this->resetErrorBag('revertReason');
         $this->revertReason = '';
     }
 
