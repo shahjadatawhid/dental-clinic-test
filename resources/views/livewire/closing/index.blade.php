@@ -25,6 +25,9 @@ new #[Title('Daily closing')] class extends Component {
 
     public string $notes = '';
 
+    /** Cash kept in the drawer for the next day, as typed. */
+    public string $cashLeft = '';
+
     public function mount(): void
     {
         Gate::authorize('closing.view');
@@ -44,6 +47,9 @@ new #[Title('Daily closing')] class extends Component {
     {
         $this->counted = collect(PaymentMethod::cases())->mapWithKeys(fn ($m) => [$m->value => ''])->all();
         $this->notes = '';
+        // Most clinics keep the same float every night: start from what the day began with.
+        $opening = app(DaySummary::class)->openingCash(Carbon::parse($this->date));
+        $this->cashLeft = Money::toPaisa($opening) > 0 ? $opening : '';
     }
 
     public function closeDay(CloseDay $action): void
@@ -52,7 +58,7 @@ new #[Title('Daily closing')] class extends Component {
         $this->resetErrorBag();
 
         try {
-            $action->handle($this->date, $this->counted, $this->notes);
+            $action->handle($this->date, $this->counted, $this->notes, $this->cashLeft);
         } catch (ValidationException $e) {
             foreach ($e->errors() as $field => $messages) {
                 $this->addError($field, $messages[0]);
@@ -107,6 +113,10 @@ new #[Title('Daily closing')] class extends Component {
             'closing' => $closing,
             'rows' => $rows,
             'countedTotal' => Money::add(...$rows->pluck('counted')->all()),
+            // Cash counted minus what stays in the drawer: what goes to the owner or the bank.
+            'handOver' => $closing?->isClosed()
+                ? Money::fromPaisa(Money::toPaisa((string) ($closing->counted['cash'] ?? '0')) - Money::toPaisa((string) $closing->cash_left))
+                : Money::fromPaisa($paisa($this->counted['cash'] ?? '') - $paisa($this->cashLeft)),
             'differenceTotal' => Money::add(...$rows->pluck('difference')->all()),
             'canReopen' => Gate::allows('closing.reopen') && $closing?->isClosed(),
             'canClose' => Gate::allows('closing.create') && ! $closing?->isClosed() && ! $day->isFuture(),
@@ -189,18 +199,29 @@ new #[Title('Daily closing')] class extends Component {
                 {{ trans_choice(':count receipt|:count receipts', $summary['receipt_count'], ['count' => $summary['receipt_count']]) }}
                 @if ($summary['void_count'] > 0) · {{ trans_choice(':count void receipt not counted|:count void receipts not counted', $summary['void_count'], ['count' => $summary['void_count']]) }} @endif
             </flux:text>
-            @if (Money::toPaisa($summary['cash_out']) > 0)
+            @if (Money::toPaisa($summary['cash_out']) > 0 || Money::toPaisa($summary['opening_cash']) > 0)
                 <flux:text class="text-sm">
-                    {{ __('Cash: :in received − :out paid out on vouchers = :left expected in the drawer.', [
+                    {{ __(Money::toPaisa($summary['opening_cash']) > 0 ? 'Cash: :opening in the drawer at the start + :in received − :out paid out on vouchers = :left expected in the drawer.' : 'Cash: :in received − :out paid out on vouchers = :left expected in the drawer.', [
+                        'opening' => Money::format($summary['opening_cash']),
                         'in' => Money::format($summary['received']['cash']),
                         'out' => Money::format($summary['cash_out']),
                         'left' => Money::format($summary['expected']['cash']),
                     ]) }}
                 </flux:text>
             @endif
+            @if ($closing?->isClosed())
+                <flux:text class="text-sm">
+                    {{ __(':left left in the drawer for the next day · :away taken away.', ['left' => Money::format($closing->cash_left), 'away' => Money::format($handOver)]) }}
+                </flux:text>
+            @endif
         </flux:card>
 
         @if ($canClose)
+            <div class="flex flex-wrap items-end gap-4">
+                <flux:input wire:model.live.debounce.400ms="cashLeft" :label="__('Cash left in the drawer for tomorrow')" :description="__('Change for the next day. It becomes that day’s opening cash.')" inputmode="decimal" placeholder="0" class="max-w-64" />
+                <flux:text class="pb-2 text-sm">{{ __('Cash to take away: :amount', ['amount' => Money::format($handOver)]) }}</flux:text>
+            </div>
+            <flux:error name="cash_left" />
             <flux:textarea wire:model="notes" rows="2" :label="__('Note')" :description="__('Required when the count does not match.')" />
             <flux:button type="submit" variant="primary" icon="lock-closed" class="self-start">{{ __('Close :date', ['date' => $day->format('j M')]) }}</flux:button>
         @endif
@@ -259,6 +280,7 @@ new #[Title('Daily closing')] class extends Component {
                 <flux:table.column align="end">{{ __('Recorded') }}</flux:table.column>
                 <flux:table.column align="end">{{ __('Counted') }}</flux:table.column>
                 <flux:table.column align="end">{{ __('Difference') }}</flux:table.column>
+                <flux:table.column align="end">{{ __('Left in drawer') }}</flux:table.column>
                 <flux:table.column>{{ __('Closed by') }}</flux:table.column>
             </flux:table.columns>
             <flux:table.rows>
@@ -271,11 +293,12 @@ new #[Title('Daily closing')] class extends Component {
                         <flux:table.cell align="end">{{ Money::format($h->expected_total) }}</flux:table.cell>
                         <flux:table.cell align="end">{{ Money::format($h->counted_total) }}</flux:table.cell>
                         <flux:table.cell align="end" @class(['text-red-600' => Money::toPaisa($h->difference) < 0])>{{ Money::toPaisa($h->difference) === 0 ? '—' : Money::format($h->difference) }}</flux:table.cell>
+                        <flux:table.cell align="end">{{ Money::toPaisa($h->cash_left) === 0 ? '—' : Money::format($h->cash_left) }}</flux:table.cell>
                         <flux:table.cell>{{ $h->closer?->name }}</flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>
-                        <flux:table.cell colspan="5" class="text-center text-zinc-500">{{ __('No days closed yet.') }}</flux:table.cell>
+                        <flux:table.cell colspan="6" class="text-center text-zinc-500">{{ __('No days closed yet.') }}</flux:table.cell>
                     </flux:table.row>
                 @endforelse
             </flux:table.rows>

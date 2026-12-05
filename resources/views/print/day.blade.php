@@ -46,6 +46,18 @@
         </tbody>
     </table>
 
+    @if (Money::toPaisa($summary['opening_cash']) > 0 || Money::toPaisa($summary['cash_out']) > 0)
+        <p>{{ __(Money::toPaisa($summary['opening_cash']) > 0 ? 'Cash: :opening in the drawer at the start + :in received − :out paid out on vouchers = :left expected in the drawer.' : 'Cash: :in received − :out paid out on vouchers = :left expected in the drawer.', [
+            'opening' => Money::format($summary['opening_cash']), 'in' => Money::format($summary['received']['cash']),
+            'out' => Money::format($summary['cash_out']), 'left' => Money::format($summary['expected']['cash']),
+        ]) }}</p>
+    @endif
+    @if ($closing?->isClosed())
+        <p>{{ __(':left left in the drawer for the next day · :away taken away.', [
+            'left' => Money::format($closing->cash_left),
+            'away' => Money::format(Money::fromPaisa(Money::toPaisa((string) ($closing->counted['cash'] ?? '0')) - Money::toPaisa((string) $closing->cash_left))),
+        ]) }}</p>
+    @endif
     @if ($closing?->notes)
         <p><strong>{{ __('Note') }}:</strong> {{ $closing->notes }}</p>
     @endif

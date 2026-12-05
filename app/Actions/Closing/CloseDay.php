@@ -20,13 +20,20 @@ use Illuminate\Validation\ValidationException;
  * compares it with what was recorded (DaySummary). Any difference needs a note. Closing
  * locks money dated that day (ClosedPeriodGuard, M09-04) and links the day's receipts.
  * A reopened day is closed again the same way, on the same row.
+ *
+ * The cashier also says how much cash stays in the drawer for change: that is the next
+ * day's opening cash, and the rest is taken away. A day closed after a later one must
+ * leave what that later day started with.
  */
 class CloseDay
 {
     public function __construct(private DaySummary $summary) {}
 
-    /** @param  array<string, mixed>  $counted  method => amount as typed (blank = 0) */
-    public function handle(Carbon|string $day, array $counted, ?string $notes = null): DailyClosing
+    /**
+     * @param  array<string, mixed>  $counted  method => amount as typed (blank = 0)
+     * @param  string|null  $cashLeft  cash kept in the drawer for the next day (blank = none)
+     */
+    public function handle(Carbon|string $day, array $counted, ?string $notes = null, ?string $cashLeft = null): DailyClosing
     {
         $day = Carbon::parse($day)->startOfDay();
         if ($day->isFuture()) {
@@ -45,16 +52,31 @@ class CloseDay
             }
             $amounts[$method->value] = $amount;
         }
+        $raw = trim((string) $cashLeft);
+        $left = $raw === '' ? '0.00' : Money::normalize($raw);
+        if ($left === null || Money::toPaisa($left) < 0) {
+            $errors['cash_left'] = __('Enter an amount in taka, e.g. 2000.');
+        } elseif (isset($amounts[PaymentMethod::Cash->value]) && Money::toPaisa($left) > Money::toPaisa($amounts[PaymentMethod::Cash->value])) {
+            $errors['cash_left'] = __('You can\'t leave more cash than you counted (:amount).', ['amount' => Money::format($amounts[PaymentMethod::Cash->value])]);
+        }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
 
         ClosedPeriodGuard::assertPeriodOpen($day, 'date');
 
-        return DB::transaction(function () use ($day, $amounts, $notes) {
+        return DB::transaction(function () use ($day, $amounts, $notes, $left) {
             $closing = DailyClosing::query()->whereDate('closing_date', $day->toDateString())->lockForUpdate()->first();
             if ($closing?->isClosed()) {
                 throw ValidationException::withMessages(['date' => __(':date is already closed.', ['date' => $day->format('j M Y')])]);
+            }
+
+            $next = DailyClosing::query()->whereDate('closing_date', '>', $day->toDateString())->where('status', ClosingStatus::Closed->value)
+                ->orderBy('closing_date')->first();
+            if ($next !== null && Money::toPaisa($left) !== Money::toPaisa((string) $next->opening_cash)) {
+                throw ValidationException::withMessages(['cash_left' => __(':date is already closed and began with :amount in the drawer. Leave the same, or reopen that day too.', [
+                    'date' => $next->closing_date->format('j M Y'), 'amount' => Money::format($next->opening_cash),
+                ])]);
             }
 
             $summary = $this->summary->for($day);
@@ -75,6 +97,8 @@ class CloseDay
                 'counted_total' => $countedTotal,
                 'difference' => $difference,
                 'receipt_count' => $summary['receipt_count'],
+                'opening_cash' => $summary['opening_cash'],
+                'cash_left' => $left,
                 'notes' => $notes === '' ? null : mb_substr($notes, 0, 1000),
             ]);
             $closing->forceFill(['status' => ClosingStatus::Closed, 'closed_at' => now(), 'closed_by' => auth()->id()])->save();
@@ -85,6 +109,7 @@ class CloseDay
 
             Audit::record('day_closed', $closing, 'Day closed: '.$day->format('j M Y'), [
                 'expected_total' => $summary['expected_total'], 'counted_total' => $countedTotal, 'difference' => $difference,
+                'opening_cash' => $summary['opening_cash'], 'cash_left' => $left,
             ], reason: $notes === '' ? null : $notes);
 
             return $closing;

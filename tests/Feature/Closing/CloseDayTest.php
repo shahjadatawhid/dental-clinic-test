@@ -2,12 +2,14 @@
 
 use App\Actions\Billing\RecordPayment;
 use App\Actions\Closing\CloseDay;
+use App\Actions\Closing\ReopenDay;
 use App\Enums\ClosingStatus;
 use App\Enums\RoleName;
 use App\Models\DailyClosing;
 use App\Models\Patient;
 use App\Models\Receipt;
 use App\Models\User;
+use App\Services\DaySummary;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
@@ -129,5 +131,49 @@ describe('day-end print', function () {
 
     it('is linked from the closing screen', function () {
         Volt::test('closing.index')->assertSee(route('closing.print', '2026-11-30'));
+    });
+});
+
+describe('cash kept in the drawer overnight', function () {
+    it('starts the next day with what was left, and says how much was taken away', function () {
+        $this->close->handle('2026-11-30', ['cash' => '5500', 'bkash' => '1500'], null, '2,000');
+
+        Carbon::setTestNow('2026-12-01 20:00');
+        $patient = Patient::query()->firstOrFail();
+        app(RecordPayment::class)->handle($patient, ['methods' => [['method' => 'cash', 'amount' => '800']]]);
+
+        $day = app(DaySummary::class)->for(Carbon::parse('2026-12-01'));
+        expect($day['opening_cash'])->toBe('2000.00')
+            ->and($day['expected']['cash'])->toBe('2800.00')
+            ->and($day['received']['cash'])->toBe('800.00');
+
+        Volt::test('closing.index')->assertSet('cashLeft', '2000.00')
+            ->assertSee('৳2,000 in the drawer at the start + ৳800 received')
+            ->set('counted.cash', '2800')->set('cashLeft', '1500')->assertSee('Cash to take away: ৳1,300')
+            ->call('closeDay')->assertHasNoErrors()
+            ->assertSee('৳1,500 left in the drawer for the next day · ৳1,300 taken away.');
+
+        $closing = DailyClosing::query()->whereDate('closing_date', '2026-12-01')->sole();
+        expect($closing->opening_cash)->toBe('2000.00')->and($closing->cash_left)->toBe('1500.00')
+            ->and($closing->difference)->toBe('0.00');
+        $this->get(route('closing.print', '2026-12-01'))->assertSee('৳1,500 left in the drawer for the next day');
+    });
+
+    it('cannot leave more than was counted', function () {
+        expect(fn () => $this->close->handle('2026-11-30', ['cash' => '5500', 'bkash' => '1500'], null, '6000'))
+            ->toThrow(ValidationException::class, 'more cash than you counted');
+    });
+
+    it('keeps a closed later day right when an earlier day is closed again', function () {
+        $this->close->handle('2026-11-30', ['cash' => '5500', 'bkash' => '1500'], null, '2000');
+        Carbon::setTestNow('2026-12-01 20:00');
+        $this->close->handle('2026-12-01', ['cash' => '2000']);   // nothing happened; the float is all there
+
+        $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());
+        app(ReopenDay::class)->handle(DailyClosing::query()->whereDate('closing_date', '2026-11-30')->sole(), 'Recount the bKash');
+
+        expect(fn () => $this->close->handle('2026-11-30', ['cash' => '5500', 'bkash' => '1500'], null, '1000'))
+            ->toThrow(ValidationException::class, 'began with ৳2,000 in the drawer')
+            ->and($this->close->handle('2026-11-30', ['cash' => '5500', 'bkash' => '1500'], null, '2000')->isClosed())->toBeTrue();
     });
 });

@@ -22,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property array<string, string> $counted per payment method
  * @property string $expected_total
  * @property string $counted_total
+ * @property string $opening_cash cash in the drawer when the day began (left at the last closing)
+ * @property string $cash_left cash left in the drawer for the next day
  * @property string $difference counted − expected
  * @property int $receipt_count
  * @property string|null $notes
@@ -36,7 +38,7 @@ class DailyClosing extends Model
 {
     use Auditable, HasUserstamps;
 
-    protected $fillable = ['closing_date', 'expected', 'counted', 'expected_total', 'counted_total', 'difference', 'receipt_count', 'notes'];
+    protected $fillable = ['closing_date', 'expected', 'counted', 'expected_total', 'counted_total', 'difference', 'receipt_count', 'notes', 'opening_cash', 'cash_left'];
 
     protected function casts(): array
     {
@@ -48,6 +50,8 @@ class DailyClosing extends Model
             'expected_total' => 'decimal:2',
             'counted_total' => 'decimal:2',
             'difference' => 'decimal:2',
+            'opening_cash' => 'decimal:2',
+            'cash_left' => 'decimal:2',
             'receipt_count' => 'integer',
             'closed_at' => 'datetime',
             'reopened_at' => 'datetime',

@@ -204,9 +204,9 @@ new #[Title('Dashboard')] class extends Component {
                 @isset($collection)
                     <flux:card>
                         <flux:text class="text-sm">{{ __('Collected today') }}</flux:text>
-                        <div class="mt-1 text-3xl font-semibold">{{ Money::format($collection['expected_total']) }}</div>
+                        <div class="mt-1 text-3xl font-semibold">{{ Money::format(Money::add(...array_values($collection['received']))) }}</div>
                         <flux:text class="text-sm">
-                            {{ collect($collection['expected'])->filter(fn ($a) => $a !== '0.00')->map(fn ($a, $m) => \App\Enums\PaymentMethod::from($m)->label().' '.Money::format($a))->implode(' · ') ?: __('Nothing yet') }}
+                            {{ collect($collection['received'])->filter(fn ($a) => $a !== '0.00')->map(fn ($a, $m) => \App\Enums\PaymentMethod::from($m)->label().' '.Money::format($a))->implode(' · ') ?: __('Nothing yet') }}
                         </flux:text>
                     </flux:card>
                 @endisset

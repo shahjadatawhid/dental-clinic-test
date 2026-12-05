@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\ClosingStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentVoucherStatus;
 use App\Enums\ReceiptStatus;
+use App\Models\DailyClosing;
 use App\Models\PaymentVoucher;
 use App\Models\Receipt;
 use App\Models\ReceiptMethod;
@@ -15,7 +17,8 @@ use Illuminate\Support\Collection;
 /**
  * What the books say the day's money should be — the "expected" side of the daily
  * closing, per payment method:
- *   money on issued receipts dated that day (voided receipts listed, not counted)
+ *   cash left in the drawer at the last closing before the day (the opening cash),
+ *   plus money on issued receipts dated that day (voided receipts listed, not counted),
  *   minus cash paid out on payment vouchers paid that day (M08-06).
  * Vouchers paid by bKash, card or bank don't touch the cash drawer: they are listed with
  * the day's payments out but don't change what is counted.
@@ -32,6 +35,7 @@ class DaySummary
      *   receipts: Collection<int, Receipt>,
      *   received: array<string, string>,
      *   cash_out: string,
+     *   opening_cash: string,
      *   vouchers: Collection<int, PaymentVoucher>,
      * }
      */
@@ -63,18 +67,36 @@ class DaySummary
             ->whereDate('voucher_date', $date)
             ->orderBy('id')->get();
         $cashOut = Money::add('0.00', ...$vouchers->where('method', PaymentMethod::Cash)->pluck('amount')->map(fn ($a) => (string) $a)->all());
-        $expected[PaymentMethod::Cash->value] = Money::fromPaisa(Money::toPaisa($expected[PaymentMethod::Cash->value]) - Money::toPaisa($cashOut));
+        $opening = $this->openingCash($day);
+        $expected[PaymentMethod::Cash->value] = Money::fromPaisa(Money::toPaisa($opening) + Money::toPaisa($expected[PaymentMethod::Cash->value]) - Money::toPaisa($cashOut));
 
         return [
             'date' => $date,
             'expected' => $expected,
             'received' => $received,
             'cash_out' => $cashOut,
+            'opening_cash' => $opening,
             'vouchers' => $vouchers,
             'expected_total' => Money::add(...array_values($expected)),
             'receipt_count' => $issued->count(),
             'void_count' => $receipts->count() - $issued->count(),
             'receipts' => $receipts,
         ];
+    }
+
+    /**
+     * Cash in the drawer when the day began: what a closed day keeps on its row, else what
+     * was left at the last closed day before it (none yet: nothing).
+     */
+    public function openingCash(CarbonInterface $day): string
+    {
+        $own = DailyClosing::query()->whereDate('closing_date', $day->toDateString())->where('status', ClosingStatus::Closed->value)->value('opening_cash');
+        if ($own !== null) {
+            return Money::normalize((string) $own) ?? '0.00';
+        }
+        $left = DailyClosing::query()->whereDate('closing_date', '<', $day->toDateString())->where('status', ClosingStatus::Closed->value)
+            ->orderByDesc('closing_date')->value('cash_left');
+
+        return Money::normalize((string) ($left ?? '0')) ?? '0.00';
     }
 }
