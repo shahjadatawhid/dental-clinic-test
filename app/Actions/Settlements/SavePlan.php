@@ -2,7 +2,9 @@
 
 namespace App\Actions\Settlements;
 
+use App\Enums\SettlementStatus;
 use App\Models\Doctor;
+use App\Models\Settlement;
 use App\Models\SettlementPlan;
 use App\Models\User;
 use App\Settlements\Presets;
@@ -22,6 +24,8 @@ use Illuminate\Validation\ValidationException;
  *  - From the same date as the latest version: that version is corrected in place, unless a
  *    statement has used it (then start a new version instead).
  *  - From a date before the latest version: refused — versions never overlap.
+ *  - From a date inside a period an approved or paid statement already covers: refused, so a
+ *    settled period keeps the rules it was paid on (found in testing phase 9).
  *
  * Input: effective_from, preset?, basis, scope, scope_categories[], lab_cost, materials,
  * payment_charges, shared_costs, percent?, overrides[{category|procedure_id, rate}],
@@ -47,6 +51,11 @@ class SavePlan
 
             if ($latest !== null && $from->lt($latest->effective_from)) {
                 throw ValidationException::withMessages(['effective_from' => __('A plan from :date already exists. Start the change on or after that date.', ['date' => $latest->effective_from->format('j M Y')])]);
+            }
+            $settledTo = Settlement::query()->where('doctor_id', $doctor->id)
+                ->whereIn('status', [SettlementStatus::Approved->value, SettlementStatus::Paid->value])->max('period_end');
+            if ($settledTo !== null && $from->lte(Carbon::parse($settledTo))) {
+                throw ValidationException::withMessages(['effective_from' => __('Statements up to :date are approved or paid. Start the change after that date.', ['date' => Carbon::parse($settledTo)->format('j M Y')])]);
             }
             if ($latest !== null && $from->eq($latest->effective_from)) {
                 if (self::isUsed($latest)) {

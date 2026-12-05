@@ -4,6 +4,7 @@ use App\Actions\Settlements\SavePlan;
 use App\Enums\RoleName;
 use App\Models\Doctor;
 use App\Models\Procedure;
+use App\Models\Settlement;
 use App\Models\SettlementPlan;
 use App\Models\User;
 use App\Settlements\Presets;
@@ -81,6 +82,23 @@ it('refuses a change dated before the latest version', function () {
 
     $this->save->handle($this->doctor, ($this->preset)('commission', ['effective_from' => '2025-02-01']));
 })->throws(ValidationException::class, 'A plan from 1 Mar 2025 already exists');
+
+it('refuses a change inside a period that is already approved or paid', function () {
+    $this->save->handle($this->doctor, ($this->preset)('commission'));
+    $statement = Settlement::query()->forceCreate([
+        'settlement_no' => 'ST-2025-000001', 'doctor_id' => $this->doctor->id, 'period_start' => '2025-03-01', 'period_end' => '2025-03-31',
+        'status' => 'approved', 'income' => '0.00', 'deductions_shared' => '0.00', 'deductions_doctor' => '0.00', 'share' => '0.00',
+        'adjustments' => '0.00', 'payable' => '0.00', 'clinic_part' => '0.00',
+    ]);
+
+    expect(fn () => $this->save->handle($this->doctor, ($this->preset)('commission', ['effective_from' => '2025-03-15'])))
+        ->toThrow(ValidationException::class, 'Statements up to 31 Mar 2025 are approved or paid');
+    expect($this->save->handle($this->doctor, ($this->preset)('commission', ['effective_from' => '2025-04-01']))->effective_from->toDateString())->toBe('2025-04-01');
+
+    // A draft or a voided statement can still be worked out again, so it doesn't block.
+    $statement->forceFill(['status' => 'void'])->save();
+    expect($this->save->handle($this->doctor, ($this->preset)('commission', ['effective_from' => '2025-04-10']))->effective_from->toDateString())->toBe('2025-04-10');
+});
 
 it('refuses plans that make no sense', function (array $more, string $message) {
     expect(fn () => $this->save->handle($this->doctor, ($this->preset)('commission', $more)))->toThrow(ValidationException::class, $message);
