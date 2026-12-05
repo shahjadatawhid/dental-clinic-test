@@ -31,6 +31,7 @@ class DemoDataSeeder extends Seeder
             MedicineSeeder::class,       // M06-01 (generic names only)
             InventorySeeder::class,      // M12-01 (generic supplies, no stock yet)
             AppointmentSeeder::class,    // M04 (needs StaffSeeder + PatientSeeder)
+            PatientAlertSeeder::class,   // M05: medical alerts, some on patients booked for today and soon
             VisitSeeder::class,          // M05-05 (after appointments + procedures)
             DemoActivitySeeder::class,   // M07–M12, M10: two months of bills, payments, dues, lab, stock, costs, settlements
         ]);
