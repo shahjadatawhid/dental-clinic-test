@@ -27,6 +27,7 @@ new #[Title('Import data')] class extends Component {
 
     public function start(string $key): void
     {
+        Gate::authorize('imports.run');
         $this->importer = $key;
         $this->file = null;
         $this->resetErrorBag();
@@ -125,6 +126,7 @@ new #[Title('Import data')] class extends Component {
         </flux:table>
     </div>
 
+    @can('imports.run')
     <flux:modal name="upload" class="w-full max-w-lg">
         <form wire:submit="upload" class="flex flex-col gap-4">
             <div>
@@ -139,4 +141,5 @@ new #[Title('Import data')] class extends Component {
             </div>
         </form>
     </flux:modal>
+    @endcan
 </div>
