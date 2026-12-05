@@ -265,7 +265,7 @@ describe('4.D waitlist', function () {
 
 describe('4.E today\'s queue (on a Saturday evening)', function () {
     beforeEach(function () {
-        $this->travelTo(Carbon::parse('next saturday')->setTime(17, 40));
+        $this->travelTo(Carbon::parse('saturday')->setTime(17, 40));
     });
 
     it('4.19 lists today\'s appointments by time', function () {
