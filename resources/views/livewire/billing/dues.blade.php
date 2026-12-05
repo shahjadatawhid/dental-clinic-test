@@ -110,6 +110,9 @@ new #[Title('Dues')] class extends Component {
                     @endforeach
                     <flux:table.cell align="end" class="font-semibold">
                         {{ Money::format($row['due']) }}
+                        @if ($row['opening'] !== '0.00')
+                            <div class="text-xs font-normal text-amber-700 dark:text-amber-400">{{ __(':amount from old records', ['amount' => Money::format($row['opening'])]) }}</div>
+                        @endif
                         @if ($row['credit'] !== '0.00')
                             <div class="text-xs font-normal text-green-700">{{ __('advance :amount', ['amount' => Money::format($row['credit'])]) }}</div>
                         @endif

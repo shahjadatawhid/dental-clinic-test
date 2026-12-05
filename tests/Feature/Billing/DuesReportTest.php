@@ -104,6 +104,14 @@ describe('the dues page', function () {
             ->set('minAge', 0)->set('search', 'zzz')->assertSee('Nobody owes anything.');
     });
 
+    it('marks how much of a due came from the old records', function () {
+        $rows = collect($this->report->asOf(today())['rows'])->keyBy(fn ($r) => $r['patient']->full_name);
+        expect($rows['Kamal Uddin']['opening'])->toBe('3000.00')->and($rows['Nusrat Jahan']['opening'])->toBe('0.00');
+
+        Volt::test('billing.dues')->assertSeeInOrder(['Kamal Uddin', '৳3,500', '৳3,000 from old records', 'Nusrat Jahan'])
+            ->assertSee('from old records', false);
+    });
+
     it('opens the payment form for a patient', function () {
         Volt::test('billing.dues')->assertSee('Take payment');
     });

@@ -18,10 +18,11 @@ use Illuminate\Support\Carbon;
  * Who owes what, and for how long (M07-16). Each unpaid bill's balance goes into an age
  * bucket by its bill date: 0–30, 31–60, 61–90, over 90 days. Opening balances count too
  * (dated as owed in the old records). An advance the patient holds is shown beside the
- * due, not taken off it — staff decide whether to use it.
+ * due, not taken off it — staff decide whether to use it. How much of the due came from
+ * the old records (opening balances) is given separately, so the list can mark it.
  *
  * @phpstan-type Buckets array{d30: string, d60: string, d90: string, older: string}
- * @phpstan-type Row array{patient: Patient, due: string, buckets: Buckets, oldest: CarbonInterface, bills: int, credit: string, last_paid: CarbonInterface|null, age_days: int}
+ * @phpstan-type Row array{patient: Patient, due: string, buckets: Buckets, oldest: CarbonInterface, bills: int, credit: string, last_paid: CarbonInterface|null, age_days: int, opening: string}
  */
 class DuesReport
 {
@@ -44,7 +45,7 @@ class DuesReport
                 $q->whereHas('patient', fn ($p) => $p->where('full_name', 'like', $term)->orWhere('patient_code', 'like', $term)
                     ->when(strlen((string) $digits) >= 4, fn ($p) => $p->orWhere('phone', 'like', '%'.$digits.'%')));
             })
-            ->get(['id', 'patient_id', 'invoice_date', 'balance']);
+            ->get(['id', 'patient_id', 'invoice_date', 'balance', 'kind']);
 
         $rows = [];
         foreach ($bills->groupBy('patient_id') as $patientId => $list) {
@@ -67,6 +68,7 @@ class DuesReport
                 'credit' => '0.00',
                 'last_paid' => null,
                 'age_days' => $ageDays,
+                'opening' => Money::fromPaisa($list->where('kind', Invoice::KIND_OPENING_BALANCE)->sum(fn ($b) => Money::toPaisa((string) $b->balance))),
             ];
         }
 
