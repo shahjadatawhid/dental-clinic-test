@@ -1,6 +1,6 @@
 # M02 — Staff, Doctors, Rooms & Schedules
 
-**Phase:** 1 · **Depends on:** M01 · **Tables:** staff, doctors, rooms, chairs, doctor_working_hours, doctor_time_off, clinic_holidays
+**Phase:** 1 · **Depends on:** M01 · **Tables:** staff, doctors, rooms, chairs, doctor_schedules, doctor_schedule_blocks, doctor_time_off, clinic_holidays
 
 ## Purpose
 Who works, where, and when — the input for appointment availability.
@@ -14,7 +14,8 @@ Who works, where, and when — the input for appointment availability.
 
 ## Business rules
 - Working-hour changes have `effective_from` so past schedules stay correct.
-- Adding leave over existing appointments shows a warning listing affected appointments (they must be rescheduled manually).
+- Adding leave/blocked time (hours page) or a clinic holiday (holidays page) shows a warning listing the open appointments in that period (`AffectedAppointments`); they are not moved automatically — reception calls and reschedules. Patient names are listed only for users with `appointments.view`; others see the count.
+- Availability for a date = `DoctorAvailability::workingPeriods()` (routine − holiday − leave − blocked time). M04-03 builds on it and subtracts existing bookings.
 
 ## Screens
 Staff list/form · Doctor profile (tabs: info, working hours, leave) · Rooms & chairs · Holidays

@@ -7,7 +7,10 @@ Implemented with `spatie/laravel-permission`. Roles are **templates**; an admin 
 - Permission list + role templates: [app/Authorization/Permissions.php](../app/Authorization/Permissions.php) — **the source of truth**; keep this doc in sync with it.
 - Role names: [app/Enums/RoleName.php](../app/Enums/RoleName.php)
 - Sync to database: `php artisan app:sync-permissions` — creates missing permissions/roles; new roles get their template; existing roles are left alone so admin changes survive. `--reset-roles` overwrites every role with its template.
-- Tests: [tests/Feature/Authorization/RolesAndPermissionsTest.php](../tests/Feature/Authorization/RolesAndPermissionsTest.php)
+- Tests: [tests/Feature/Authorization/RolesAndPermissionsTest.php](../tests/Feature/Authorization/RolesAndPermissionsTest.php), [tests/Feature/Admin/RoleEditorTest.php](../tests/Feature/Admin/RoleEditorTest.php)
+- Screen: **Administration → Roles & permissions** (`/admin/roles`). `roles.view` can look; `roles.manage` can change. Every change needs a written reason and is audited (`permissions_changed` with added/removed). Roles that differ from their template are marked "Customised"; "Reset to template" restores the starting set.
+- The `system_admin` role can never lose `users.view`, `users.manage`, `roles.view`, `roles.manage` (`Permissions::ADMIN_REQUIRED`).
+- New custom roles are not supported yet — only the 8 templates. Add a case to `RoleName` + a template if the clinic needs another role.
 
 ## Permission naming
 
@@ -17,6 +20,7 @@ Examples: `patients.view`, `patients.view_clinical`, `appointments.create`, `inv
 
 Scoping rules (enforced in Policies, not in permissions table):
 - Doctor: `visits.*` only for patients they treat / appointments assigned to them (clinic may widen — Q9).
+  - Implemented (M05-07): every doctor with `visits.view` can READ all visits; only the visit's own doctor can WRITE (notes, treatments, close, corrections). `visits.amend` lets someone else write too — not in any role template; grant it individually (e.g. a senior doctor).
 - Doctor: `settlements.view_own` only their own statement.
 
 ## Role templates
@@ -58,6 +62,7 @@ V = view, C = create, U = update, A = approve, X = void, E = export, — = none,
 | Inventory / suppliers | — | V | V | — | — | V | — | VCUX |
 | Reports | — | VE | VE | daily V | own V | VE | — | stock V |
 | Audit log | V | V | V | — | — | V | — | — |
+| Data import (M14; also needs the module's own create right) | — | V | VC + undo | — | — | VC + undo | — | VC + undo (stock, suppliers) |
 
 ## Guardrails
 - Nobody can approve their own discount/refund/write-off/settlement above the limit.

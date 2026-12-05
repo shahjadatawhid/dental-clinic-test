@@ -54,6 +54,7 @@ final class Permissions
         'visits.view' => 'View visit notes and treatments',
         'visits.create' => 'Start visits and record treatments',
         'visits.update' => 'Edit visit notes',
+        'visits.amend' => 'Correct other doctors\' visits (own visits need no extra right)',
         'procedures.view' => 'View procedure catalog',
         'procedures.manage' => 'Edit procedure catalog and prices',
 
@@ -73,6 +74,7 @@ final class Permissions
         'invoices.approve_discount' => 'Approve discounts above the limit',
         'invoices.void' => 'Void invoices',
         'invoices.export' => 'Export invoices',
+        'invoices.opening_balance' => 'Enter dues carried over from the old records',
         'payments.view' => 'View receipts (RV)',
         'payments.create' => 'Record payments (RV)',
         'payments.void' => 'Void receipts',
@@ -119,12 +121,63 @@ final class Permissions
         'reports.clinical' => 'View clinical activity reports',
         'reports.stock' => 'View stock reports',
         'reports.export' => 'Export reports (logged)',
+
+        // M14 Data import (each importer also needs its module's permission, e.g. patients.create)
+        'imports.view' => 'See past imports and their results',
+        'imports.run' => 'Import records from Excel/CSV and undo an import',
     ];
+
+    /**
+     * Screen groups for the role editor: label => permission prefixes.
+     *
+     * @var array<string, list<string>>
+     */
+    public const GROUPS = [
+        'Administration' => ['users', 'roles', 'settings', 'audit'],
+        'Staff & schedules' => ['staff', 'schedules'],
+        'Patients' => ['patients'],
+        'Appointments' => ['appointments'],
+        'Clinical' => ['visits', 'procedures'],
+        'Prescriptions' => ['medicines', 'prescriptions'],
+        'Billing' => ['invoices', 'payments', 'refunds'],
+        'Expenses' => ['expenses'],
+        'Closing & periods' => ['closing', 'periods'],
+        'Doctor settlements' => ['settlements'],
+        'Lab' => ['lab'],
+        'Inventory' => ['inventory'],
+        'Reports' => ['reports'],
+        'Data import' => ['imports'],
+    ];
+
+    /**
+     * Permissions the system_admin role must always keep, so nobody can lock
+     * every administrator out of user and role management.
+     *
+     * @var list<string>
+     */
+    public const ADMIN_REQUIRED = ['users.view', 'users.manage', 'roles.view', 'roles.manage'];
 
     /** @return list<string> */
     public static function all(): array
     {
         return array_keys(self::ALL);
+    }
+
+    /**
+     * @return array<string, array<string, string>> group label => [permission => description]
+     */
+    public static function grouped(): array
+    {
+        $groups = [];
+        foreach (self::GROUPS as $label => $prefixes) {
+            $groups[$label] = array_filter(
+                self::ALL,
+                fn (string $permission) => in_array(strtok($permission, '.'), $prefixes, true),
+                ARRAY_FILTER_USE_KEY,
+            );
+        }
+
+        return $groups;
     }
 
     /**
@@ -152,6 +205,7 @@ final class Permissions
                 'settlements.view', 'settlements.approve',
                 'lab.view', 'lab.view_cost', 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.clinical', 'reports.stock', 'reports.export',
+                'imports.view',
             ],
 
             RoleName::Manager->value => [
@@ -162,7 +216,7 @@ final class Permissions
                 'appointments.view', 'appointments.create', 'appointments.update', 'appointments.cancel',
                 'visits.view', 'procedures.view', 'procedures.manage',
                 'medicines.view', 'medicines.manage', 'prescriptions.view',
-                'invoices.view', 'invoices.create', 'invoices.update', 'invoices.approve_discount', 'invoices.void',
+                'invoices.view', 'invoices.create', 'invoices.update', 'invoices.approve_discount', 'invoices.void', 'invoices.opening_balance',
                 'payments.view', 'payments.create', 'payments.void',
                 'refunds.request', 'refunds.approve',
                 'expenses.view', 'expenses.create', 'expenses.approve',
@@ -171,6 +225,7 @@ final class Permissions
                 'lab.view', 'lab.create', 'lab.update',
                 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.clinical', 'reports.stock', 'reports.export',
+                'imports.view', 'imports.run',
             ],
 
             RoleName::Receptionist->value => [
@@ -203,7 +258,7 @@ final class Permissions
                 'audit.view',
                 'patients.view',
                 'procedures.view',
-                'invoices.view', 'invoices.export',
+                'invoices.view', 'invoices.export', 'invoices.opening_balance',
                 'payments.view', 'payments.export',
                 'refunds.approve',
                 'expenses.view', 'expenses.create', 'expenses.update', 'expenses.void', 'expenses.export',
@@ -212,6 +267,7 @@ final class Permissions
                 'lab.view', 'lab.view_cost',
                 'inventory.view',
                 'reports.daily', 'reports.finance', 'reports.export',
+                'imports.view', 'imports.run',
             ],
 
             RoleName::LabCoordinator->value => [
@@ -223,6 +279,7 @@ final class Permissions
                 'inventory.view', 'inventory.manage', 'inventory.adjust',
                 'expenses.create',
                 'reports.stock',
+                'imports.view', 'imports.run',
             ],
         ];
     }

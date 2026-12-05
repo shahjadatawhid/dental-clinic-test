@@ -47,6 +47,7 @@ new #[Layout('components.layouts.auth')] class extends Component {
                 $user->forceFill([
                     'password' => Hash::make($this->password),
                     'remember_token' => Str::random(60),
+                    'must_change_password' => false,   // they chose it themselves (P2-a)
                 ])->save();
 
                 event(new PasswordReset($user));

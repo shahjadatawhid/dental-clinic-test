@@ -81,7 +81,7 @@ new class extends Component {
 
                 @if (auth()->user() instanceof \Illuminate\Contracts\Auth\MustVerifyEmail &&! auth()->user()->hasVerifiedEmail())
                     <div>
-                        <p class="mt-2 text-sm text-gray-800">
+                        <p class="mt-2 text-sm text-gray-800 dark:text-zinc-200">
                             {{ __('Your email address is unverified.') }}
 
                             <button
@@ -112,6 +112,5 @@ new class extends Component {
             </div>
         </form>
 
-        <livewire:settings.delete-user-form />
     </x-settings.layout>
 </section>

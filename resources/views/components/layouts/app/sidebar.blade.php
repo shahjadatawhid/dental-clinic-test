@@ -11,23 +11,27 @@
                 <x-app-logo class="size-8" href="#"></x-app-logo>
             </a>
 
+            @canany(['patients.view', 'patients.view_minimal'])
+                <livewire:patients.quick-search />
+            @endcanany
+
+            {{-- Menu items and their permissions live in App\Navigation\Menu --}}
             <flux:navlist variant="outline">
-                <flux:navlist.group heading="Platform" class="grid">
-                    <flux:navlist.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>Dashboard</flux:navlist.item>
-                </flux:navlist.group>
+                @foreach (\App\Navigation\Menu::for(auth()->user()) as $section)
+                    <flux:navlist.group :heading="$section['heading'] ? __($section['heading']) : null" class="grid">
+                        @foreach ($section['items'] as $item)
+                            <flux:navlist.item :icon="$item->icon" :href="$item->url()" :current="$item->isCurrent()" wire:navigate>
+                                {{ __($item->label) }}
+                            </flux:navlist.item>
+                        @endforeach
+                    </flux:navlist.group>
+                @endforeach
             </flux:navlist>
 
             <flux:spacer />
 
-            <flux:navlist variant="outline">
-                <flux:navlist.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    Repository
-                </flux:navlist.item>
-
-                <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits" target="_blank">
-                    Documentation
-                </flux:navlist.item>
-            </flux:navlist>
+            {{-- Who is signed in, by role: clinic computers are shared (test plan P1-a) --}}
+            <div class="hidden truncate px-2 text-xs text-zinc-500 lg:block" title="{{ auth()->user()->roleLabels() }}">{{ auth()->user()->roleLabels() }}</div>
 
             <!-- Desktop User Menu -->
             <flux:dropdown position="bottom" align="start">
@@ -52,6 +56,7 @@
                                 <div class="grid flex-1 text-left text-sm leading-tight">
                                     <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
                                     <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate text-xs text-zinc-500">{{ auth()->user()->roleLabels() }}</span>
                                 </div>
                             </div>
                         </div>
@@ -60,7 +65,7 @@
                     <flux:menu.separator />
 
                     <flux:menu.radio.group>
-                        <flux:menu.item href="/settings/profile" icon="cog" wire:navigate>Settings</flux:menu.item>
+                        <flux:menu.item href="/settings/profile" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item>
                     </flux:menu.radio.group>
 
                     <flux:menu.separator />
@@ -102,6 +107,7 @@
                                 <div class="grid flex-1 text-left text-sm leading-tight">
                                     <span class="truncate font-semibold">{{ auth()->user()->name }}</span>
                                     <span class="truncate text-xs">{{ auth()->user()->email }}</span>
+                                    <span class="truncate text-xs text-zinc-500">{{ auth()->user()->roleLabels() }}</span>
                                 </div>
                             </div>
                         </div>
@@ -110,7 +116,7 @@
                     <flux:menu.separator />
 
                     <flux:menu.radio.group>
-                        <flux:menu.item href="/settings/profile" icon="cog" wire:navigate>Settings</flux:menu.item>
+                        <flux:menu.item href="/settings/profile" icon="cog" wire:navigate>{{ __('Settings') }}</flux:menu.item>
                     </flux:menu.radio.group>
 
                     <flux:menu.separator />
