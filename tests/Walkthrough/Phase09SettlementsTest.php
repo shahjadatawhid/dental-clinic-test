@@ -121,7 +121,7 @@ describe('9.B statements', function () {
         // New money for one of the doctor's bills, then work out again: the adjustment stays.
         $bill = Invoice::query()->where('doctor_id', $s->doctor_id)->whereIn('status', ['issued', 'partially_paid'])->firstOrFail();
         $this->actingAs($this->reception);
-        $this->travelTo(Carbon::parse('2026-12-03 12:00'));
+        $this->travelTo(Carbon::parse('2026-12-04 12:00'));   // yesterday: the demo's earlier days are closed
         app(RecordPayment::class)->handle($bill->patient, ['methods' => [['method' => 'cash', 'amount' => '1000']], 'allocations' => [['invoice_id' => $bill->id, 'amount' => '1000']]]);
         $this->travelTo(Carbon::parse('saturday')->setTime(19, 30));
         $this->actingAs($this->accountant);

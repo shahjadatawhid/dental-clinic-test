@@ -34,6 +34,7 @@ class DemoDataSeeder extends Seeder
             PatientAlertSeeder::class,   // M05: medical alerts, some on patients booked for today and soon
             VisitSeeder::class,          // M05-05 (after appointments + procedures)
             DemoActivitySeeder::class,   // M07–M12, M10: two months of bills, payments, dues, lab, stock, costs, settlements
+            DemoClosingSeeder::class,    // M09: past days counted and closed with a ৳2,000 float; yesterday and today open
         ]);
     }
 }

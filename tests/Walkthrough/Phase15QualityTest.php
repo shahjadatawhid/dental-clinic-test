@@ -3,6 +3,7 @@
 use App\Actions\Appointments\CheckInAppointment;
 use App\Actions\Appointments\StartTreatment;
 use App\Actions\Billing\InvoiceDrafts;
+use App\Actions\Billing\RecordPayment;
 use App\Enums\AppointmentStatus;
 use App\Enums\RoleName;
 use App\Models\Appointment;
@@ -155,8 +156,11 @@ it('15.7 deletes nothing: bills, receipts, vouchers, visits, prescriptions and s
 
 it('15.8 records who voided what, when and why', function () {
     ($this->as)(RoleName::Manager);
-    $receipt = Receipt::query()->where('status', 'issued')->whereDate('receipt_date', '>=', today()->startOfMonth())->whereHas('allocations')->latest('id')->firstOrFail();
-    $bill = $receipt->allocations()->firstOrFail()->invoice;
+    // Reception takes money today (earlier days are closed); the manager voids it.
+    $bill = Invoice::query()->whereIn('status', ['issued', 'partially_paid'])->firstOrFail();
+    ($this->as)(RoleName::Receptionist);
+    $receipt = app(RecordPayment::class)->handle($bill->patient, ['methods' => [['method' => 'cash', 'amount' => '300']], 'allocations' => [['invoice_id' => $bill->id, 'amount' => '300']]]);
+    ($this->as)(RoleName::Manager);
 
     Volt::test('billing.invoice', ['invoice' => $bill])->call('askVoidReceipt', $receipt->id)
         ->set('voidReason', '')->call('voidReceipt')->assertHasErrors('voidReason')

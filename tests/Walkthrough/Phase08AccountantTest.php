@@ -5,8 +5,10 @@ use App\Actions\Billing\Refunds;
 use App\Actions\Billing\WriteOffs;
 use App\Actions\Closing\AccountingPeriods;
 use App\Actions\Closing\CloseDay;
+use App\Actions\Closing\ReopenDay;
 use App\Actions\Expenses\PaymentVouchers;
 use App\Enums\RoleName;
+use App\Models\DailyClosing;
 use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\Lab;
@@ -107,11 +109,17 @@ it('8.6 closes last month (after its days are closed), stops money on its dates,
     $month = today()->subMonthNoOverflow()->startOfMonth();
     $period = app(AccountingPeriods::class)->defineMonth($month);
 
+    // The demo's days are closed; a manager reopens one to correct it, so the month must wait.
+    $this->actingAs($this->manager);
+    $reopened = DailyClosing::query()->whereBetween('closing_date', [$month, $month->copy()->endOfMonth()])->orderByDesc('closing_date')->firstOrFail();
+    app(ReopenDay::class)->handle($reopened, 'Receipt entered on the wrong day');
+    $this->actingAs($this->accountant);
     Volt::test('closing.periods')->call('ask', 'close', $period->id)->call('confirm')->assertHasErrors('period')->assertSee('Close these days first');
 
     $this->actingAs($this->reception);
     foreach (app(AccountingPeriods::class)->openDaysWithMoney($period) as $day) {
-        app(CloseDay::class)->handle(Carbon::parse($day), app(DaySummary::class)->for(Carbon::parse($day))['expected'], null);
+        $expected = array_map(fn ($a) => max(0, (float) $a), app(DaySummary::class)->for(Carbon::parse($day))['expected']);
+        app(CloseDay::class)->handle(Carbon::parse($day), $expected, 'Counted again', DailyClosing::query()->whereDate('closing_date', $day)->value('cash_left'));
     }
     $this->actingAs($this->accountant);
 
