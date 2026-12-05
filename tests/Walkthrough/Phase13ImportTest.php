@@ -213,10 +213,12 @@ it('13.16 reads an Excel file with a title above the column names', function () 
     Volt::test('imports.index')->call('start', 'patients')
         ->set('file', UploadedFile::fake()->createWithContent('register.xlsx', file_get_contents($path)))->call('upload')->assertHasNoErrors();
     $batch = ImportBatch::query()->latest('id')->firstOrFail();
-    expect($batch->headers)->toBe(['Green Dental — patient register 2023']);   // the title is read as the column names at first
+    expect($batch->header_row)->toBe(3)->and($batch->mapping)->toBe([0 => 'full_name', 1 => 'phone', 2 => 'gender']);   // found under the title by itself
 
-    Volt::test('imports.show', ['batch' => $batch])->call('go', 'file')->set('headerRow', 3)->call('saveFile')->assertHasNoErrors()->assertSet('step', 'columns');
-    expect($batch->fresh()->mapping)->toBe([0 => 'full_name', 1 => 'phone', 2 => 'gender']);
+    // Changed by hand under File, it still works.
+    Volt::test('imports.show', ['batch' => $batch])->assertSee('found on row 3')->call('go', 'file')->set('headerRow', 1)->call('saveFile')->assertHasNoErrors();
+    expect($batch->fresh()->headers)->toBe(['Green Dental — patient register 2023']);
+    Volt::test('imports.show', ['batch' => $batch->fresh()])->call('go', 'file')->set('headerRow', 3)->call('saveFile')->assertHasNoErrors()->assertSet('step', 'columns');
     p13Check($batch->fresh())->call('start');
     expect(Patient::query()->where('phone', '01991003001')->sole()->full_name)->toBe('Farzana Kabir');
     @unlink($path);

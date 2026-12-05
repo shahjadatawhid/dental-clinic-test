@@ -14,9 +14,10 @@ Administration) only shows what you may import.
 
 1. **Work on a copy.** In Google Sheets, use *File → Download → Microsoft Excel (.xlsx)*. In Excel,
    use *Save As*. Never edit the only copy of your records.
-2. **One header row.** The first row of the sheet (or the row you choose) must hold the column
-   names, like *Name*, *Mobile*, *Date*. The names can be anything you like; you will match them to
-   the app's fields.
+2. **One header row.** One row must hold the column names, like *Name*, *Mobile*, *Date*. The names
+   can be anything you like; you will match them to the app's fields. A title above them is fine:
+   the app finds the column names by itself and says on which row. If it picked the wrong row,
+   change *Row with column names* under **File**.
 3. **One kind of record per import.** Import patients, then their dues, then the money history.
    If one sheet holds income and expenses side by side, import it twice (see step 7).
 4. Files up to 12 MB and 50,000 rows. Split bigger files.

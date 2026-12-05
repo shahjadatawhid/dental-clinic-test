@@ -68,9 +68,10 @@ class ImportBatches
 
         $reader = new SpreadsheetReader((string) $file->getRealPath(), $extension);
         $sheets = $reader->sheets();
-        $headers = $reader->header(0, 1);
+        $headerRow = $reader->guessHeaderRow(0);
+        $headers = $reader->header(0, $headerRow);
         if ($headers === []) {
-            throw ValidationException::withMessages(['file' => __('The first row of the first sheet is empty. The file needs a row of column names.')]);
+            throw ValidationException::withMessages(['file' => __('The first sheet is empty. The file needs a row of column names.')]);
         }
 
         $path = $file->storeAs('imports/'.now()->format('Y-m'), Str::uuid().'.'.$extension, ['disk' => $this->disk()]);
@@ -82,7 +83,7 @@ class ImportBatches
             'file_size' => (int) $file->getSize(),
             'sheet_index' => 0,
             'sheet_name' => $sheets[0] ?? null,
-            'header_row' => 1,
+            'header_row' => $headerRow,
             'headers' => $headers,
             'mapping' => $this->matcher->suggest($headers, $importer->fields()),
             'value_map' => [],

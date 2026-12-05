@@ -114,6 +114,27 @@ final class SpreadsheetReader
         return $names;
     }
 
+    /**
+     * The row that most likely holds the column names. Clinics often put a title (and a
+     * blank line) above them: the first row with two or more filled cells within the
+     * first rows is taken, else the first row with anything in it (a one-column list).
+     */
+    public function guessHeaderRow(int $sheet = 0, int $scan = 20): int
+    {
+        $first = null;
+        foreach ($this->rows($sheet) as $number => $row) {
+            $first ??= $number;
+            if (count(array_filter($row, fn ($c) => ValueParser::text($c) !== '')) >= 2) {
+                return $number;
+            }
+            if ($number >= $scan) {
+                break;
+            }
+        }
+
+        return $first ?? 1;
+    }
+
     /** 0 → A, 25 → Z, 26 → AA */
     public static function letter(int $index): string
     {

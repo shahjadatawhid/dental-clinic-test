@@ -312,6 +312,9 @@ new #[Title('Import')] class extends Component {
         {{-- 2. Columns --}}
         @if ($step === 'columns')
             <flux:card class="flex flex-col gap-4">
+                @if ($batch->header_row > 1)
+                    <flux:callout icon="information-circle" :heading="__('The column names were found on row :row. If that is wrong, change it under File.', ['row' => $batch->header_row])" />
+                @endif
                 <div class="flex flex-wrap items-end justify-between gap-3">
                     <flux:text>{{ __('Choose where each column goes. Fields marked * must have a column. Columns set to "Don\'t import" are left out.') }}</flux:text>
                     @if ($templates->isNotEmpty())

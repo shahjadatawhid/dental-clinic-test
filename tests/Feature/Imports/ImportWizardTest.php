@@ -101,12 +101,36 @@ describe('the steps', function () {
         expect($batch->fresh()->status)->toBe(ImportBatchStatus::Uploaded);
     });
 
+    it('finds the column names under a title by itself', function () {
+        $batch = ($this->upload)('Clinic patient list
+
+Name,Mobile
+Rahim,01711000001
+');
+
+        expect($batch->header_row)->toBe(3)
+            ->and($batch->headers)->toBe(['Name', 'Mobile'])
+            ->and($batch->mapping)->toBe([0 => 'name', 1 => 'phone']);
+        Volt::test('imports.show', ['batch' => $batch])->assertSee('The column names were found on row 3.');
+
+        // A one-column list keeps its first row.
+        expect(($this->upload)('Name
+Rahim
+Karima
+')->header_row)->toBe(1);
+    });
+
     it('reads another header row and suggests the mapping again', function () {
-        $batch = ($this->upload)("Clinic patient list\n\nName,Mobile\nRahim,01711000001\n");
-        expect($batch->mapping)->toBe([]);
+        $batch = ($this->upload)('Clinic patient list
+
+Name,Mobile
+Rahim,01711000001
+');
+
+        $this->batches->chooseSheet($batch, 0, 1);
+        expect($batch->fresh()->headers)->toBe(['Clinic patient list'])->and($batch->fresh()->mapping)->toBe([]);
 
         $this->batches->chooseSheet($batch, 0, 3);
-
         expect($batch->fresh()->headers)->toBe(['Name', 'Mobile'])
             ->and($batch->fresh()->mapping)->toBe([0 => 'name', 1 => 'phone'])
             ->and(fn () => $this->batches->chooseSheet($batch, 0, 2))->toThrow(ValidationException::class);
