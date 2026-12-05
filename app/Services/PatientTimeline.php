@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\LabOrderStatus;
 use App\Enums\PrescriptionStatus;
 use App\Enums\TreatmentPlanStatus;
 use App\Enums\TreatmentStatus;
@@ -20,7 +21,7 @@ use Illuminate\Support\Collection;
  *   (patients.view_clinical), appointments (appointments.view), bills (invoices.view),
  *   payments (payments.view).
  *   prescriptions issued, cancelled or replaced (prescriptions.view).
- * Lab work (M11) joins when that module exists.
+ *   lab work, with its progress but never its charge (lab.view).
  *
  * @phpstan-type Event array{at: CarbonInterface, kind: string, icon: string, title: string, detail: string|null, by: string|null, url: string|null, muted: bool}
  */
@@ -86,6 +87,21 @@ class PatientTimeline
             foreach ($patient->medicalHistory()->listed()->with('creator:id,name')->get() as $h) {
                 $events->push($this->event($h->recorded_on->copy()->setTimeFrom($h->created_at), 'history', 'heart',
                     __('Medical history: :condition', ['condition' => $h->condition]), $h->details, $h->creator?->name, null));
+            }
+        }
+
+        if ($viewer->can('lab.view')) {
+            foreach ($patient->labOrders()->with('lab:id,name')->get() as $o) {
+                $progress = match (true) {
+                    $o->status === LabOrderStatus::Cancelled => __('Cancelled: :reason', ['reason' => $o->cancel_reason]),
+                    $o->fitted_on !== null => __('Fitted on :date', ['date' => $o->fitted_on->format('j M Y')]),
+                    $o->received_on !== null => __('Back from the lab on :date', ['date' => $o->received_on->format('j M Y')]),
+                    $o->sent_on !== null => __('Sent on :date, due :due', ['date' => $o->sent_on->format('j M Y'), 'due' => $o->due_on?->format('j M Y') ?? '—']),
+                    default => $o->status->label(),
+                };
+                $events->push($this->event($o->created_at, 'lab', 'beaker',
+                    __('Lab work :no — :type at :lab', ['no' => $o->order_no, 'type' => $o->work_type->label(), 'lab' => $o->lab->name ?? '?']),
+                    $progress, null, route('lab.orders', ['status' => 'all', 'lab' => $o->lab_id]), $o->status === LabOrderStatus::Cancelled));
             }
         }
 

@@ -2,6 +2,8 @@
 
 use App\Actions\Billing\InvoiceDrafts;
 use App\Actions\Billing\RecordPayment;
+use App\Actions\Lab\LabOrders;
+use App\Actions\Lab\SaveLab;
 use App\Actions\Patients\MedicalRecords;
 use App\Actions\Visits\CloseVisit;
 use App\Actions\Visits\RecordTreatment;
@@ -75,4 +77,17 @@ it('is a tab on the profile, linking to the visit and bill', function () {
         ->assertSee('Caries 36')
         ->assertSee('Wed 25 Nov 2026, 18:30 · Desk Dipa')
         ->assertSee(route('visits.show', $this->visit));
+});
+
+it('shows the patient\'s lab work and how far it got, never what the lab charges', function () {
+    $this->actingAs(User::factory()->withRole(RoleName::Manager)->create());
+    $lab = app(SaveLab::class)->handle(null, ['name' => 'Pearl Dental Lab']);
+    $order = app(LabOrders::class)->create($this->patient, ['lab_id' => $lab->id, 'work_type' => 'crown', 'doctor_id' => $this->visit->doctor_id, 'tooth_numbers' => '36', 'cost' => '3500']);
+    app(LabOrders::class)->send($order, null, '2026-12-08');
+
+    $lab = app(PatientTimeline::class)->for($this->patient, auth()->user())->firstWhere('kind', 'lab');
+
+    expect($lab['title'])->toBe("Lab work {$order->order_no} — Crown at Pearl Dental Lab")
+        ->and($lab['detail'])->toBe('Sent on 1 Dec 2026, due 8 Dec 2026');
+    Volt::test('patients.show', ['patient' => $this->patient])->set('tab', 'timeline')->assertSee('Pearl Dental Lab')->assertDontSee('3,500');
 });
