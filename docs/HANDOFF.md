@@ -126,6 +126,7 @@ Last updated: 2026-12-06.
 | [docs/06-roadmap.md](06-roadmap.md) / [docs/07-tasks.md](07-tasks.md) | Phases; every task with status. **Work from 07-tasks.md, top to bottom.** |
 | [docs/modules/](modules/) | M01–M15, one doc per module |
 | [docs/guides/importing-data.md](guides/importing-data.md) | How a clinic imports its spreadsheets |
+| [docs/guides/install-on-another-computer.md](guides/install-on-another-computer.md) | Installing and running the app on a new Windows PC (in Bangla). There is no SQL file: `migrate --seed` builds the database |
 | [docs/testing/test-plan.md](testing/test-plan.md) | The 15-phase manual/walkthrough test plan |
 | [docs/testing/test-report.md](testing/test-report.md) | Results, bugs fixed, owner decisions (in Bangla) |
 
